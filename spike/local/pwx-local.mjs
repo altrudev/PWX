@@ -41,7 +41,8 @@ async function verifyBundle() {
     if ((await sha256(bytes)) !== hash) throw new Error(`modified file: ${path}`);
     files.set(path, bytes); // serve exactly the bytes that were checked
   }
-  return { version: rel.release.version, files };
+  if (!rel.release.shell || typeof rel.release.shell !== "object") throw new Error("release has no loader file list");
+  return { version: rel.release.version, files, shell: rel.release.shell };
 }
 
 // ---------- per-app origins ----------
@@ -97,11 +98,8 @@ async function serve() {
   Object.values(ports).forEach(ensureApp);
   const appOrigins = () => Object.values(ports).map((p) => `http://${HOSTNAME}:${p}`).join(" ") || "'none'";
 
-  const LOADER_FILES = { "/": "loader/index.html", "/sealed.mjs": "loader/sealed.mjs", "/sealed-runtime.js": "loader/sealed-runtime.js", "/sealed.css": "loader/sealed.css", "/loader.mjs": "loader/loader.mjs", "/loader.css": "loader/loader.css",
-    "/store.mjs": "loader/store.mjs", "/config.mjs": "loader/config.mjs", "/lib/pwx-verify.mjs": "lib/pwx-verify.mjs",
-  "/lib/pwx-receipt.mjs": "lib/pwx-receipt.mjs", "/lib/pwx-status.mjs": "lib/pwx-status.mjs", "/lib/pwx-merkle.mjs": "lib/pwx-merkle.mjs", "/lib/pwx-note.mjs": "lib/pwx-note.mjs", "/log-trust.mjs": "loader/log-trust.mjs",
-    "/how-it-works.html": "loader/how-it-works.html", "/fonts/syne.woff2": "loader/fonts/syne.woff2", "/fonts/dm-sans.woff2": "loader/fonts/dm-sans.woff2",
-    "/manifest.webmanifest": "loader/manifest.webmanifest", "/icons/icon.svg": "loader/icons/icon.svg", "/icons/icon-192.png": "loader/icons/icon-192.png", "/icons/icon-512.png": "loader/icons/icon-512.png", "/icons/maskable-512.png": "loader/icons/maskable-512.png", "/icons/apple-touch-icon.png": "loader/icons/apple-touch-icon.png" };
+  // The loader's files are the ones the signed release lists (Quarantine Part 2).
+  const LOADER_FILES = bundle.shell;
   // Sealed runtime pins, from the verified bundle's own files (Quarantine Part 1).
   const pin = (f) => "'sha256-" + createHash("sha256").update(bundle.files.get(f)).digest("base64") + "'";
   http.createServer((req, res) => {

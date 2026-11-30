@@ -5,6 +5,7 @@
     "/sealed.mjs": "loader/sealed.mjs",
     "/sealed-runtime.js": "loader/sealed-runtime.js",
     "/sealed.css": "loader/sealed.css",
+    "/vault.mjs": "loader/vault.mjs",
     "/loader.mjs": "loader/loader.mjs",
     "/loader.css": "loader/loader.css",
     "/store.mjs": "loader/store.mjs",

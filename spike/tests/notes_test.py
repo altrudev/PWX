@@ -5,6 +5,7 @@ rejected nothing (the app fits inside the allowlist).
 Usage: .venv/bin/python tests/notes_test.py --browser chromium|firefox|webkit [--shot FILE]"""
 import argparse, json, sys, time, urllib.request
 from playwright.sync_api import sync_playwright, expect
+from pwx_vault import unlock, RAW, PASS
 
 LOADER = "http://127.0.0.1:8100"
 
@@ -23,6 +24,8 @@ def main():
         urllib.request.urlopen(LOADER + "/__test/reset").read()
         page.goto(f"{LOADER}/?pkg=notes")
         app = page.frame_locator("iframe.app")
+        # Quarantine Part 3: the first app that keeps data asks for a passphrase to encrypt it.
+        check("first use asks to set up encrypted app data", unlock(page) == "setup")
         expect(app.get_by_text("No notes yet")).to_be_visible(timeout=10000)
         check("empty state shown", True)
         app.get_by_role("button", name="New note").click()
@@ -36,7 +39,15 @@ def main():
         if a.shot:
             app.get_by_label("Note", exact=True).fill("Signed, sandboxed, and stored only here.")
             time.sleep(0.6); page.screenshot(path=a.shot)
+        raw = page.evaluate(RAW)
+        check("stored data is ciphertext (no titles, bodies or passphrase in it)", raw and not any(w in raw for w in ["Shopping", "milk", "Ideas", PASS]))
         page.reload()
+        page.wait_for_function("() => window.__pwx.vault === 'unlock'", timeout=20000)
+        check("after reload the data is locked, and the app gets none", app.locator(".item").count() == 0)
+        page.fill("#vault-pass", "wrong passphrase here"); page.click("#vault-unlock")
+        expect(page.locator("#vault-msg")).to_contain_text("doesn't unlock", timeout=20000)
+        check("wrong passphrase refused", page.evaluate("() => window.__pwx.vault") == "unlock")
+        unlock(page)
         expect(app.locator(".item")).to_have_count(2, timeout=10000)
         check("notes survive reload", True)
         app.get_by_role("button", name="Shopping").click()
@@ -77,6 +88,7 @@ def main():
             gone = False
         check("remove takes the app out of the library", gone and "org.example.notes" in page.evaluate("() => window.__pwx.removed || []"))
         page.goto(f"{LOADER}/?pkg=notes")
+        unlock(page)
         expect(app.get_by_text("No notes yet")).to_be_visible(timeout=10000)
         check("reinstalled with none of the old notes", app.locator(".item").count() == 0)
         h = hits()

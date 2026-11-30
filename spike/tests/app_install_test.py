@@ -5,6 +5,7 @@ address runs the app (same origin, same data); in Chromium the browser must find
 Usage: .venv/bin/python tests/app_install_test.py --browser chromium|firefox|webkit"""
 import argparse, sys, time, urllib.request
 from playwright.sync_api import sync_playwright, expect
+from pwx_vault import unlock
 
 LOADER = "http://127.0.0.1:8100"
 HOME = "/app/org.example.notes/"
@@ -21,6 +22,7 @@ def main():
         urllib.request.urlopen(LOADER + "/__test/reset").read()
         page.goto(f"{LOADER}/?pkg=notes")
         app = page.frame_locator("iframe.app")
+        unlock(page)
         expect(app.get_by_text("No notes yet")).to_be_visible(timeout=15000)
         app.get_by_role("button", name="New note").click()
         app.get_by_label("Title", exact=True).fill("From the library")
@@ -48,6 +50,7 @@ def main():
             check("Chromium would install the app, not PWX, from that page", errs0 == [] and got0.get("url", "").endswith(HOME + "manifest.webmanifest"), (errs0, got0.get("url")))
         page.reload()
         page.wait_for_function("() => window.__pwx && ['running', 'rejected', 'library'].includes(window.__pwx.phase)", timeout=20000)
+        unlock(page)
         expect(app.get_by_text("From the library")).to_be_visible(timeout=10000)
         check("reloading keeps the app, with its data", page.evaluate("() => location.pathname") == HOME)
 
@@ -59,6 +62,7 @@ def main():
         page.wait_for_function("() => window.__pwx && ['running', 'rejected', 'library'].includes(window.__pwx.phase)", timeout=20000)
         st = page.evaluate("() => window.__pwx")
         check("its home address opens the app itself", st["phase"] == "running" and st.get("appOrigin") == origin, st["phase"])
+        unlock(page)
         expect(app.get_by_text("From the library")).to_be_visible(timeout=10000)
         check("same app, same data", True)
         check("the page carries the app's name", page.title() == "Notes", page.title())
@@ -89,6 +93,7 @@ def main():
         home_ctx.add_init_script("Object.defineProperty(navigator, 'standalone', { value: true })")
         hp = home_ctx.new_page(); hp.goto(LOADER + HOME + "?src=notes")
         hp.wait_for_function("() => window.__pwx && ['running', 'rejected'].includes(window.__pwx.phase)", timeout=20000)
+        unlock(hp)
         hb = hp.locator("iframe.app").bounding_box()
         check("from the home screen: the app fills the screen, no strip, no PWX page",
               hp.evaluate("() => window.__pwx.phase") == "running" and not hp.locator("#app-install").is_visible()

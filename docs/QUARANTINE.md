@@ -206,3 +206,43 @@ page loads and serves that page from the old worker. If the swap finishes while 
 open, the next page comes from the swapped worker and nothing on it can be trusted to warn. The
 extension (and Part 4's gateway) stop delivery; Part 3 keeps the data unreadable. Fixing the kernel
 itself would mean a new kernel number and a move the user agrees to, like a key rotation.
+
+## Part 3 built (2026-11-30, branch `q/part1`, release 0.5.2 on the branch only)
+
+Sealed apps' data (`loader/vault.mjs`) is encrypted at rest on the loader origin.
+
+- **Keys.** A random 32-byte data key gives, through HKDF, an AES-256-GCM key for values and an
+  HMAC key for key names. Each value is stored as `{iv, ct}`, with the app id as associated data,
+  under `[appId, HMAC(name)]`. Values, note titles and key names never appear in the clear.
+- **Wrapping.** The data key is stored only wrapped (AES-GCM):
+  - by a passphrase, through PBKDF2-SHA256 at 600,000 iterations, with at least 10 characters;
+    this is the backup and is always set;
+  - optionally by this device's unlock: a platform passkey made for the loader, whose WebAuthn
+    PRF output goes through HKDF to the wrapping key. The passkey is evaluated with a `get()`
+    after it's made, because PRF on `create()` isn't everywhere yet.
+- **In memory only.** The keys live only in the loader page's memory, as non-extractable
+  CryptoKeys. A lockdown (Part 2) drops them and removes the app frames at once.
+- **Unlocking.** The card is in the loader page, never in an app frame. It appears when an app
+  first asks for its data. The app waits out of sight until the user unlocks, and gets nothing
+  before that.
+- **Forgot the passphrase:** erase all app data and start over, with a click held off for a second.
+- **Moving in.** Data a sealed loader kept in the clear (branch builds 0.5.0–0.5.1) moves in,
+  encrypted, at setup. The plaintext database is then deleted.
+
+Browser support checked 2026-11-30: PRF on platform passkeys in Chrome 116+, Safari 18+ (iOS
+18.4+ for reliable results) and Firefox 139+ (macOS) / 148+ (Windows Hello).
+
+Tests:
+
+- `notes_test.py`, 16 checks in each engine: setup, ciphertext only, locked after reload, wrong
+  passphrase refused, unlock, remove.
+- `vault_device_test.py`, 10 checks in Chromium with a virtual authenticator doing PRF: device
+  setup and unlock, passphrase backup, a lost passkey, lockdown drops the keys, and reset.
+- `worker_upgrade_test.py`: a note written on 0.5.1 moves into the encrypted store with no
+  plaintext left.
+- Every other suite answers the card.
+- Audit: 0 of 10 in each engine.
+
+**Still to do before shipping:** live 0.4.12 users keep Notes data on the app origins. That needs
+a one-time move: the app origin hands its data to the loader after the user's own click in that
+origin's frame, like the erase confirmation.

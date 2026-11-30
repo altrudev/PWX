@@ -3,7 +3,7 @@
 // cookies, no access to this page or to other apps. Its only script is the sealed runtime,
 // inlined, with its hash pinned in this page's CSP (by the signed loader release) and in the
 // frame's own CSP. App data is kept here, on the loader origin, separately for each app, and
-// only for apps whose verified manifest declares storage.
+// only for apps whose verified manifest declares storage, and encrypted (vault.mjs).
 
 const enc = new TextEncoder();
 async function hashOf(text) {
@@ -26,45 +26,15 @@ const frameCsp = (p) => [
   "base-uri 'none'", "form-action 'none'",
 ].join("; ");
 
-// ---------- app data, kept per app on the loader origin ----------
-const MAX_VALUE = 1 << 20; // 1 MiB per value: a store for app state, not a file system
-function db() {
-  return new Promise((ok, no) => {
-    const r = indexedDB.open("pwx-app-data", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("kv");
-    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
-  });
-}
-const range = (appId) => IDBKeyRange.bound([appId, ""], [appId, "￿"]);
-async function tx(mode, fn) {
-  const d = await db();
-  try {
-    return await new Promise((ok, no) => {
-      const t = d.transaction("kv", mode); const q = fn(t.objectStore("kv"));
-      t.oncomplete = () => ok(q?.result); t.onerror = () => no(t.error); t.onabort = () => no(t.error);
-    });
-  } finally { d.close(); }
-}
-export async function storeOp(appId, op, key, value) {
-  if (op !== "all" && (typeof key !== "string" || key.length === 0 || key.length > 256)) throw new Error("bad key");
-  if (op === "get") return tx("readonly", (s) => s.get([appId, key]));
-  if (op === "all") return tx("readonly", (s) => s.getAll(range(appId)));
-  if (op === "delete") return void await tx("readwrite", (s) => s.delete([appId, key]));
-  if (op === "put") {
-    let size = 0; try { size = enc.encode(JSON.stringify(value) ?? "").length; } catch { throw new Error("value can't be stored"); }
-    if (size > MAX_VALUE) throw new Error("value too large");
-    return void await tx("readwrite", (s) => s.put(value, [appId, key]));
-  }
-  throw new Error("bad op");
-}
-// Remove: erase this app's data, and nothing else.
-export const eraseAppData = (appId) => tx("readwrite", (s) => s.delete(range(appId)));
-export const appDataCount = (appId) => tx("readonly", (s) => s.count(range(appId)));
+// ---------- app data ----------
+// Kept per app on the loader origin, encrypted (vault.mjs, Quarantine Part 3).
+import { storeOp, eraseAppData, appDataCount } from "/vault.mjs";
+export { eraseAppData, appDataCount };
 
 // ---------- the sealed frame ----------
 // files: the package's verified files ({ path: Uint8Array }); manifest: the verified manifest.
 // Returns the frame element (already in the page) and a promise for when the app has started.
-export async function launchSealed({ stage, manifest, files, mode, unsafe, onReport }) {
+export async function launchSealed({ stage, manifest, files, mode, unsafe, onReport, unlock }) {
   const p = await runtimeParts();
   const entry = files[manifest.entry];
   if (!entry) throw new Error("the package has no entry file");
@@ -92,6 +62,7 @@ export async function launchSealed({ stage, manifest, files, mode, unsafe, onRep
         if (d.type === "store") {
           try {
             if (!grants.storage) throw new Error("storage not declared in the manifest");
+            await unlock(); // the user unlocks app data in this page, never in the app's frame
             ch.port1.postMessage({ type: "store-result", rid: d.rid, ok: true, value: await storeOp(manifest.id, String(d.op), d.key, d.value) });
           } catch (err) { ch.port1.postMessage({ type: "store-result", rid: d.rid, ok: false, error: String(err?.message ?? err) }); }
         }

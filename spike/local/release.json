@@ -7,6 +7,7 @@
       "/sealed.mjs": "loader/sealed.mjs",
       "/sealed-runtime.js": "loader/sealed-runtime.js",
       "/sealed.css": "loader/sealed.css",
+      "/vault.mjs": "loader/vault.mjs",
       "/loader.mjs": "loader/loader.mjs",
       "/loader.css": "loader/loader.css",
       "/store.mjs": "loader/store.mjs",
@@ -55,16 +56,17 @@
       "loader/icons/icon.svg": "sha256-3Y3a8sWdcF7fNeC9kqdLWmxaiM6IrjXksNMeJ6ruy4Y=",
       "loader/icons/maskable-512.png": "sha256-qvVTzquIR72JNotLgxyrvIJBuCwhrC1iRdsBK/+agqw=",
       "loader/index.html": "sha256-TDuaGJrDqLCAMyJ6YnmYDclqqXA2dcaR0wyaRlM9Z9o=",
-      "loader/loader.css": "sha256-MTJtvy3B82eA9Q56cSnp71ttUIG59sgsYPz8+c6iLuc=",
-      "loader/loader.mjs": "sha256-2PaOo5H4kXrkChx15drl0YRE3I84hCWgComgwYLaFsY=",
+      "loader/loader.css": "sha256-Zho8Cg2rIQ51MjJfUOPcqXelNhDsTAsSbrG5I+z6DFg=",
+      "loader/loader.mjs": "sha256-K9+Pr8kLAM9yOXUk36VRxhQzW2topz/KV6QtktKuqhg=",
       "loader/log-trust.mjs": "sha256-FshgNfKVp8AppHEb98NQS9JUhEnM3vhkngHBIjZNrPo=",
       "loader/manifest.webmanifest": "sha256-mSlGAUxweYaFcMMcUn8nYug/JnBkcowd5saLX8zYRjs=",
       "loader/sealed-runtime.js": "sha256-EDnulVTvs5KZZkDaHPuklGbUO9ayt0YxQ6BvjzYz2gk=",
       "loader/sealed.css": "sha256-/9wxoh3Rbz/hn6vsIbMo2pNSo3ZiEoSsmJorsqxlWRw=",
-      "loader/sealed.mjs": "sha256-m1S+wp6OSrAT/u70GpyCGGKiQS3wUMIENqfjOkSzSVg=",
-      "loader/shell.json": "sha256-eof8+iXb6A+tBJz15PbKsxTJIg6+vxtVYjOinhx/ooI=",
+      "loader/sealed.mjs": "sha256-dM25TzroOtHOLOSr8UlOkLtavS52DQ3Ra6lRnyBichg=",
+      "loader/shell.json": "sha256-8uJrMLRhsLt6Zhhg5ltz9SVkEJF3MQKmw7Xwa5IfSLQ=",
       "loader/store.mjs": "sha256-DllHipesS1CtUbSKG86w2h7IjANw3xqsejvK4a1zMA8=",
       "loader/sw.js": "sha256-N03+MejkXrET0nKlJTz3gPEiE37Lz+rasTwkgirqJ3M=",
+      "loader/vault.mjs": "sha256-2fyXEW8gnBcUbfhAgYbzyd2BvUkJn9ERTNyKP9U/wlU=",
       "app-origin/bootstrap.html": "sha256-BuBZIfowENCCnXHFskrn2aIoytmmHDhWjzFxpCQWYLo=",
       "app-origin/bootstrap.js": "sha256-qtJneMpOtY9izMDrnyEUM8GgdhK1AKN6o6lZTGWRe6U=",
       "app-origin/guard.js": "sha256-T5G742sbqECNwXC5VeaEMRdp6J5JL0nRwNQrr3474YI=",
@@ -77,6 +79,6 @@
   "sig": {
     "alg": "ed25519",
     "key": "YuCRSgEJ89t+8Xn8AOqQcxz2zk+hNMpI1R61VA1OStY=",
-    "sig": "mC9rpd/qLQIpNdzPj8ggv46U5iECEMgm+uLLXCXW2/TjYfHNoJ1Pb2piDFmA2g651Ca/W9QD5TQKj6dMqcf/CA=="
+    "sig": "gBRudK1G9J4b21Qo1fuYZOqAHU7qrwGBzI2BS88e6IURnQ2SdFSkQ/EwtgByIyFryQfqB5hd+ViAtsx7BZVIBQ=="
   }
 }

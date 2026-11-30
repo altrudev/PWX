@@ -212,3 +212,17 @@ body.app-mode iframe.app { flex: 1; height: auto; min-height: 0; border: 0; bord
 .strip-home::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%; background: var(--coral); }
 .strip-name { font-weight: 700; margin-right: auto; }
 .strip-name::before { content: "✓ "; color: var(--teal-ink); }
+
+/* Quarantine Part 3: unlocking app data. Shown in the loader page, never inside an app frame. */
+#vault { max-width: 560px; border: 1.5px solid var(--ink); border-radius: 14px; padding: 18px 22px; margin: 8px auto 20px; background: var(--paper); }
+#vault h2 { font: 700 20px var(--display); margin: 0 0 8px; }
+#vault p { margin: 8px 0; }
+#vault .vault-field { display: block; margin: 12px 0; font-size: 15px; }
+#vault .vault-field input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px 12px; font: inherit;
+  border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); }
+#vault .vault-field input:focus-visible, #vault .btn:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+#vault .btn { margin-top: 6px; }
+#vault .muted { color: var(--muted); }
+#vault .vault-reset { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+#vault .btn-danger { border-color: var(--stop); color: var(--stop); }
+#stage.vault-asking iframe.app { display: none; }

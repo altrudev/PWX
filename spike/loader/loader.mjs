@@ -4,6 +4,7 @@ import { TEST } from "/config.mjs";
 import { checkReceipt } from "/lib/pwx-receipt.mjs";
 import { LOG_TRUSTS } from "/log-trust.mjs";
 import { launchSealed, eraseAppData } from "/sealed.mjs";
+import { ensureUnlocked, lock as lockVault, isUnlocked as vaultUnlocked } from "/vault.mjs";
 import { checkStatus, statusFor } from "/lib/pwx-status.mjs";
 
 const LOADER = location.origin;
@@ -160,7 +161,8 @@ function lockdown(kernel = false) {
   document.body.classList.remove("app-mode", "app-standalone", "show-facts");
   for (const id of ["library", "consent", "loader-update", "a2hs"]) $(id).hidden = true;
   showIntro(false);
-  for (const f of document.querySelectorAll("iframe.bootstrap")) f.remove();
+  lockVault(); // drop the app-data keys: nothing on this page can read app data any more
+  for (const f of document.querySelectorAll("iframe.bootstrap, #stage iframe, #vault")) f.remove();
   for (const el of document.querySelectorAll("button, input, a.btn")) { el.disabled = true; el.removeAttribute("href"); }
   const lines = [
     "PWX locked this loader.",
@@ -174,6 +176,8 @@ function lockdown(kernel = false) {
   $("lock").hidden = false;
   status("Locked: the loader's service worker was replaced without a signed release.", "error");
 }
+state.vaultUnlocked = vaultUnlocked;
+if (TEST) addEventListener("pwx-test-lockdown", () => lockdown(true)); // test builds only
 loaderReady.then((reg) => {
   if (!reg) return;
   const onNewWorker = async () => {
@@ -457,8 +461,13 @@ async function launchStrictSealed(id, record, manifest, files, rs, entry) {
   state.logStatus = await logStatus(record.text, manifest);
   showLines([...describe(manifest, await fingerprint(manifest.publisher), state.logStatus), statusLine(rs), ...(entry ? [statusNotice(entry)] : [])]);
   status("Running app (sealed: no origin of its own, no network, no popups, no downloads).");
+  const unlockName = String(record.name ?? manifest.name ?? id).slice(0, 80);
   const { started } = await launchSealed({ stage: $("stage"), manifest, files, mode: mode || "passive", unsafe,
-    onReport: (r) => state.messages.push(r) });
+    onReport: (r) => state.messages.push(r),
+    unlock: () => {
+      if (state.locked) return Promise.reject(new Error("this loader is locked"));
+      return ensureUnlocked({ stage: $("stage"), appName: unlockName, onState: (v) => { state.vault = v; } });
+    } });
   await started;
   const appName = record.name ?? manifest.name ?? id;
   await becomeAppPage({ ...record, id }, appName);

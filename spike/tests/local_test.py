@@ -8,6 +8,7 @@ import argparse, os, subprocess, sys, tempfile, time
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
+from pwx_vault import unlock
 
 ROOT = Path(__file__).resolve().parents[1]
 LOADER = "http://127.0.0.1:7100"
@@ -37,7 +38,7 @@ def main():
             ctx = b.new_context(); hosts = set()
             ctx.on("request", lambda r: hosts.add(urlparse(r.url).hostname))
             page = ctx.new_page(); app = page.frame_locator("iframe.app")
-            open_pkg(page, f"{LOADER}/?pkg=notes"); page.wait_for_function(settled, timeout=20000)
+            open_pkg(page, f"{LOADER}/?pkg=notes"); page.wait_for_function(settled, timeout=20000); unlock(page)
             app.get_by_role("button", name="New note").click()
             app.get_by_label("Title", exact=True).fill("Local note")
             expect(app.get_by_text("Saved on this device")).to_be_visible(timeout=5000)
@@ -57,7 +58,7 @@ def main():
             sealed = frame.evaluate("async () => { try { await indexedDB.databases(); return 'readable'; } catch (e) { return 'blocked'; } }")
             check("each app is sealed, with no origin of its own", notes_origin == "sealed" and page.evaluate("() => window.__pwx.appOrigin") == "sealed")
             check("another app can't see Notes' storage", sealed == "blocked", f"storage from the other app's frame: {sealed}")
-            page.goto(f"{LOADER}/?open=org.example.notes"); page.wait_for_function(settled, timeout=20000)
+            page.goto(f"{LOADER}/?open=org.example.notes"); page.wait_for_function(settled, timeout=20000); unlock(page)
             expect(app.get_by_role("button", name="Local note")).to_be_visible(timeout=10000)
             check("Notes reopens with its data", True)
             regs = page.evaluate("async () => (await navigator.serviceWorker.getRegistrations()).length")

@@ -21,9 +21,10 @@ for (const d of [L, join(L, "lib"), join(L, "packages"), join(L, "fonts"), join(
 const cp = (from, to) => copyFileSync(join(ROOT, from), to);
 
 // ---------- loader host ----------
-for (const f of ["sealed.mjs", "sealed-runtime.js", "sealed.css", "index.html", "how-it-works.html", "log-trust.mjs", "loader.mjs", "loader.css", "store.mjs", "config.mjs", "sw.js", "fonts/syne.woff2", "fonts/dm-sans.woff2", "manifest.webmanifest",
-  "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"]) cp(`loader/${f}`, join(L, f));
-for (const f of ["pwx-verify.mjs", "pwx-receipt.mjs", "pwx-status.mjs", "pwx-merkle.mjs", "pwx-note.mjs"]) cp(`lib/${f}`, join(L, "lib", f));
+// The loader's files are the ones its signed release lists (loader/shell.json), plus the kernel.
+const { shell } = JSON.parse(readFileSync(join(ROOT, "loader/shell.json"), "utf8"));
+for (const [path, file] of Object.entries(shell)) cp(file, join(L, path === "/" ? "index.html" : path.slice(1)));
+cp("loader/sw.js", join(L, "sw.js"));
 cp("local/release.json", join(L, "loader-release.json"));
 // PWX_SITE_PACKAGES: a folder of packages carrying public-log receipts (tools/deploy-demo.sh).
 const PKGS = process.env.PWX_SITE_PACKAGES ?? join(ROOT, "packages");
