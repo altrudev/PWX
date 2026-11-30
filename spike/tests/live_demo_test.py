@@ -59,7 +59,7 @@ with sync_playwright() as p:
         page.goto(a.url + "/"); page.wait_for_function("() => window.__pwx && window.__pwx.phase === 'library'", timeout=20000)
         check("Notes is in the library after leaving", page.get_by_role("link", name="Open Notes").count() == 1)
         page.get_by_role("link", name="Open Notes").click()
-        page.wait_for_function("() => window.__pwx.phase === 'running'", timeout=30000)
+        page.wait_for_function("() => window.__pwx && window.__pwx.phase === 'running'", timeout=30000)
         check("reopened, the data is locked until unlocked", unlock(page) == "unlock")
         expect(app.locator(".item")).to_have_count(1, timeout=20000)
         check("the note is still there when Notes reopens", True)
