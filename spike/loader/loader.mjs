@@ -36,6 +36,16 @@ const appHomeUrl = (r) => `/app/${r.id}/` + (/^[a-z0-9-]+$/.test(r.source ?? "")
 let appHome = location.pathname.match(/^\/app\/([a-z0-9][a-z0-9.-]{0,99})\/$/)?.[1] ?? null;
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
+// Quarantine Part 2: the hosted loader's service worker is a kernel that never changes. The
+// worker that served this page, and whether this device already runs on the kernel, are noted
+// before anything else, so a worker swapped in while the page starts is still caught. (A
+// worker can't read or clear localStorage; only a page can.)
+const startController = ("serviceWorker" in navigator && navigator.serviceWorker.controller) || null;
+let kernelSeen = null;
+try { kernelSeen = localStorage.getItem("pwx-kernel"); } catch {}
+if (startController) navigator.serviceWorker.addEventListener("controllerchange", () => {
+  if (kernelSeen || state.kernel) { state.swChange = "kernel"; lockdown(true); }
+});
 // A local loader (pwx-local) answers /__pwx/mode itself; the hosted loader's service worker
 // answers it on the device, so asking never reaches a remote host after the first visit.
 const modeReady = fetch("/__pwx/mode").then((r) => (r.ok ? r.json() : { local: false })).catch(() => ({ local: false }));
@@ -89,7 +99,7 @@ async function refreshWorker() {
 }
 async function showLoaderVersion() {
   const s = await askSw("status");
-  if (s.ok && s.worker !== WORKER && !state.locked) {
+  if (s.ok && !s.kernel && s.worker !== WORKER && !state.locked) {
     let tried = null;
     try { tried = sessionStorage.getItem("pwx-worker-refresh"); } catch {}
     if (tried !== s.version) {
@@ -98,6 +108,7 @@ async function showLoaderVersion() {
       if (await refreshWorker() && !state.locked) return location.reload();
     }
   }
+  if (s.ok && s.kernel) { state.kernel = s.kernel; try { localStorage.setItem("pwx-kernel", String(s.kernel)); } catch {} }
   state.loaderVersion = s.ok ? s.version : null;
   $("loader-version").textContent = s.ok ? `Loader ${s.version} (signed release).` : `Loader integrity: ${s.error}.`;
   $("loader-update").hidden = false;
@@ -143,7 +154,7 @@ async function checkServiceWorkerChange() {
 // worker that no signed release matches. From here this page opens, installs, updates and
 // removes nothing. It can't stop the replaced worker from serving the next page load, so it
 // says so plainly.
-function lockdown() {
+function lockdown(kernel = false) {
   if (state.locked) return;
   state.locked = true;
   document.body.classList.remove("app-mode", "app-standalone", "show-facts");
@@ -153,7 +164,9 @@ function lockdown() {
   for (const el of document.querySelectorAll("button, input, a.btn")) { el.disabled = true; el.removeAttribute("href"); }
   const lines = [
     "PWX locked this loader.",
-    "The host replaced the loader's service worker with one that no signed PWX release matches. The host may be compromised.",
+    kernel
+      ? "The host replaced the loader's kernel (its service worker). PWX never changes the kernel; loader updates come only as signed releases. The host may be compromised."
+      : "The host replaced the loader's service worker with one that no signed PWX release matches. The host may be compromised.",
     "Since then this page has opened, installed, updated and removed nothing. Your apps' data is still on this device, and each app's origin accepts only correctly signed packages from that app's own publisher.",
     "What to do: close this tab, and don't open this loader again until its operator explains the change. If you reopen it, the replaced loader will be running and this warning may not appear again.",
   ];
@@ -163,12 +176,20 @@ function lockdown() {
 }
 loaderReady.then((reg) => {
   if (!reg) return;
-  reg.addEventListener("updatefound", () => {
+  const onNewWorker = async () => {
     const w = reg.installing;
+    // Quarantine Part 2: once the loader runs on the kernel, sw.js never changes, so any new
+    // worker is an attack, signed release or not. (Only a pre-kernel worker is checked against
+    // the release, which is how a device moves onto the kernel in the first place.)
+    if (!state.kernel && !kernelSeen) { const s = await askSw("status"); if (s.ok && s.kernel) state.kernel = s.kernel; }
+    if (state.kernel || kernelSeen) { state.swChange = "kernel"; return lockdown(true); }
     // Check as soon as the new worker exists, and again once it has taken over.
     checkServiceWorkerChange();
     w?.addEventListener("statechange", () => { if (w.state === "activated") checkServiceWorkerChange(); });
-  });
+  };
+  reg.addEventListener("updatefound", onNewWorker);
+  // A new worker that arrived before this listener did (the browser checks for one as the page loads).
+  if (startController && (reg.installing || reg.waiting)) onNewWorker();
   showLoaderVersion();
 });
 

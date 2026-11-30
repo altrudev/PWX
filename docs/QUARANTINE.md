@@ -173,3 +173,36 @@ it, where today an app origin refuses anything but a genuine package. Against a 
 the two are equal (a host can swap app-origin workers too). Parts 2 and 3 close the gap: a frozen
 kernel makes any worker swap exactly detectable, and encrypted app data leaves a hijacked loader
 only ciphertext. **Decision: don't ship Part 1 without Parts 2 and 3.**
+
+## Part 2 built (2026-11-30, branch `q/part1`, release 0.5.2 on the branch only)
+
+The hosted loader's `sw.js` is now a kernel (`KERNEL = 1`) that never changes. It holds only the
+pinned release key, the signature check, and the code that serves and installs releases. What it
+serves moved into the signed release: `loader/shell.json` gives the file list, content types and
+page CSP template, and `tools/make-release.mjs` writes them into the release as `kernel`,
+`shell`, `types` and `csp` (the sealed runtime's hashes filled in). The kernel refuses a release
+for another kernel number and any file path outside a plain relative path. Status replies carry
+`kernel: 1`.
+
+The loader page treats any new worker as an attack once the device runs on the kernel, signed
+release or not. It notes this in localStorage (a worker can't read or clear it) and watches three
+ways: `updatefound`, a worker already installing or waiting when the page starts, and
+`controllerchange` after the page started under a worker. A device on an older loader moves onto
+the kernel through the usual signed update, checked against the release as before.
+
+Tests:
+
+- `loader_update_test.py` (19 checks per engine) adds: a release with a bad path or for
+  another kernel is refused; an unsigned sw.js change locks; a sw.js change that a newer signed
+  release names locks; and a change that arrives as the page reloads locks.
+- `worker_upgrade_test.py` upgrades 0.5.1 to 0.5.2 in all three engines. WebKit fetches the new
+  `sw.js` on navigation regardless of `updateViaCache`, so it moves onto the kernel without the
+  click. The kernel fetches and verifies the new release itself, and the page's sw.js check
+  agrees.
+
+**Limit:** detection runs in the verified page, so it needs a verified page to be open, or to
+load, while the swap happens. Usually it is, because the browser checks for a new worker when a
+page loads and serves that page from the old worker. If the swap finishes while no PWX page is
+open, the next page comes from the swapped worker and nothing on it can be trusted to warn. The
+extension (and Part 4's gateway) stop delivery; Part 3 keeps the data unreadable. Fixing the kernel
+itself would mean a new kernel number and a move the user agrees to, like a key rotation.

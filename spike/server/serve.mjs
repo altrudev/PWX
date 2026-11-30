@@ -57,7 +57,9 @@ async function loaderRelease() {
   release.files["loader/log-trust.mjs"] = await sha256(new TextEncoder().encode(await testLogTrust()));
   if (hostile.sw === "changed" && hostile.release === "next") release.files["loader/sw.js"] = await sha256(new TextEncoder().encode(swBody()));
   const r = hostile.release;
-  if (r === "next" || r === "badfile" || r === "forged") release.version = bump(release.version, r === "next" ? 1 : 2);
+  if (r === "next" || r === "badfile" || r === "forged" || r === "badpath" || r === "otherkernel") release.version = bump(release.version, r === "next" ? 1 : 2);
+  if (r === "badpath") release.shell["/evil.mjs"] = "loader/../../etc/passwd";
+  if (r === "otherkernel") release.kernel = 2;
   if (r === "older") release.version = "0.0.1";
   if (r === "same-different") release.files["loader/loader.css"] = await sha256(new TextEncoder().encode("/* other */"));
   if (r === "badfile") release.files["loader/loader.mjs"] = await sha256(new TextEncoder().encode("// not the real loader"));

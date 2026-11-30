@@ -1,6 +1,6 @@
 // The loader page's CSP pins the sealed runtime (Quarantine Part 1): only these exact inline
-// bytes may run in a sealed app frame. Node side; loader/sw.js gets the same values written in by
-// tools/pin-runtime.mjs, and the signed loader release covers both files.
+// bytes may run in a sealed app frame. Node side; tools/make-release.mjs writes the same values into the signed loader
+// release's page CSP, which the kernel (loader/sw.js) serves.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

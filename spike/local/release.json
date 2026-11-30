@@ -1,11 +1,48 @@
 {
   "release": {
-    "version": "0.5.1",
+    "version": "0.5.2",
+    "kernel": 1,
+    "shell": {
+      "/": "loader/index.html",
+      "/sealed.mjs": "loader/sealed.mjs",
+      "/sealed-runtime.js": "loader/sealed-runtime.js",
+      "/sealed.css": "loader/sealed.css",
+      "/loader.mjs": "loader/loader.mjs",
+      "/loader.css": "loader/loader.css",
+      "/store.mjs": "loader/store.mjs",
+      "/config.mjs": "loader/config.mjs",
+      "/lib/pwx-verify.mjs": "lib/pwx-verify.mjs",
+      "/lib/pwx-receipt.mjs": "lib/pwx-receipt.mjs",
+      "/lib/pwx-status.mjs": "lib/pwx-status.mjs",
+      "/lib/pwx-merkle.mjs": "lib/pwx-merkle.mjs",
+      "/lib/pwx-note.mjs": "lib/pwx-note.mjs",
+      "/log-trust.mjs": "loader/log-trust.mjs",
+      "/how-it-works.html": "loader/how-it-works.html",
+      "/fonts/syne.woff2": "loader/fonts/syne.woff2",
+      "/fonts/dm-sans.woff2": "loader/fonts/dm-sans.woff2",
+      "/manifest.webmanifest": "loader/manifest.webmanifest",
+      "/icons/icon.svg": "loader/icons/icon.svg",
+      "/icons/icon-192.png": "loader/icons/icon-192.png",
+      "/icons/icon-512.png": "loader/icons/icon-512.png",
+      "/icons/maskable-512.png": "loader/icons/maskable-512.png",
+      "/icons/apple-touch-icon.png": "loader/icons/apple-touch-icon.png"
+    },
+    "types": {
+      "html": "text/html; charset=utf-8",
+      "mjs": "text/javascript",
+      "js": "text/javascript",
+      "css": "text/css",
+      "woff2": "font/woff2",
+      "webmanifest": "application/manifest+json",
+      "svg": "image/svg+xml",
+      "png": "image/png"
+    },
+    "csp": "default-src 'self'; script-src 'self' 'sha256-EDnulVTvs5KZZkDaHPuklGbUO9ayt0YxQ6BvjzYz2gk='; style-src 'self' 'sha256-/9wxoh3Rbz/hn6vsIbMo2pNSo3ZiEoSsmJorsqxlWRw='; worker-src 'self' data:; connect-src 'self'; frame-src {APPS}; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     "files": {
       "lib/pwx-merkle.mjs": "sha256-0ODQIB0X1N9PvzQSWPTpWwGLbHBOjmawidz0mYeSyjM=",
       "lib/pwx-note.mjs": "sha256-meh0TQzwK/vECBEXgIOLCUxmCQd4Dj+qYrapLUiMc3E=",
       "lib/pwx-receipt.mjs": "sha256-MQnGXP2LcSq0LQ7xsVmIbxgFdwFVHWr1j19pozDAdHs=",
-      "lib/pwx-sealed-csp.mjs": "sha256-z9JA/SF0vXKZp27AJsz5y7FsotjNS0vE/SibO8oX0Kc=",
+      "lib/pwx-sealed-csp.mjs": "sha256-0uBQX23oA+4UkQGPDvBVZJgvf6jaLAk9LXKM7n/j0RY=",
       "lib/pwx-status.mjs": "sha256-dXAM+bTyT+7sNh1+1hiLEKl5ODqaSzAvcDi4JSP63f0=",
       "lib/pwx-verify.mjs": "sha256-WFTp05j+WTcVZxaSDQOtr+GTpJVqiFY4AU6DVaQH1ao=",
       "loader/config.mjs": "sha256-FH5HOSfUtpjJVm+UNxQxNtkwGGvd7LSqB+aHZPKjWMU=",
@@ -19,14 +56,15 @@
       "loader/icons/maskable-512.png": "sha256-qvVTzquIR72JNotLgxyrvIJBuCwhrC1iRdsBK/+agqw=",
       "loader/index.html": "sha256-TDuaGJrDqLCAMyJ6YnmYDclqqXA2dcaR0wyaRlM9Z9o=",
       "loader/loader.css": "sha256-MTJtvy3B82eA9Q56cSnp71ttUIG59sgsYPz8+c6iLuc=",
-      "loader/loader.mjs": "sha256-+4e1id8+9oDMAXGxsfDuijkOAgxQnYtkiBmgkeWrShk=",
+      "loader/loader.mjs": "sha256-2PaOo5H4kXrkChx15drl0YRE3I84hCWgComgwYLaFsY=",
       "loader/log-trust.mjs": "sha256-FshgNfKVp8AppHEb98NQS9JUhEnM3vhkngHBIjZNrPo=",
       "loader/manifest.webmanifest": "sha256-mSlGAUxweYaFcMMcUn8nYug/JnBkcowd5saLX8zYRjs=",
       "loader/sealed-runtime.js": "sha256-EDnulVTvs5KZZkDaHPuklGbUO9ayt0YxQ6BvjzYz2gk=",
       "loader/sealed.css": "sha256-/9wxoh3Rbz/hn6vsIbMo2pNSo3ZiEoSsmJorsqxlWRw=",
       "loader/sealed.mjs": "sha256-m1S+wp6OSrAT/u70GpyCGGKiQS3wUMIENqfjOkSzSVg=",
+      "loader/shell.json": "sha256-eof8+iXb6A+tBJz15PbKsxTJIg6+vxtVYjOinhx/ooI=",
       "loader/store.mjs": "sha256-DllHipesS1CtUbSKG86w2h7IjANw3xqsejvK4a1zMA8=",
-      "loader/sw.js": "sha256-qWBLjz7kcsgcTxn+IRhSq6TPEuQBQwp9W1Oi185lFNI=",
+      "loader/sw.js": "sha256-N03+MejkXrET0nKlJTz3gPEiE37Lz+rasTwkgirqJ3M=",
       "app-origin/bootstrap.html": "sha256-BuBZIfowENCCnXHFskrn2aIoytmmHDhWjzFxpCQWYLo=",
       "app-origin/bootstrap.js": "sha256-qtJneMpOtY9izMDrnyEUM8GgdhK1AKN6o6lZTGWRe6U=",
       "app-origin/guard.js": "sha256-T5G742sbqECNwXC5VeaEMRdp6J5JL0nRwNQrr3474YI=",
@@ -39,6 +77,6 @@
   "sig": {
     "alg": "ed25519",
     "key": "YuCRSgEJ89t+8Xn8AOqQcxz2zk+hNMpI1R61VA1OStY=",
-    "sig": "dc1NKTxo6H0eyaLfNO/XLP1eVQY3+BAGVqzrdz/tFikO+NWtTwVIylhok9jmvczw9YLFdF+8EtuBV7i5uBCHCg=="
+    "sig": "mC9rpd/qLQIpNdzPj8ggv46U5iECEMgm+uLLXCXW2/TjYfHNoJ1Pb2piDFmA2g651Ca/W9QD5TQKj6dMqcf/CA=="
   }
 }

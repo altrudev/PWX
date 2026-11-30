@@ -72,7 +72,9 @@ def main():
             check("extension verifies a newer signed sw.js", r.get("ok") and r.get("version") == NEXT, r)
             res = page.evaluate(UPDATE)
             page.wait_for_function("() => window.__pwx.swChange", timeout=30000)
-            check("signed new worker is let through", res == "updated" and page.evaluate("() => window.__pwx.swChange") == "signed", res)
+            # The extension lets a signed worker through; the page still locks, because the loader
+            # kernel never changes (Quarantine Part 2), so a new worker is never one PWX shipped.
+            check("signed new worker is let through, and the kernel page locks", res == "updated" and page.evaluate("() => window.__pwx.swChange") == "kernel" and page.evaluate("() => window.__pwx.locked === true"), res)
 
             host(release="normal", sw="normal")
             r = guard()

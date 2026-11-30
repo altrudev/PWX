@@ -68,6 +68,8 @@ def main():
             ask("older"); expect(msg).to_contain_text("older version", timeout=20000); check("older release refused", True)
             ask("same-different"); expect(msg).to_contain_text("same version", timeout=20000); check("same-version swap refused", True)
             ask("forged"); expect(msg).to_contain_text("signature is invalid", timeout=20000); check("forged release refused", True)
+            ask("badpath"); expect(msg).to_contain_text("bad path", timeout=20000); check("release listing a bad file path refused", True)
+            ask("otherkernel"); expect(msg).to_contain_text("loader kernel 2", timeout=20000); check("release for another kernel refused", True)
             ask("badfile"); expect(msg).to_contain_text("is available", timeout=20000)
             page.get_by_role("button", name="Update loader").click()
             expect(msg).to_contain_text("doesn't match the signed release", timeout=30000)
@@ -79,22 +81,22 @@ def main():
             check("signed newer release applied on click", True, NEXT)
             host(release="normal"); ctx.close()
 
-            # 4. The host changes sw.js: warn unless a signed release matches it.
-            for release, expected in [("normal", "unsigned"), ("next", "signed")]:
+            # 4. The host changes sw.js. The loader runs on a kernel that never changes (Quarantine
+            #    Part 2), so any new worker locks the loader, even one a signed release names.
+            #    "reload": the new worker arrives as the page loads, before its listeners exist.
+            for release in ["normal", "next", "reload"]:
                 host(release="normal", sw="normal", swcache=0)
                 c = b.new_context(); pg = c.new_page(); pg.goto(LOADER + "/"); ready(pg)
-                host(release=release, sw="changed")
-                pg.evaluate("() => navigator.serviceWorker.getRegistration().then((r) => r.update())")
+                check(f"runs on loader kernel 1", pg.evaluate("() => window.__pwx.kernel") == 1)
+                host(release="normal" if release == "reload" else release, sw="changed")
+                if release == "reload": pg.reload()
+                else: pg.evaluate("() => navigator.serviceWorker.getRegistration().then((r) => r.update())")
                 pg.wait_for_function("() => window.__pwx.swChange", timeout=30000)
                 got = pg.evaluate("() => window.__pwx.swChange")
-                note = pg.locator("#update-msg").inner_text()
-                check(f"sw.js change, release={release}: {expected}", got == expected, f"{got}: {note[:70]}")
                 locked = pg.evaluate("() => Boolean(window.__pwx.locked)")
-                if expected == "unsigned":
-                    shut = pg.locator("#lock").is_visible() and not pg.locator("#library").is_visible()
-                    check("unsigned sw.js: loader locks down", locked and shut)
-                else:
-                    check("signed sw.js: no lockdown", not locked)
+                shut = pg.locator("#lock").is_visible() and not pg.locator("#library").is_visible()
+                what = {"next": "signed", "normal": "unsigned", "reload": "on-load"}[release]
+                check(f"{what} sw.js change: loader locks down", got == "kernel" and locked and shut, f"{got}, locked={locked}")
                 c.close()
             host(release="normal", sw="normal", swcache=1)
             b.close()
