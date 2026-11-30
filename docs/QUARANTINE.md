@@ -288,3 +288,11 @@ Accepted, recorded here:
 - The kernel has no lowest-allowed version. Code running on the loader origin could point it at
   an older kernel-1 release it once had. Such code can already do worse, and the page compares
   versions when it checks for updates.
+
+## Step B decision (2026-11-30)
+
+Standard apps stay on their app origins for now. Sealing them would mean no `localStorage` or
+IndexedDB of their own, and every extra file inlined or turned into a `blob:` URL, which breaks
+ordinary web apps. It comes back as its own design: a storage stand-in backed by the encrypted
+store, or Standard apps limited to the PWX store. Until then, Standard apps keep today's model,
+including the WebRTC and preconnect limits recorded in AUDIT.md.
