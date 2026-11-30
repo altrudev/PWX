@@ -3,6 +3,8 @@ import { library } from "/store.mjs";
 import { TEST } from "/config.mjs";
 import { checkReceipt } from "/lib/pwx-receipt.mjs";
 import { LOG_TRUSTS } from "/log-trust.mjs";
+import { launchSealed, eraseAppData } from "/sealed.mjs";
+import { ensureUnlocked, lock as lockVault, isUnlocked as vaultUnlocked, storeOp } from "/vault.mjs";
 import { checkStatus, statusFor } from "/lib/pwx-status.mjs";
 
 const LOADER = location.origin;
@@ -35,6 +37,16 @@ const appHomeUrl = (r) => `/app/${r.id}/` + (/^[a-z0-9-]+$/.test(r.source ?? "")
 let appHome = location.pathname.match(/^\/app\/([a-z0-9][a-z0-9.-]{0,99})\/$/)?.[1] ?? null;
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
+// Quarantine Part 2: the hosted loader's service worker is a kernel that never changes. The
+// worker that served this page, and whether this device already runs on the kernel, are noted
+// before anything else, so a worker swapped in while the page starts is still caught. (A
+// worker can't read or clear localStorage; only a page can.)
+const startController = ("serviceWorker" in navigator && navigator.serviceWorker.controller) || null;
+let kernelSeen = null;
+try { kernelSeen = localStorage.getItem("pwx-kernel"); } catch {}
+if (startController) navigator.serviceWorker.addEventListener("controllerchange", () => {
+  if (kernelSeen || state.kernel) { state.swChange = "kernel"; lockdown(true); }
+});
 // A local loader (pwx-local) answers /__pwx/mode itself; the hosted loader's service worker
 // answers it on the device, so asking never reaches a remote host after the first visit.
 const modeReady = fetch("/__pwx/mode").then((r) => (r.ok ? r.json() : { local: false })).catch(() => ({ local: false }));
@@ -88,7 +100,7 @@ async function refreshWorker() {
 }
 async function showLoaderVersion() {
   const s = await askSw("status");
-  if (s.ok && s.worker !== WORKER && !state.locked) {
+  if (s.ok && !s.kernel && s.worker !== WORKER && !state.locked) {
     let tried = null;
     try { tried = sessionStorage.getItem("pwx-worker-refresh"); } catch {}
     if (tried !== s.version) {
@@ -97,6 +109,7 @@ async function showLoaderVersion() {
       if (await refreshWorker() && !state.locked) return location.reload();
     }
   }
+  if (s.ok && s.kernel) { state.kernel = s.kernel; try { localStorage.setItem("pwx-kernel", String(s.kernel)); } catch {} }
   state.loaderVersion = s.ok ? s.version : null;
   $("loader-version").textContent = s.ok ? `Loader ${s.version} (signed release).` : `Loader integrity: ${s.error}.`;
   $("loader-update").hidden = false;
@@ -142,17 +155,20 @@ async function checkServiceWorkerChange() {
 // worker that no signed release matches. From here this page opens, installs, updates and
 // removes nothing. It can't stop the replaced worker from serving the next page load, so it
 // says so plainly.
-function lockdown() {
+function lockdown(kernel = false) {
   if (state.locked) return;
   state.locked = true;
   document.body.classList.remove("app-mode", "app-standalone", "show-facts");
   for (const id of ["library", "consent", "loader-update", "a2hs"]) $(id).hidden = true;
   showIntro(false);
-  for (const f of document.querySelectorAll("iframe.bootstrap")) f.remove();
+  lockVault(); // drop the app-data keys: nothing on this page can read app data any more
+  for (const f of document.querySelectorAll("iframe.bootstrap, #stage iframe, #vault")) f.remove();
   for (const el of document.querySelectorAll("button, input, a.btn")) { el.disabled = true; el.removeAttribute("href"); }
   const lines = [
     "PWX locked this loader.",
-    "The host replaced the loader's service worker with one that no signed PWX release matches. The host may be compromised.",
+    kernel
+      ? "The host replaced the loader's kernel (its service worker). PWX never changes the kernel; loader updates come only as signed releases. The host may be compromised."
+      : "The host replaced the loader's service worker with one that no signed PWX release matches. The host may be compromised.",
     "Since then this page has opened, installed, updated and removed nothing. Your apps' data is still on this device, and each app's origin accepts only correctly signed packages from that app's own publisher.",
     "What to do: close this tab, and don't open this loader again until its operator explains the change. If you reopen it, the replaced loader will be running and this warning may not appear again.",
   ];
@@ -160,14 +176,24 @@ function lockdown() {
   $("lock").hidden = false;
   status("Locked: the loader's service worker was replaced without a signed release.", "error");
 }
+state.vaultUnlocked = vaultUnlocked;
+if (TEST) addEventListener("pwx-test-lockdown", () => lockdown(true)); // test builds only
 loaderReady.then((reg) => {
   if (!reg) return;
-  reg.addEventListener("updatefound", () => {
+  const onNewWorker = async () => {
     const w = reg.installing;
+    // Quarantine Part 2: once the loader runs on the kernel, sw.js never changes, so any new
+    // worker is an attack, signed release or not. (Only a pre-kernel worker is checked against
+    // the release, which is how a device moves onto the kernel in the first place.)
+    if (!state.kernel && !kernelSeen) { const s = await askSw("status"); if (s.ok && s.kernel) state.kernel = s.kernel; }
+    if (state.kernel || kernelSeen) { state.swChange = "kernel"; return lockdown(true); }
     // Check as soon as the new worker exists, and again once it has taken over.
     checkServiceWorkerChange();
     w?.addEventListener("statechange", () => { if (w.state === "activated") checkServiceWorkerChange(); });
-  });
+  };
+  reg.addEventListener("updatefound", onNewWorker);
+  // A new worker that arrived before this listener did (the browser checks for one as the page loads).
+  if (startController && (reg.installing || reg.waiting)) onNewWorker();
   showLoaderVersion();
 });
 
@@ -355,7 +381,7 @@ async function launch(id) {
   if (!record) throw new PwxError("loader", `${id} is not installed`);
   status("Verifying installed package…");
   if (state.locked) throw new PwxError("loader", "this loader is locked");
-  const { manifest } = await verifyPackage(record.text, { allowLoopbackHttp: dev, trustedPublisher: record.publisher });
+  const { manifest, files } = await verifyPackage(record.text, { allowLoopbackHttp: dev, trustedPublisher: record.publisher });
   state.manifest = manifest;
   // Release status: the saved copy, or (first time on this device only) a quick check.
   // A copy older than a day, or none: try a quick check first (a few seconds at most), so a device
@@ -373,6 +399,9 @@ async function launch(id) {
   // Ask only when this device has checked before and that check is old (a device that never
   // could check, like pwx-local today or a host without a status list, just says so in App facts).
   if (rs && isStale(rs) && !(await confirmStale(rs))) { state.phase = "stale-declined"; return showLibrary(); }
+  // The test-only positive control (dev + unsafe, test builds only) still runs unprotected on an
+  // app origin: a sealed frame always inherits this page's CSP, so it can't be a control.
+  if (manifest.runtime === "strict" && !unsafe) return launchStrictSealed(id, record, manifest, files, rs, entry);
   const headers = buildHeaders(manifest, LOADER);
   state.headers = headers;
   const APP = await appOrigin(manifest.id, record);
@@ -400,6 +429,12 @@ async function launch(id) {
   const appName = record.name ?? manifest.name ?? id;
   await becomeAppPage({ ...record, id }, appName);
   state.phase = "running";
+  afterRunning(record, id, appName, rs, entry);
+}
+
+// Once an app runs: its release-status notice, the install offer, and a background refresh of the
+// status list; if that changes this app's status while it runs, say so (and stop a revoked app).
+function afterRunning(record, id, appName, rs, entry) {
   if (entry) status(statusNotice(entry), "warn");
   offerAppInstall({ ...record, id }, appName);
   // Background refresh; if it changes this app's status while it runs, say so (and stop a revoked app).
@@ -409,7 +444,7 @@ async function launch(id) {
     state.releaseStatus = { checkedAt: next.checkedAt, reason: now2?.reason ?? null };
     const line = document.querySelector("#consent .status-line"); if (line) line.textContent = statusLine(next);
     if (!now2) return;
-    if (now2.reason === "revoked") { document.querySelector("iframe.app")?.remove(); state.phase = "revoked"; }
+    if (now2.reason === "revoked") { for (const f of document.querySelectorAll("#stage iframe")) f.remove(); state.phase = "revoked"; }
     status(statusNotice(now2), now2.reason === "revoked" ? "error" : "warn");
   });
 }
@@ -418,6 +453,30 @@ async function launch(id) {
 // "Add to Home Screen" or "Install" saves the app, never the PWX page around it, and the page
 // shows the app alone. The per-app files come from the hosted loader's service worker, so this
 // needs it (pwx-local still links to the app's home address instead).
+// Quarantine Part 1: a Strict app runs in a sealed frame built here from the verified package.
+// No app origin, no app service worker, no bootstrap: its data is kept by this loader, per app.
+async function launchStrictSealed(id, record, manifest, files, rs, entry) {
+  let moving = null;
+  state.appOrigin = "sealed";
+  $("library").hidden = true;
+  state.logStatus = await logStatus(record.text, manifest);
+  showLines([...describe(manifest, await fingerprint(manifest.publisher), state.logStatus), statusLine(rs), ...(entry ? [statusNotice(entry)] : [])]);
+  status("Running app (sealed: no origin of its own, no network, no popups, no downloads).");
+  const unlockName = String(record.name ?? manifest.name ?? id).slice(0, 80);
+  const { started } = await launchSealed({ stage: $("stage"), manifest, files, mode: mode || "passive", unsafe,
+    onReport: (r) => state.messages.push(r),
+    unlock: async () => {
+      if (state.locked) throw new Error("this loader is locked");
+      await ensureUnlocked({ stage: $("stage"), appName: unlockName, onState: (v) => { state.vault = v; } });
+      await (moving ??= moveLegacyData(id, unlockName).catch((err) => { state.moveError = String(err?.message ?? err); }));
+    } });
+  await started;
+  const appName = record.name ?? manifest.name ?? id;
+  await becomeAppPage({ ...record, id }, appName);
+  state.phase = "running";
+  afterRunning(record, id, appName, rs, entry);
+}
+
 async function becomeAppPage(r, name) {
   if (state.local || !("serviceWorker" in navigator) || !/^[a-z0-9][a-z0-9.-]{0,99}$/.test(r.id)) return;
   if (!(await controller())) return; // on a first visit the worker takes over a moment after "ready"
@@ -476,10 +535,107 @@ async function bootstrapCall(APP, msg, ok, failed, { keep = true, visible = fals
   try { await done; } finally { if (!keep) boot.remove(); }
 }
 
+// Quarantine Part 3: a Strict app installed before sealed frames (0.4.x) kept its data on its own
+// app origin. Once app data is unlocked, that origin offers to hand it over; only the user's
+// click in that origin's own frame releases it. It goes straight into the encrypted store, and
+// the origin then erases its copy. An origin still running an older bootstrap doesn't answer;
+// its worker updates as the frame loads, so it's tried again a few seconds later, and the offer comes again next time.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function moveLegacyData(id, name) {
+  const rec = await library.get(id);
+  if (state.local || !rec?.origin || rec.dataMoved || !/^https?:\/\/[a-z0-9.:-]+$/.test(rec.origin)) return;
+  const APP = rec.origin;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    state.moveTries = attempt + 1;
+    const boot = Object.assign(document.createElement("iframe"), { className: "bootstrap confirm", src: `${APP}/__pwx/bootstrap.html`,
+      title: `Confirmation from the address ${name} used before` });
+    const booted = Promise.race([waitFor("bootstrap-ready", APP), sleep(10000)]);
+    $("stage").prepend(boot);
+    try {
+      if (!(await booted)) { state.moveError = "the earlier address didn't load"; return; }
+      const ch = new MessageChannel(), inbox = [];
+      let wake = null;
+      ch.port1.onmessage = (m) => { inbox.push(m.data); wake?.(); };
+      const next = (ms) => inbox.length ? Promise.resolve(inbox.shift())
+        : new Promise((resolve) => { const t = ms ? setTimeout(() => { wake = null; resolve(null); }, ms) : null; wake = () => { clearTimeout(t); wake = null; resolve(inbox.shift()); }; });
+      boot.contentWindow.postMessage({ type: "connect" }, APP, [ch.port2]);
+      ch.port1.postMessage({ type: "export", id });
+      let m = await next(4000);
+      if (!m) { boot.remove(); await sleep(3000); continue; }
+      if (m.type === "export-asking") {
+        state.vault = "move-asking";
+        boot.scrollIntoView({ block: "center" });
+        m = await next(0);
+      }
+      if (m?.type === "export-failed") throw new Error(m.error);
+      if (m?.type !== "exported" || !Array.isArray(m.entries)) throw new Error("the earlier address didn't hand over the data");
+      // All or nothing: if any entry can't be kept here, the earlier copy stays as it is.
+      let kept = 0;
+      for (const [key, value] of m.entries) {
+        try { await storeOp(id, "put", key, value); kept++; }
+        catch (err) { throw new Error(`couldn't move ${key}: ${err.message}; the earlier copy is untouched`); }
+      }
+      if (kept) {
+        ch.port1.postMessage({ type: "moved" });
+        const w = await next(15000);
+        if (w?.type !== "wiped") throw new Error("the data moved, but the earlier copy wasn't erased");
+      }
+      // The origin stays in the record, so it isn't handed to another app while its pin remains.
+      const fresh = await library.get(id);
+      if (fresh) await library.put({ ...fresh, dataMoved: true });
+      state.moved = kept;
+      state.vault = "unlocked";
+      return;
+    } finally { boot.remove(); }
+  }
+  // Still the older bootstrap: browsers refresh an origin's worker at least once a day, so the
+  // offer comes on a later launch. Say so, so an empty app doesn't look like lost data.
+  state.moveError = "the earlier address hasn't updated yet";
+  const note = Object.assign(document.createElement("p"), { id: "move-note", className: "move-note",
+    textContent: `${name} kept data at the address it used before, and it's still on this device. PWX offers to move it here when that address has updated, within a day. Nothing is lost.` });
+  const ok = Object.assign(document.createElement("button"), { type: "button", className: "btn small", textContent: "OK" });
+  ok.addEventListener("click", () => note.remove());
+  note.append(" ", ok);
+  $("stage").prepend(note);
+}
+
+// Sealed apps: the loader keeps their data, so it asks here. Same wording and safeguards as the
+// app-origin box: the button stays off for a moment, and only a real click counts.
+function confirmRemove(r) {
+  return new Promise((resolve, reject) => {
+    const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+    const box = make("div", "panel confirm-remove", "");
+    const erase = make("button", "btn btn-danger", "Erase this app and its data");
+    const keep = make("button", "btn", "Keep it");
+    erase.type = keep.type = "button"; erase.disabled = true;
+    box.append(make("p", "confirm-title", `Erase ${r.name ?? r.id} (${r.id}) and all its data from this device?`),
+      make("p", "muted", "This can't be undone."), erase, " ", keep);
+    $("stage").append(box); box.scrollIntoView({ block: "center" });
+    setTimeout(() => { erase.disabled = false; }, 1000);
+    erase.addEventListener("click", (e) => { if (e.isTrusted) { box.remove(); resolve(); } });
+    keep.addEventListener("click", (e) => { if (e.isTrusted) { box.remove(); reject(new PwxError("loader", "remove cancelled")); } });
+  });
+}
+
 // Remove: wipe the app's origin first, then forget the app. If the wipe fails the app stays
 // installed, so its origin is never handed to another app with data still in it.
 async function removeApp(r) {
   if (state.locked) throw new PwxError("loader", "this loader is locked");
+  if (r.runtime === "strict") {
+    status(`To remove ${r.name}, confirm in the box below.`);
+    state.phase = "remove-confirm";
+    await confirmRemove(r);
+    // Installed before sealed frames: its earlier address still holds its pin (and its data, if
+    // never moved in), and only that address can erase it, after its own confirmation.
+    if (r.origin && !state.local) {
+      status(`${r.name} used another address before. Confirm below to clear that too, so it can be reused.`);
+      await bootstrapCall(r.origin, { type: "wipe" }, "wiped", "wipe-failed", { keep: false, visible: true });
+    }
+    await eraseAppData(r.id);
+    await library.remove(r.id);
+    state.removed = (state.removed ?? []).concat(r.id);
+    return;
+  }
   const APP = await appOrigin(r.id, r);
   // The app's own origin asks the user; this page can't answer for them.
   status(`To remove ${r.name}, confirm in the box below. It comes from the app's own origin, so only you can approve erasing its data.`);

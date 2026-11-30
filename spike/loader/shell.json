@@ -1,0 +1,40 @@
+{
+  "_note": "The loader's files, their content types, and the CSP for its pages. Part of the signed loader release (tools/make-release.mjs), so they change with a release while loader/sw.js (the kernel) never does. {APPS} is filled in by the kernel from the host's own address; {SEALED_*} by tools/pin-runtime.mjs.",
+  "shell": {
+    "/": "loader/index.html",
+    "/sealed.mjs": "loader/sealed.mjs",
+    "/sealed-runtime.js": "loader/sealed-runtime.js",
+    "/sealed.css": "loader/sealed.css",
+    "/vault.mjs": "loader/vault.mjs",
+    "/loader.mjs": "loader/loader.mjs",
+    "/loader.css": "loader/loader.css",
+    "/store.mjs": "loader/store.mjs",
+    "/config.mjs": "loader/config.mjs",
+    "/lib/pwx-verify.mjs": "lib/pwx-verify.mjs",
+    "/lib/pwx-receipt.mjs": "lib/pwx-receipt.mjs",
+    "/lib/pwx-status.mjs": "lib/pwx-status.mjs",
+    "/lib/pwx-merkle.mjs": "lib/pwx-merkle.mjs",
+    "/lib/pwx-note.mjs": "lib/pwx-note.mjs",
+    "/log-trust.mjs": "loader/log-trust.mjs",
+    "/how-it-works.html": "loader/how-it-works.html",
+    "/fonts/syne.woff2": "loader/fonts/syne.woff2",
+    "/fonts/dm-sans.woff2": "loader/fonts/dm-sans.woff2",
+    "/manifest.webmanifest": "loader/manifest.webmanifest",
+    "/icons/icon.svg": "loader/icons/icon.svg",
+    "/icons/icon-192.png": "loader/icons/icon-192.png",
+    "/icons/icon-512.png": "loader/icons/icon-512.png",
+    "/icons/maskable-512.png": "loader/icons/maskable-512.png",
+    "/icons/apple-touch-icon.png": "loader/icons/apple-touch-icon.png"
+  },
+  "types": {
+    "html": "text/html; charset=utf-8",
+    "mjs": "text/javascript",
+    "js": "text/javascript",
+    "css": "text/css",
+    "woff2": "font/woff2",
+    "webmanifest": "application/manifest+json",
+    "svg": "image/svg+xml",
+    "png": "image/png"
+  },
+  "csp": "default-src 'self'; script-src 'self' {SEALED_SCRIPT}; style-src 'self' {SEALED_STYLE}; worker-src 'self' data:; connect-src 'self'; frame-src {APPS}; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+}

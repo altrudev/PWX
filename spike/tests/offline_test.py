@@ -8,6 +8,7 @@ Usage: .venv/bin/python tests/offline_test.py --browser chromium|firefox|webkit"
 import argparse, json, shutil, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from pwx_vault import unlock
 
 ROOT = Path(__file__).resolve().parents[1]
 LOADER = "http://127.0.0.1:8100"
@@ -41,7 +42,7 @@ def main():
             version = b.version if b else "(saved profile)"
             page = ctx.pages[0] if ctx.pages else ctx.new_page(); app = page.frame_locator("iframe.app")
             # --- online: install, use, sideload ---
-            page.goto(f"{LOADER}/?pkg=notes"); page.wait_for_function(running, timeout=15000)
+            page.goto(f"{LOADER}/?pkg=notes"); page.wait_for_function(running, timeout=15000); unlock(page)
             app.get_by_role("button", name="New note").click()
             app.get_by_label("Title", exact=True).fill("Written online")
             expect(app.get_by_text("Saved on this device")).to_be_visible(timeout=5000)
@@ -51,7 +52,7 @@ def main():
             check("sideloaded a second app from a file", True)
             # --- privacy: what does the host see when an installed app is opened? ---
             urllib.request.urlopen(LOADER + "/__test/reset").read()
-            page.goto(f"{LOADER}/?open=org.example.notes"); page.wait_for_function(running)
+            page.goto(f"{LOADER}/?open=org.example.notes"); page.wait_for_function(running); unlock(page)
             expect(app.get_by_role("button", name="Written online")).to_be_visible(timeout=10000)
             time.sleep(1)
             seen = get("/__test/served")
@@ -61,13 +62,13 @@ def main():
             page.goto(f"{LOADER}/"); page.wait_for_function(running, timeout=15000)
             check("library opens offline", page.evaluate("() => window.__pwx.phase") == "library"
                   and len(page.evaluate("() => window.__pwx.apps")) == 2)
-            page.get_by_role("link", name="Open Notes").click(); page.wait_for_function(running, timeout=15000)
+            page.get_by_role("link", name="Open Notes").click(); page.wait_for_function(running, timeout=15000); unlock(page)
             expect(app.get_by_role("button", name="Written online")).to_be_visible(timeout=10000)
             check("Notes opens offline with its data", True)
             app.get_by_role("button", name="New note").click()
             app.get_by_label("Title", exact=True).fill("Written offline")
             expect(app.get_by_text("Saved on this device")).to_be_visible(timeout=5000)
-            page.reload(); page.wait_for_function(running, timeout=15000)
+            page.reload(); page.wait_for_function(running, timeout=15000); unlock(page)
             expect(app.locator(".item")).to_have_count(2, timeout=10000)
             check("offline edits persist across reload", True)
             # --- integrity offline: a tampered local copy must not run ---

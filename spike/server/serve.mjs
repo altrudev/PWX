@@ -12,6 +12,7 @@ import { join, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
 import { canonicalize, sha256, b64 } from "../lib/pwx-verify.mjs";
+import { loaderCsp } from "../lib/pwx-sealed-csp.mjs";
 
 const ROOT = join(fileURLToPath(import.meta.url), "../..");
 const LOADER = "http://127.0.0.1:8100", APP = "http://127.0.0.1:8110";
@@ -56,7 +57,9 @@ async function loaderRelease() {
   release.files["loader/log-trust.mjs"] = await sha256(new TextEncoder().encode(await testLogTrust()));
   if (hostile.sw === "changed" && hostile.release === "next") release.files["loader/sw.js"] = await sha256(new TextEncoder().encode(swBody()));
   const r = hostile.release;
-  if (r === "next" || r === "badfile" || r === "forged") release.version = bump(release.version, r === "next" ? 1 : 2);
+  if (r === "next" || r === "badfile" || r === "forged" || r === "badpath" || r === "otherkernel") release.version = bump(release.version, r === "next" ? 1 : 2);
+  if (r === "badpath") release.shell["/evil.mjs"] = "loader/../../etc/passwd";
+  if (r === "otherkernel") release.kernel = 2;
   if (r === "older") release.version = "0.0.1";
   if (r === "same-different") release.files["loader/loader.css"] = await sha256(new TextEncoder().encode("/* other */"));
   if (r === "badfile") release.files["loader/loader.mjs"] = await sha256(new TextEncoder().encode("// not the real loader"));
@@ -84,7 +87,7 @@ http.createServer((req, res) => {
   }
   if (u.pathname === "/__test/served") { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify(served)); }
   served.push(`loader ${u.pathname}`);
-  const csp = `default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-src ${APP_ORIGINS}; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+  const csp = loaderCsp(join(ROOT, "loader"), APP_ORIGINS);
   if (u.pathname === "/loader-release.json") {
     return loaderRelease().then((body) => res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(body));
   }

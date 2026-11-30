@@ -11,6 +11,7 @@ Usage: .venv/bin/python tests/release_status_test.py --browser chromium|firefox|
 import argparse, subprocess, sys, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from pwx_vault import unlock
 
 ROOT = Path(__file__).resolve().parents[1]
 LOADER = "http://127.0.0.1:8100"
@@ -39,7 +40,7 @@ def main():
 
         # 1. Online: install, and the first launch checks the release status.
         publish("release")
-        page.goto(f"{LOADER}/?pkg=notes"); page.wait_for_function(settled, timeout=30000)
+        page.goto(f"{LOADER}/?pkg=notes"); page.wait_for_function(settled, timeout=30000); unlock(page)
         app.get_by_role("button", name="New note").click(timeout=20000)
         app.get_by_label("Title", exact=True).fill("Offline note")
         expect(app.get_by_text("Saved on this device")).to_be_visible(timeout=5000)
@@ -48,7 +49,7 @@ def main():
         # 2. Offline. Meanwhile the publisher withdraws this release; the device can't know yet.
         ctx.set_offline(True)
         publish("release,withdrawn")
-        st = open_notes("&clock=3")
+        st = open_notes("&clock=3"); unlock(page)
         expect(app.get_by_role("button", name="Offline note")).to_be_visible(timeout=15000)
         check("offline, 3 days later: the app runs, with its data", st["phase"] == "running")
         check("offline: App facts show when it was last checked", "checked against the public log 3 days ago" in facts(), [l for l in facts().splitlines() if "Release status" in l])
@@ -58,7 +59,7 @@ def main():
         st = open_notes("&clock=31")
         check("offline 31 days: asks once before opening", st["phase"] == "stale-check" and page.get_by_text("last checked 31 days ago").count() == 1)
         page.locator("#stale-open").click()
-        page.wait_for_function("() => window.__pwx.phase === 'running'", timeout=20000)
+        page.wait_for_function("() => window.__pwx.phase === 'running'", timeout=20000); unlock(page)
         expect(app.get_by_role("button", name="Offline note")).to_be_visible(timeout=15000)
         check("'Open anyway' opens the app offline", True)
 

@@ -4,6 +4,7 @@ install, write a note, reload, and check where the app ran. Optional screenshot.
 Usage: .venv/bin/python tests/live_demo_test.py --browser chromium --url https://pwx.altru.dev [--shot FILE]"""
 import argparse, sys
 from playwright.sync_api import sync_playwright, expect
+from pwx_vault import unlock
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--browser", default="chromium"); ap.add_argument("--url", default="https://pwx.altru.dev"); ap.add_argument("--shot")
@@ -43,9 +44,10 @@ with sync_playwright() as p:
     page.wait_for_function("() => window.__pwx.phase === 'running' || window.__pwx.phase === 'rejected'", timeout=30000)
     st = page.evaluate("() => window.__pwx")
     origin = st.get("appOrigin", "")
-    check("Notes runs on its own app host", st["phase"] == "running" and origin.startswith("https://app") and origin.endswith(".pwx.altru.dev"), origin or str(st.get("error")))
+    check("Notes runs sealed (Quarantine: no app host of its own)", st["phase"] == "running" and origin == "sealed", origin or str(st.get("error")))
     app = page.frame_locator("iframe.app")
     try:
+        check("its data is encrypted: first use sets a passphrase", unlock(page) == "setup")
         expect(app.get_by_text("No notes yet")).to_be_visible(timeout=20000)
         app.get_by_role("button", name="New note").click()
         app.get_by_label("Title", exact=True).fill("Live demo")
@@ -57,6 +59,8 @@ with sync_playwright() as p:
         page.goto(a.url + "/"); page.wait_for_function("() => window.__pwx && window.__pwx.phase === 'library'", timeout=20000)
         check("Notes is in the library after leaving", page.get_by_role("link", name="Open Notes").count() == 1)
         page.get_by_role("link", name="Open Notes").click()
+        page.wait_for_function("() => window.__pwx.phase === 'running'", timeout=30000)
+        check("reopened, the data is locked until unlocked", unlock(page) == "unlock")
         expect(app.locator(".item")).to_have_count(1, timeout=20000)
         check("the note is still there when Notes reopens", True)
     except Exception as e:

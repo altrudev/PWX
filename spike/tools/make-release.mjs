@@ -27,7 +27,14 @@ for (const dir of ["lib", "loader", "app-origin"]) {
     files[relative(ROOT, abs).split(sep).join("/")] = await sha256(new Uint8Array(readFileSync(abs)));
   }
 }
-const release = { version, files };
+// The hosted loader's kernel (loader/sw.js) never changes; what it serves, with which types and
+// page CSP, comes from here, inside the signature (Quarantine Part 2).
+const { sealedPins } = await import("../lib/pwx-sealed-csp.mjs");
+const { shell, types, csp: cspTemplate } = JSON.parse(readFileSync(join(ROOT, "loader/shell.json"), "utf8"));
+const pins = sealedPins(join(ROOT, "loader"));
+const csp = cspTemplate.replaceAll("{SEALED_SCRIPT}", pins.script).replaceAll("{SEALED_STYLE}", pins.style);
+for (const file of Object.values(shell)) if (!files[file]) throw new Error(`loader/shell.json lists ${file}, which isn't in the release`);
+const release = { version, kernel: 1, shell, types, csp, files };
 const sig = b64.enc(new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, priv, new TextEncoder().encode(canonicalize(release)))));
 writeFileSync(join(ROOT, "local/release.json"), JSON.stringify({ release, sig: { alg: "ed25519", key: pub, sig } }, null, 2) + "\n");
 writeFileSync(join(ROOT, "local/release.pub"), pub + "\n");

@@ -1,6 +1,6 @@
 # PWX handover
 
-For the next person (or chat) picking up PWX. Last updated 2026-11-26, at spike release **0.4.12** (the Quarantine branch `q/part1` is at 0.5.0).
+For the next person (or chat) picking up PWX. Last updated 2026-11-30, at spike release **0.5.2** (Quarantine Parts 1–3).
 Read [`../README.md`](../README.md) for what PWX is, [`SPEC.md`](SPEC.md) for how it works and
 [`AUDIT.md`](AUDIT.md) for the security record, [`VISION.md`](VISION.md) for where PWX is going,
 [`M4.md`](M4.md) for the approved signing and log design, [`SIGNER-SPIKE.md`](SIGNER-SPIKE.md) for
@@ -32,6 +32,18 @@ them, and what's next.
   browser keys, ECDSA P-256 format for hardware keys, two-device approval; 20/20 in all three
   engines, and a copied browser profile can't sign. Not built: chip access in `pwx-local` /
   ALTRU OS (the VPS has no TPM). Not used by the loader yet.
+
+**Quarantine (release 0.5.2, 2026-11-30):** Parts 1–3 of
+[`QUARANTINE.md`](QUARANTINE.md) are built and pass every suite, the leak matrix and the audit:
+
+1. Strict apps run in sealed frames.
+2. The loader's `sw.js` is a kernel that never changes; any new worker locks the loader.
+3. Sealed apps' data is encrypted, unlocked by this device's passkey (WebAuthn PRF) or a
+   passphrase.
+
+Phones on 0.4.x move their Notes data in from the app origin after a click in that origin's own
+frame (`tests/run_upgrades.sh`). Step B (decided 2026-11-30): Standard apps stay on app origins
+for now.
 
 **Live demo:** [pwx.altru.dev](https://pwx.altru.dev), release **0.4.12** (since 2026-11-26; live
 demo test 10/10 in all three engines). It shows Notes as "In the public log": the **public log**
@@ -199,14 +211,10 @@ Part 4 still needs approval. Part 1 step A is built on branch `q/part1` (release
 only; every suite and the audit pass): Strict apps run in a sealed frame and their data lives on
 the loader's origin. Rule recorded there: **don't ship Part 1 without Parts 2 and 3.**
 
-1. **Quarantine, on `q/part1`, shipped together as one release:**
-   - bring `q/part1` up to date with `spike` (0.4.11 public log, 0.4.12 release status);
-   - **Part 2, frozen kernel:** the loader's `sw.js` never changes; the file list and headers move
-     into the signed release, so any new worker is an attack and the page locks at once;
-   - **Step B:** Standard apps sealed too (app origins remain only where a sealed frame can't work);
-   - **Part 3, data locked at rest:** app data encrypted with a key unlocked by the device unlock
-     or a passphrase, held only in the page's memory;
-   - then the full suite, leak matrix and audit in all three engines, merge, deploy.
+1. **Quarantine (done 2026-11-30, release 0.5.2):** Parts 1–3 are built, reviewed independently
+   and merged. Step B was decided on 2026-11-30: Standard apps stay on app origins for now. Sealing
+   them would break apps that use `localStorage` or IndexedDB directly, so it comes back later as
+   its own design (see QUARANTINE.md).
 2. **M4, next steps:** the loader checking key history (withdrawn and revoked releases are done in
    0.4.12); the Signer's two-device approvals in release entries; a second, independent witness
    and an HTTPS address for ours; then required mode. Part 4 (a verifying gateway) goes with this.

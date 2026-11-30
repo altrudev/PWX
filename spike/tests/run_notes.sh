@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs the Notes app test in every engine (screenshot from Chromium).
+# Runs the Notes app test in every engine (screenshot from Chromium), then device unlock of
+# app data (Chromium: the engine with a virtual authenticator that does WebAuthn PRF).
 set -u
 cd "$(dirname "$0")/.."
 node tools/build-packages.mjs
@@ -14,4 +15,7 @@ for b in chromium firefox webkit; do
   timeout 120 .venv/bin/python tests/notes_test.py --browser "$b" $shot
   echo "exit $?"
 done
+echo "##### chromium vault device unlock"
+timeout 120 .venv/bin/python tests/vault_device_test.py
+echo "exit $?"
 echo ALLDONE
