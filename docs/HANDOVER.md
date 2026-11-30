@@ -4,7 +4,7 @@ For the next person (or chat) picking up PWX. Last updated 2026-11-26, at spike 
 Read [`../README.md`](../README.md) for what PWX is, [`SPEC.md`](SPEC.md) for how it works and
 [`AUDIT.md`](AUDIT.md) for the security record, [`VISION.md`](VISION.md) for where PWX is going,
 [`M4.md`](M4.md) for the approved signing and log design, [`SIGNER-SPIKE.md`](SIGNER-SPIKE.md) for
-its first spike, and [`QUARANTINE.md`](QUARANTINE.md) for the Quarantine work (its results so far are on branch `q/part1`). This file covers where things are, how to work on
+its first spike, [`TIME-STAMPS.md`](TIME-STAMPS.md) for outside time stamps (handover from Lullwire Band), and [`QUARANTINE.md`](QUARANTINE.md) for the Quarantine work (its results so far are on branch `q/part1`). This file covers where things are, how to work on
 them, and what's next.
 
 ## Where things stand
@@ -210,6 +210,9 @@ the loader's origin. Rule recorded there: **don't ship Part 1 without Parts 2 an
 2. **M4, next steps:** the loader checking key history (withdrawn and revoked releases are done in
    0.4.12); the Signer's two-device approvals in release entries; a second, independent witness
    and an HTTPS address for ours; then required mode. Part 4 (a verifying gateway) goes with this.
+   **Outside time stamps for checkpoints** (FreeTSA + OpenTimestamps in Bitcoin, built and
+   reviewed in Lullwire Band) close LOG-SPIKE.md point 6 with a clock ALTRU doesn't run:
+   handover and decisions in [`TIME-STAMPS.md`](TIME-STAMPS.md).
 3. **Hardware keys:** a small native helper for `pwx-local` (TPM on Windows/Linux, Secure Enclave
    on macOS) and ALTRU OS (Android Keystore), signing ECDSA P-256 approvals in the Signer spike's
    format. Must be tested on real machines (Prometheus, a Mac, an Android phone), not the VPS.
