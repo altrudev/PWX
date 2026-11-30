@@ -73,6 +73,19 @@ def main():
         unlock(page)
         expect(app.get_by_text("No notes yet")).to_be_visible(timeout=10000)
         check("reset erases the old data and sets up anew", "Passkey note" not in page.evaluate(RAW))
+        # A record copied onto another key (someone with access to the database) doesn't decrypt
+        # there: it's left out, and the rest still loads.
+        for t in ["First", "Second"]:
+            app.get_by_role("button", name="New note").click(); app.get_by_label("Title", exact=True).fill(t)
+            expect(app.get_by_text("Saved on this device")).to_be_visible(timeout=5000)
+        page.evaluate("""() => new Promise((ok) => { const r = indexedDB.open('pwx-vault'); r.onsuccess = () => { const d = r.result;
+          const t = d.transaction('kv', 'readwrite'), s = t.objectStore('kv'), rows = [];
+          s.openCursor().onsuccess = (e) => { const c = e.target.result; if (c) { rows.push([c.key, c.value]); c.continue(); }
+            else { s.put(rows[0][1], rows[1][0]); } };
+          t.oncomplete = () => { d.close(); ok(); }; }; })""")
+        page.reload(); unlock(page)
+        expect(app.locator(".item")).to_have_count(1, timeout=10000)
+        check("a record moved to another key is refused; the rest still loads", True)
         version = b.version; b.close()
     print(f"chromium {version} vault device: {'PASS' if all(checks) else 'FAIL'} ({sum(checks)}/{len(checks)})")
     return 0 if all(checks) else 1

@@ -226,3 +226,4 @@ body.app-mode iframe.app { flex: 1; height: auto; min-height: 0; border: 0; bord
 #vault .vault-reset { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 #vault .btn-danger { border-color: var(--stop); color: var(--stop); }
 #stage.vault-asking iframe.app { display: none; }
+.move-note { max-width: 560px; margin: 8px auto; padding: 10px 14px; border: 1.5px solid var(--ink); border-radius: 12px; font-size: 15px; background: var(--paper); }

@@ -4,7 +4,7 @@ import { TEST } from "/config.mjs";
 import { checkReceipt } from "/lib/pwx-receipt.mjs";
 import { LOG_TRUSTS } from "/log-trust.mjs";
 import { launchSealed, eraseAppData } from "/sealed.mjs";
-import { ensureUnlocked, lock as lockVault, isUnlocked as vaultUnlocked } from "/vault.mjs";
+import { ensureUnlocked, lock as lockVault, isUnlocked as vaultUnlocked, storeOp } from "/vault.mjs";
 import { checkStatus, statusFor } from "/lib/pwx-status.mjs";
 
 const LOADER = location.origin;
@@ -456,6 +456,7 @@ function afterRunning(record, id, appName, rs, entry) {
 // Quarantine Part 1: a Strict app runs in a sealed frame built here from the verified package.
 // No app origin, no app service worker, no bootstrap: its data is kept by this loader, per app.
 async function launchStrictSealed(id, record, manifest, files, rs, entry) {
+  let moving = null;
   state.appOrigin = "sealed";
   $("library").hidden = true;
   state.logStatus = await logStatus(record.text, manifest);
@@ -464,9 +465,10 @@ async function launchStrictSealed(id, record, manifest, files, rs, entry) {
   const unlockName = String(record.name ?? manifest.name ?? id).slice(0, 80);
   const { started } = await launchSealed({ stage: $("stage"), manifest, files, mode: mode || "passive", unsafe,
     onReport: (r) => state.messages.push(r),
-    unlock: () => {
-      if (state.locked) return Promise.reject(new Error("this loader is locked"));
-      return ensureUnlocked({ stage: $("stage"), appName: unlockName, onState: (v) => { state.vault = v; } });
+    unlock: async () => {
+      if (state.locked) throw new Error("this loader is locked");
+      await ensureUnlocked({ stage: $("stage"), appName: unlockName, onState: (v) => { state.vault = v; } });
+      await (moving ??= moveLegacyData(id, unlockName).catch((err) => { state.moveError = String(err?.message ?? err); }));
     } });
   await started;
   const appName = record.name ?? manifest.name ?? id;
@@ -533,6 +535,70 @@ async function bootstrapCall(APP, msg, ok, failed, { keep = true, visible = fals
   try { await done; } finally { if (!keep) boot.remove(); }
 }
 
+// Quarantine Part 3: a Strict app installed before sealed frames (0.4.x) kept its data on its own
+// app origin. Once app data is unlocked, that origin offers to hand it over; only the user's
+// click in that origin's own frame releases it. It goes straight into the encrypted store, and
+// the origin then erases its copy. An origin still running an older bootstrap doesn't answer;
+// its worker updates as the frame loads, so it's tried again a few seconds later, and the offer comes again next time.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function moveLegacyData(id, name) {
+  const rec = await library.get(id);
+  if (state.local || !rec?.origin || rec.dataMoved || !/^https?:\/\/[a-z0-9.:-]+$/.test(rec.origin)) return;
+  const APP = rec.origin;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    state.moveTries = attempt + 1;
+    const boot = Object.assign(document.createElement("iframe"), { className: "bootstrap confirm", src: `${APP}/__pwx/bootstrap.html`,
+      title: `Confirmation from the address ${name} used before` });
+    const booted = Promise.race([waitFor("bootstrap-ready", APP), sleep(10000)]);
+    $("stage").prepend(boot);
+    try {
+      if (!(await booted)) { state.moveError = "the earlier address didn't load"; return; }
+      const ch = new MessageChannel(), inbox = [];
+      let wake = null;
+      ch.port1.onmessage = (m) => { inbox.push(m.data); wake?.(); };
+      const next = (ms) => inbox.length ? Promise.resolve(inbox.shift())
+        : new Promise((resolve) => { const t = ms ? setTimeout(() => { wake = null; resolve(null); }, ms) : null; wake = () => { clearTimeout(t); wake = null; resolve(inbox.shift()); }; });
+      boot.contentWindow.postMessage({ type: "connect" }, APP, [ch.port2]);
+      ch.port1.postMessage({ type: "export", id });
+      let m = await next(4000);
+      if (!m) { boot.remove(); await sleep(3000); continue; }
+      if (m.type === "export-asking") {
+        state.vault = "move-asking";
+        boot.scrollIntoView({ block: "center" });
+        m = await next(0);
+      }
+      if (m?.type === "export-failed") throw new Error(m.error);
+      if (m?.type !== "exported" || !Array.isArray(m.entries)) throw new Error("the earlier address didn't hand over the data");
+      // All or nothing: if any entry can't be kept here, the earlier copy stays as it is.
+      let kept = 0;
+      for (const [key, value] of m.entries) {
+        try { await storeOp(id, "put", key, value); kept++; }
+        catch (err) { throw new Error(`couldn't move ${key}: ${err.message}; the earlier copy is untouched`); }
+      }
+      if (kept) {
+        ch.port1.postMessage({ type: "moved" });
+        const w = await next(15000);
+        if (w?.type !== "wiped") throw new Error("the data moved, but the earlier copy wasn't erased");
+      }
+      // The origin stays in the record, so it isn't handed to another app while its pin remains.
+      const fresh = await library.get(id);
+      if (fresh) await library.put({ ...fresh, dataMoved: true });
+      state.moved = kept;
+      state.vault = "unlocked";
+      return;
+    } finally { boot.remove(); }
+  }
+  // Still the older bootstrap: browsers refresh an origin's worker at least once a day, so the
+  // offer comes on a later launch. Say so, so an empty app doesn't look like lost data.
+  state.moveError = "the earlier address hasn't updated yet";
+  const note = Object.assign(document.createElement("p"), { id: "move-note", className: "move-note",
+    textContent: `${name} kept data at the address it used before, and it's still on this device. PWX offers to move it here when that address has updated, within a day. Nothing is lost.` });
+  const ok = Object.assign(document.createElement("button"), { type: "button", className: "btn small", textContent: "OK" });
+  ok.addEventListener("click", () => note.remove());
+  note.append(" ", ok);
+  $("stage").prepend(note);
+}
+
 // Sealed apps: the loader keeps their data, so it asks here. Same wording and safeguards as the
 // app-origin box: the button stays off for a moment, and only a real click counts.
 function confirmRemove(r) {
@@ -559,6 +625,12 @@ async function removeApp(r) {
     status(`To remove ${r.name}, confirm in the box below.`);
     state.phase = "remove-confirm";
     await confirmRemove(r);
+    // Installed before sealed frames: its earlier address still holds its pin (and its data, if
+    // never moved in), and only that address can erase it, after its own confirmation.
+    if (r.origin && !state.local) {
+      status(`${r.name} used another address before. Confirm below to clear that too, so it can be reused.`);
+      await bootstrapCall(r.origin, { type: "wipe" }, "wiped", "wipe-failed", { keep: false, visible: true });
+    }
     await eraseAppData(r.id);
     await library.remove(r.id);
     state.removed = (state.removed ?? []).concat(r.id);

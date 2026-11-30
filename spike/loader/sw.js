@@ -16,9 +16,9 @@ const META = "pwx-loader-meta", RELEASE_URL = "/__pwx/loader-release";
 const APPS = (self.location.hostname === "127.0.0.1"
   ? Array.from({ length: 20 }, (_, i) => `http://127.0.0.1:${8110 + i}`)
   : Array.from({ length: 4 }, (_, i) => `${self.location.protocol}//app${i + 1}.${self.location.host}`)).join(" ");
-const headersFor = (release, file) => ({ "Content-Type": release.types[file.split(".").pop()] ?? "application/octet-stream",
+const headersFor = (release, file) => ({ "Content-Type": (Object.hasOwn(release.types, file.split(".").pop()) ? release.types[file.split(".").pop()] : "application/octet-stream"),
   ...(file.endsWith(".html") ? { "Content-Security-Policy": release.csp.replaceAll("{APPS}", APPS) } : {}) });
-const PATH_RE = /^\/[A-Za-z0-9._\/-]*$/, FILE_RE = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
+const PATH_RE = /^\/(?!\/)[A-Za-z0-9._\/-]*$/, FILE_RE = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
 
 // ---------- release verification (same rules as lib/pwx-verify.mjs, inlined: classic worker) ----------
 const b64dec = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -37,7 +37,7 @@ async function verifyRelease(text) {
   if (!VERSION_RE.test(release.version ?? "")) throw new Error("release version is malformed");
   if (release.kernel !== KERNEL) throw new Error(`release is for loader kernel ${release.kernel ?? "(none)"}, this is kernel ${KERNEL}`);
   const { shell, types, csp } = release;
-  if (!shell || typeof shell !== "object" || !Object.hasOwn(shell, "/") || typeof types !== "object" || typeof csp !== "string") throw new Error("release has no file list");
+  if (!shell || typeof shell !== "object" || !Object.hasOwn(shell, "/") || !types || typeof types !== "object" || typeof csp !== "string") throw new Error("release has no file list");
   for (const [path, file] of Object.entries(shell)) {
     if (!PATH_RE.test(path) || !FILE_RE.test(file) || file.split("/").includes("..")) throw new Error(`release lists a bad path ${path}`);
     if (!/^sha256-[A-Za-z0-9+/]{43}=$/.test(release.files?.[file] ?? "")) throw new Error(`release has no hash for ${file}`);

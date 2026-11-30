@@ -41,6 +41,8 @@ const readMeta = () => tx("meta", "readonly", (s) => s.get("vault"));
 let keys = null;      // { data: AES-GCM, names: HMAC } while unlocked; null otherwise
 let meta = null;      // the stored record: salts and wrapped copies of the data key, never the key
 export const isUnlocked = () => keys !== null;
+let skipped = 0; // records that failed to decrypt and were left out
+export const skippedRecords = () => skipped;
 export function lock() { keys = null; }
 
 async function useDataKey(raw) {
@@ -155,15 +157,28 @@ async function migratePlain() {
 async function nameOf(appId, key) {
   return b64(await crypto.subtle.sign("HMAC", keys.names, enc.encode(`${appId}\u0000${key}`)));
 }
-async function seal(appId, key, value) {
-  let text;
-  try { text = JSON.stringify({ k: key, v: value }); } catch { throw new Error("value can't be stored"); }
-  if (text === undefined || enc.encode(text).length > MAX_VALUE) throw new Error(text === undefined ? "value can't be stored" : "value too large");
-  const iv = random(12);
-  return { iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(appId) }, keys.data, enc.encode(text))) };
+// Values are plain data (what JSON keeps exactly): anything else is refused at put, rather than
+// coming back changed (a Map as {}, a Date as a string).
+function plain(v, depth = 0) {
+  if (depth > 64) return false;
+  if (v === null || typeof v === "string" || typeof v === "boolean") return true;
+  if (typeof v === "number") return Number.isFinite(v);
+  if (Array.isArray(v)) return v.every((x) => plain(x, depth + 1));
+  if (typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) return Object.values(v).every((x) => plain(x, depth + 1));
+  return false;
 }
-async function open(appId, rec) {
-  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(rec.iv), additionalData: enc.encode(appId) }, keys.data, unb64(rec.ct));
+// The associated data binds each value to its app and its key name, so a stored record can't be
+// moved to another app or another key without failing to decrypt.
+const aad = (appId, name) => enc.encode(`${appId}\u0000${name}`);
+async function seal(appId, name, key, value) {
+  if (!plain(value)) throw new Error("value must be plain data (objects, arrays, strings, numbers, booleans, null)");
+  const text = JSON.stringify({ k: key, v: value });
+  if (enc.encode(text).length > MAX_VALUE) throw new Error("value too large");
+  const iv = random(12);
+  return { iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad(appId, name) }, keys.data, enc.encode(text))) };
+}
+async function open(appId, name, rec) {
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(rec.iv), additionalData: aad(appId, name) }, keys.data, unb64(rec.ct));
   return JSON.parse(dec.decode(pt));
 }
 // The caller makes sure the vault is unlocked first (ensureUnlocked).
@@ -171,13 +186,29 @@ export async function storeOp(appId, op, key, value) {
   if (!keys) throw new Error("app data is locked");
   if (op !== "all" && (typeof key !== "string" || key.length === 0 || key.length > 256)) throw new Error("bad key");
   if (op === "all") {
-    const recs = await tx("kv", "readonly", (s) => s.getAll(range(appId)));
-    return Promise.all(recs.map(async (r) => (await open(appId, r)).v));
+    // A record that doesn't decrypt (damaged or tampered) is skipped, not allowed to block the rest.
+    const d = await openDb(), rows = [];
+    try {
+      await new Promise((ok, no) => {
+        const t = d.transaction("kv", "readonly");
+        t.objectStore("kv").openCursor(range(appId)).onsuccess = (e) => { const c = e.target.result; if (c) { rows.push([c.key[1], c.value]); c.continue(); } };
+        t.oncomplete = ok; t.onerror = () => no(t.error);
+      });
+    } finally { d.close(); }
+    const out = [];
+    for (const [name, rec] of rows) { try { out.push((await open(appId, name, rec)).v); } catch { skipped++; } }
+    return out;
   }
   const name = await nameOf(appId, key);
-  if (op === "get") { const r = await tx("kv", "readonly", (s) => s.get([appId, name])); return r ? (await open(appId, r)).v : undefined; }
+  if (op === "get") {
+    const r = await tx("kv", "readonly", (s) => s.get([appId, name]));
+    if (!r) return undefined;
+    const got = await open(appId, name, r);
+    if (got.k !== key) throw new Error("stored value doesn't belong to this key");
+    return got.v;
+  }
   if (op === "delete") return void await tx("kv", "readwrite", (s) => s.delete([appId, name]));
-  if (op === "put") { const rec = await seal(appId, key, value); return void await tx("kv", "readwrite", (s) => s.put(rec, [appId, name])); }
+  if (op === "put") { const rec = await seal(appId, name, key, value); return void await tx("kv", "readwrite", (s) => s.put(rec, [appId, name])); }
   throw new Error("bad op");
 }
 // Remove: erase this app's data, and nothing else. Needs no key.

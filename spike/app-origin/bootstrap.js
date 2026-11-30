@@ -96,22 +96,57 @@
     try { localStorage.clear(); sessionStorage.clear(); } catch {}
   }
 
+  // Moving out (Quarantine Part 3): Strict apps now keep their data in the loader, encrypted.
+  // Data an app kept here before goes to the loader only after the user's own click, here, the
+  // same way as erasing. Only this origin's own app, and only if its manifest declared storage.
+  function readStore() {
+    return new Promise((ok, no) => {
+      const r = indexedDB.open("pwx-app-store", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("kv");
+      r.onerror = () => no(r.error);
+      r.onsuccess = () => {
+        const d = r.result, out = [];
+        if (!d.objectStoreNames.contains("kv")) { d.close(); return ok(out); }
+        const t = d.transaction("kv", "readonly");
+        t.objectStore("kv").openCursor().onsuccess = (e) => { const c = e.target.result; if (c) { out.push([c.key, c.value]); c.continue(); } };
+        t.oncomplete = () => { d.close(); ok(out); }; t.onerror = () => { d.close(); no(t.error); };
+      };
+    });
+  }
+  let exported = false;
+  async function exportData(id) {
+    const pin = await pinStore("readonly", (s) => s.get("app")).catch(() => null);
+    if (!pin || pin.id !== id) throw new Error(`this origin doesn't hold ${id}`);
+    const entries = pin.grants?.storage ? (await readStore()).filter(([k]) => typeof k === "string") : [];
+    if (!entries.length) return []; // nothing to move, and nothing here gets erased
+    await confirmBox(`Move the data for ${pin.name ?? pin.id} (${pin.id}) into the PWX loader on this device?`,
+      "There it's encrypted, and only you can unlock it. The copy here is then erased.", "Move it", "Not now", "btn btn-primary");
+    exported = true;
+    return entries;
+  }
+
   // Erasing needs the user's own click, here, on this origin. The loader can ask, but it can't
   // answer: it can't script this frame or click in it. So a loader that has been replaced can't
   // erase an app's data on its own. The button stays off for a moment, and where the browser
   // can tell (Chromium), a click is ignored while this box is covered or see-through.
   let asking = null;
-  function confirmWipe() {
-    return (asking ??= (async () => {
-      const pin = await pinStore("readonly", (s) => s.get("app")).catch(() => null);
-      const what = pin ? `${pin.name ?? pin.id} (${pin.id})` : "the app on this origin";
+  async function confirmWipe() {
+    const pin = await pinStore("readonly", (s) => s.get("app")).catch(() => null);
+    const what = pin ? `${pin.name ?? pin.id} (${pin.id})` : "the app on this origin";
+    return confirmBox(`Erase ${what} and all its data from this device?`, "This can't be undone. Only you can approve it, here.",
+      "Erase this app and its data", "Keep it", "btn btn-danger");
+  }
+  function confirmBox(title, text, yes, no, yesClass) {
+    // One box at a time, each for its own action: a click on one box never approves another.
+    if (asking) return Promise.reject(new Error("another confirmation is already open"));
+    return (asking = (async () => {
       const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
       const box = make("div", "pwx-confirm", "");
-      const note = make("p", "muted", "This can't be undone. Only you can approve it, here.");
-      const erase = make("button", "btn btn-danger", "Erase this app and its data");
-      const keep = make("button", "btn", "Keep it");
+      const note = make("p", "muted", text);
+      const erase = make("button", yesClass, yes);
+      const keep = make("button", "btn", no);
       erase.type = keep.type = "button"; erase.disabled = true;
-      box.append(make("p", "pwx-confirm-title", `Erase ${what} and all its data from this device?`), note, erase, " ", keep);
+      box.append(make("p", "pwx-confirm-title", title), note, erase, " ", keep);
       document.body.append(box);
       let seen = true; // browsers that can't report visibility: rely on the delay and the click
       if ("IntersectionObserver" in window) {
@@ -142,6 +177,18 @@
       if (m.data?.type === "install") {
         try { await installPackage(m.data, loaderOrigin); port.postMessage({ type: "installed" }); }
         catch (err) { port.postMessage({ type: "install-failed", error: String(err?.message ?? err) }); }
+      }
+      if (m.data?.type === "export") {
+        port.postMessage({ type: "export-asking" });
+        try { port.postMessage({ type: "exported", entries: await exportData(String(m.data.id)) }); }
+        catch (err) { port.postMessage({ type: "export-failed", error: String(err?.message ?? err) }); }
+      }
+      // After a move the user approved here: erase the copy left on this origin.
+      // Only the moved data goes: the app's store. The pin stays, so this origin stays reserved.
+      if (m.data?.type === "moved" && exported) {
+        exported = false;
+        try { await dropDatabase("pwx-app-store"); port.postMessage({ type: "wiped" }); }
+        catch (err) { port.postMessage({ type: "wipe-failed", error: String(err?.message ?? err) }); }
       }
       if (m.data?.type === "wipe") {
         try { await confirmWipe(); await wipe(); port.postMessage({ type: "wiped" }); }

@@ -243,6 +243,48 @@ Tests:
 - Every other suite answers the card.
 - Audit: 0 of 10 in each engine.
 
-**Still to do before shipping:** live 0.4.12 users keep Notes data on the app origins. That needs
-a one-time move: the app origin hands its data to the loader after the user's own click in that
-origin's frame, like the erase confirmation.
+**Moving in from app origins (0.4.x phones).** Live 0.4.x keeps Notes' data on Notes' own app
+origin. After the update, the first unlock frames that origin's bootstrap. It offers, in its own
+frame, to hand the data over. Only a real click there releases it, and only for the app pinned
+to that origin. The data goes straight into the encrypted store, the origin erases its copy, and
+the library forgets the origin.
+
+"Not now" leaves everything and asks again next time. Browsers keep an origin's worker script
+for up to a day, so an origin may still run the older bootstrap, which doesn't answer. The page
+then says the data is still on the device and will be offered within a day. Removing an app that
+never moved in also erases the old origin, after that origin's own confirmation.
+
+Tested in `legacy_move_test.py`, 10/10 in Chromium. It stands in for the day passing by clearing
+the HTTP cache. `tests/run_upgrades.sh` runs both upgrade tests from git worktrees.
+
+### Independent review (2026-11-30) and what changed
+
+A separate review of the Part 2 and Part 3 code, given only this document and the diff, found no
+break in the cryptography. It did find these, all fixed before anything shipped:
+
+- **The origin could be erased without a click.** With nothing to export, a replaced loader
+  could still make an app origin erase itself without a click. Fixed: only a move the user
+  approved erases anything. The erase then covers only the moved store; the pin stays, and the
+  origin stays reserved.
+- **One click could approve two actions.** "Erase" and "Move it" shared one confirmation.
+  Fixed: one box at a time, each for its own action; a second request is refused.
+- **A failed move still erased the source.** Fixed: the move is all or nothing; if any entry
+  can't be kept, the earlier copy stays as it is.
+- **Values could change type silently.** Values are now refused unless they're plain data, so a
+  Map can't come back as `{}`.
+- **A value could be moved to another key.** The associated data now binds each value to its app
+  *and* key name, and the key is checked on read. A record that doesn't decrypt is skipped, so it
+  can't block the rest.
+- **Kernel hardening:** `//host` paths are refused, `types` must be an object, and types are
+  looked up with `Object.hasOwn`.
+
+`legacy_move_test.py` (now 12 checks) plays the replaced loader for the first two fixes, and
+`vault_device_test.py` (11 checks) moves a record to another key.
+
+Accepted, recorded here:
+
+- Plaintext rows from branch builds 0.5.0–0.5.1 are imported as they are. Someone who could
+  write to the loader origin's storage before setup could plant data; those builds never shipped.
+- The kernel has no lowest-allowed version. Code running on the loader origin could point it at
+  an older kernel-1 release it once had. Such code can already do worse, and the page compares
+  versions when it checks for updates.

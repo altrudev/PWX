@@ -33,6 +33,18 @@ them, and what's next.
   engines, and a copied browser profile can't sign. Not built: chip access in `pwx-local` /
   ALTRU OS (the VPS has no TPM). Not used by the loader yet.
 
+**Quarantine (branch `q/part1`, release 0.5.2, not deployed; 2026-11-30):** Parts 1–3 of
+[`QUARANTINE.md`](QUARANTINE.md) are built and pass every suite, the leak matrix and the audit:
+
+1. Strict apps run in sealed frames.
+2. The loader's `sw.js` is a kernel that never changes; any new worker locks the loader.
+3. Sealed apps' data is encrypted, unlocked by this device's passkey (WebAuthn PRF) or a
+   passphrase.
+
+Phones on 0.4.x move their Notes data in from the app origin after a click in that origin's own
+frame (`tests/run_upgrades.sh`). **Waiting on Altru:** step B (Standard apps sealed too, or kept
+on app origins; see QUARANTINE.md), then merge into `spike` and deploy.
+
 **Live demo:** [pwx.altru.dev](https://pwx.altru.dev), release **0.4.12** (since 2026-11-26; live
 demo test 10/10 in all three engines). It shows Notes as "In the public log": the **public log**
 is served at <https://pwx.altru.dev/log/> (origin `pwx.altru.dev/log`) and co-signed by ALTRU's
@@ -201,7 +213,7 @@ Parts 2-4 still need approval.
    copy of the log, refreshed about once a day, so it never reveals which apps it has); the
    Signer's two-device approvals in release entries; a second, independent witness, and an HTTPS
    address for ours; then required mode.
-2. **QUARANTINE.md Part 1 spike** (approved 2026-11-19, see above).
+2. **QUARANTINE.md Parts 1–3** (approved 2026-11-19 and 2026-11-26): built on `q/part1`, see above.
 3. **Hardware keys:** a small native helper for `pwx-local` (TPM on Windows/Linux, Secure Enclave
    on macOS) and ALTRU OS (Android Keystore), signing ECDSA P-256 approvals in the Signer spike's
    format. Must be tested on real machines (Prometheus, a Mac, an Android phone), not the VPS.
