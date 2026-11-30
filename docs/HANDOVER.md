@@ -45,11 +45,11 @@ Phones on 0.4.x move their Notes data in from the app origin after a click in th
 frame (`tests/run_upgrades.sh`). Step B (decided 2026-11-30): Standard apps stay on app origins
 for now.
 
-**Live demo:** [pwx.altru.dev](https://pwx.altru.dev), release **0.4.12** (since 2026-11-26; live
-demo test 10/10 in all three engines). It shows Notes as "In the public log": the **public log**
+**Live demo:** [pwx.altru.dev](https://pwx.altru.dev), release **0.5.2** (since 2026-11-30; live
+demo test 12/12 in all three engines). Notes runs sealed and its data is encrypted on the device. It shows Notes as "In the public log": the **public log**
 is served at <https://pwx.altru.dev/log/> (origin `pwx.altru.dev/log`) and co-signed by ALTRU's
 witness `witness-1.altru.dev`. Deploy with `bash tools/deploy-demo.sh`. Earlier sites are backed
-up on WHC as `~/pwx-backup-0.4.7.tgz` and `~/pwx-backup-0.4.9.tgz`. Installable since 0.4.5: the library at `/library/`, and each app
+up on WHC as `~/pwx-backup-0.4.7.tgz`, `~/pwx-backup-0.4.9.tgz` and `~/pwx-backup-0.4.12.tgz` (rollback: `ssh whc 'cd ~ && rm -rf pwx.altru.dev pwx-apps.altru.dev && tar xzf pwx-backup-0.4.12.tgz'`). Installable since 0.4.5: the library at `/library/`, and each app
 at its own home address `/app/<id>/`.
 
 ## Where everything lives
