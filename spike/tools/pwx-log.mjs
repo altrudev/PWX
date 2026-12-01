@@ -18,8 +18,13 @@
 //                                       add the log receipt to a package (needs a witnessed checkpoint)
 //   node tools/pwx-log.mjs trust    <origin> <witness name>=<witness key file>...
 //                                       the settings a loader pins (keys, quorum)
+//   node tools/pwx-log.mjs stamp    <dir> <origin>
+//                                       get FreeTSA to time-stamp the current checkpoint (docs/TIME-STAMPS.md):
+//                                       writes <dir>/stamps/<size>.json and <dir>/stamps/latest; each stamp
+//                                       covers the one before. Only a hash leaves; FreeTSA sees the host's IP.
+//                                       Tests only: PWX_TSA_URL and PWX_TSA_ROOTS (a PEM file) pick another authority.
 // Each witness's last co-signed size is kept next to the folder, in <dir>.witnesses.json (not served).
-import { readFile, writeFile, rename } from "node:fs/promises";
+import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { canonicalize, sha256, strictParse } from "../lib/pwx-verify.mjs";
@@ -31,6 +36,9 @@ import { Log, signEntry, keyFromJwk, receipt } from "../log/log.mjs";
 import { loadLog, writeFiles, fromDir, readCheckpoint } from "../log/static.mjs";
 import { logKey } from "../log/devlog.mjs";
 import { requestCosignature } from "../log/witness-service.mjs";
+import { stamp as tsaStamp, freeTSARoots, FREETSA_URL } from "../lib/pwx-tsa.mjs";
+import { statementFor, statementHash, checkStamp } from "../lib/pwx-stamp.mjs";
+import { pemToDer, b64 } from "../lib/pwx-asn1.mjs";
 
 const te = new TextEncoder();
 const publishFiles = async (dir, log) => { await writeFiles(dir, await log.files(await log.checkpoint())); return log.leaves.length; };
@@ -127,6 +135,36 @@ try {
       process.exit(0);
     }
     throw new Error(`${m.id} ${m.version} isn't in the log at size ${cp.size}`);
+  } else if (cmd === "stamp") {
+    const [dir, origin] = a;
+    const get = fromDir(dir), lk = await logKey();
+    const cp = await readCheckpoint(get, { name: origin, key: lk.key });
+    const body = N.checkpointBody(cp.origin, cp.size, cp.root);
+    const sdir = join(dir, "stamps"), latestFile = join(sdir, "latest");
+    const roots = process.env.PWX_TSA_ROOTS ? pemToDer(await readFile(process.env.PWX_TSA_ROOTS, "utf8")) : freeTSARoots();
+    let prevTst = null, prevTime = 0;
+    if (existsSync(sdir) && !existsSync(latestFile)) throw new Error(`${sdir} exists without "latest": not starting a new chain over old stamps`);
+    if (existsSync(latestFile)) {
+      const last = strictParse(await readFile(join(sdir, `${Number(await readFile(latestFile, "utf8"))}.json`), "utf8"));
+      const c = await checkStamp(last, undefined, roots);
+      if (c.body === body) { console.log(`checkpoint ${cp.size} is already stamped (${new Date(c.time).toISOString()})`); process.exit(0); }
+      if (c.origin !== cp.origin || c.size > cp.size) throw new Error("the last stamp is for another log or a bigger tree");
+      if (c.size === cp.size) throw new Error(`the tree at size ${cp.size} changed since it was stamped: a fork; not overwriting the stamp`);
+      prevTst = c.tstInfo; prevTime = c.time;
+    }
+    if (existsSync(join(sdir, `${cp.size}.json`))) throw new Error(`stamps/${cp.size}.json exists but isn't the latest stamp: not overwriting it`);
+    const statement = await statementFor(body, prevTst);
+    const s = await tsaStamp(await statementHash(statement), { url: process.env.PWX_TSA_URL ?? FREETSA_URL, roots });
+    const st = { v: 1, statement, tsa: b64(s.token) };
+    await checkStamp(st, body, roots);                         // the loader's own check, before writing
+    // The log's clock must not run ahead of the outside clock (LOG-SPIKE.md point 6). Allow 5 minutes.
+    const newest = cp.size ? strictParse(new TextDecoder().decode(await new TileReader(get, cp.size).entry(cp.size - 1))).loggedAt : 0;
+    if (newest > s.time + 300000) throw new Error(`entry ${cp.size - 1} is dated ${new Date(newest).toISOString()}, after FreeTSA's ${new Date(s.time).toISOString()}: the log's clock is ahead`);
+    if (s.time < prevTime) throw new Error("FreeTSA's time is before the last stamp's");
+    await mkdir(sdir, { recursive: true });
+    await writeAtomic(join(sdir, `${cp.size}.json`), JSON.stringify(st));
+    await writeAtomic(latestFile, `${cp.size}\n`);
+    console.log(`stamped checkpoint ${cp.size}: existed by ${new Date(s.time).toISOString()} (FreeTSA serial ${s.serial.toString(16)})`);
   } else if (cmd === "trust") {
     const [origin, ...ws] = a;
     const lk = await logKey(), witnesses = [];
@@ -137,7 +175,7 @@ try {
     console.log(JSON.stringify({ origin, log: { name: origin, key: lk.key }, witnesses, quorum: witnesses.length,
       vkeys: { log: await N.vkey(origin, N.ED25519, lk.key), witnesses: await Promise.all(witnesses.map((w) => N.vkey(w.name, N.COSIG_V1, w.key))) } }, null, 2));
   } else {
-    console.error("usage: pwx-log.mjs init|append|release|withdraw|publish|status|receipt|trust ... (see the top of this file)"); process.exit(2);
+    console.error("usage: pwx-log.mjs init|append|release|withdraw|publish|status|receipt|trust|stamp ... (see the top of this file)"); process.exit(2);
   }
 } catch (err) {
   console.error(`pwx-log: ${err.message}`); process.exit(1);

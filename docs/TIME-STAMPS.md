@@ -1,8 +1,8 @@
 # Outside time stamps for the PWX log (handover from Lullwire Band)
 
 Written 2026-11-30, when Altru noted that the FreeTSA work in Lullwire Band can serve PWX too.
-This is a handover and a proposal: nothing here is built in PWX yet, and the decisions at the end
-are Altru's.
+Altru decided on 2026-11-30 (see "Decisions" at the end) and FreeTSA stamping is now built in PWX:
+see "Built in PWX". OpenTimestamps is next.
 
 ## Why PWX wants this
 
@@ -117,7 +117,68 @@ Repo `altrudev/Lullwire-Band`, main at `bc7166e` (2026-11-30). Go, standard libr
 - FreeTSA's previous certificate (2016-2026) has expired. Tokens from it verify only at their own
   time, which is what the chain check does (it uses the token's time, not today's).
 
-## Decisions for Altru
+## Built in PWX (2026-11-30, branch `ts/freetsa`)
+
+| Path | What it is |
+| --- | --- |
+| `lib/pwx-asn1.mjs` | Strict DER reader and small writer: definite shortest lengths, low tags, shortest integers and OIDs, booleans 00/FF, DER times (no trailing fraction zeros, `Z` only, real dates). |
+| `lib/pwx-tsa.mjs` | Port of Band's `internal/tsa` to plain JS on WebCrypto (runs in Node and in browsers): request, response, token checks, the pinned FreeTSA root (DER SHA-256 `a6379e7c…aabc`), and a client (POST, no redirects, 64 KB cap, 20 s timeout). Stricter than Band in two places: the signer's extended key usage must be time stamping only and critical (RFC 3161 2.3), and unknown critical extensions are refused. |
+| `lib/pwx-stamp.mjs` | The stamp format for checkpoints and its checks (below), including the chain check for monitors. |
+| `tools/pwx-log.mjs stamp <dir> <origin>` | Stamps the current checkpoint: `<dir>/stamps/<size>.json` and `<dir>/stamps/latest`. Does nothing if already stamped; refuses to overwrite a stamp for a same-size tree that changed (a fork), a log clock more than 5 minutes ahead of FreeTSA's, or an authority time before the last stamp. |
+| `tools/deploy-demo.sh` | Stamps after publishing; if FreeTSA is down the deploy goes on and says so. Stamps ship in `/log/stamps/` with the site. |
+| `tests/tsa.test.mjs`, `tests/stamp.test.mjs`, `tests/fake-tsa.mjs`, `tests/data/freetsa/` | Band's real FreeTSA exchange; every single-bit change to the token refused (outside the root copy it carries); a fake authority (EC, RSA, intermediate CA) misbehaving 31 ways; the CLI against the fake authority over HTTP. In `tests/run_log.sh`. |
+
+**Stamp format.** `{ "v": 1, "statement": ..., "tsa": base64 token }`, where the token stamps the
+SHA-256 of this text:
+
+```
+pwx-stamp/v1
+<origin>
+<size>
+<base64 root>
+prev <hex SHA-256 of the previous stamp's TSTInfo, or "none">
+```
+
+The middle lines are the checkpoint body, so a stamp dates the tree whoever co-signed it, and each
+stamp covers the one before (the renewal chain). The link is the previous token's TSTInfo (the
+bytes FreeTSA signed: hash, time, serial), not the token's bytes: a token can be re-encoded
+without breaking its signature (certificate order, ECDSA `s` or `n−s`, digest parameters absent
+or NULL), and such a copy mustn't break the chain. Requiring low-`s` isn't an option: FreeTSA
+(OpenSSL) doesn't normalise it.
+
+**Independent review (2026-11-30):** no way to forge a token. Fixed from its findings: the chain
+now links on TSTInfo (above); unsigned attributes, CRLs, duplicate certificates and the wrong
+signature-parameter form are refused; a chain with two trees of one size is refused as a fork;
+tokens are capped at 64 KB and integers at 1 KB, OIDs at 64 bytes (a 400 KB integer used to
+hang the parser); critical TSTInfo extensions are refused; the CLI won't restart a chain over an
+existing `stamps/` folder or overwrite a stamp file. Left as is, because the root is pinned:
+path-length and name constraints in the chain aren't checked, and certificate time formats
+aren't held to RFC 5280's year rule.
+
+**Evidence (2026-11-30, VPS):** a copy of the public log was stamped by the real FreeTSA
+(`existed by 2026-12-01T05:48:12Z`), and `openssl ts -verify` accepted the same token for the same
+statement against the pinned root. After the review fixes the same live stamp was taken again
+and checked by `lib/pwx-stamp.mjs` (`FreeTSA, 2026-12-01T05:58:33Z`). `tests/run_log.sh` passes
+(units, three browsers, Go interop), as do the other unit suites, and `safeaudit.sh` shows only the
+findings it showed before.
+
+**Next laps:**
+1. Receipts carry the checkpoint's stamp; the loader shows "existed by <time>, FreeTSA" offline
+   (needs the stamp checks pinned with the runtime). Monitors flag a `loggedAt` later than the
+   stamp of the first checkpoint that contains it.
+2. OpenTimestamps (port of Band's `internal/ots`): submissions that cover the newest FreeTSA
+   stamp, upgrades, Bitcoin headers from two of three explorers.
+3. The witness service stamps the checkpoints it co-signs.
+
+## Decisions (Altru, 2026-11-30)
+
+1. Bring Band's code into PWX under Apache-2.0: **yes** (Altru holds the copyright).
+2. **Port to JS** (option A), so loaders can check stamps in the browser.
+3. **Both** FreeTSA and OpenTimestamps; FreeTSA first.
+4. Receipts **carry the checkpoint's stamp**, so loaders can show "existed by" offline.
+5. Roadmap: built now, as part of M4.
+
+### The questions as asked
 
 1. Bring the code into PWX under Apache-2.0 (you hold the copyright)? Yes or no.
 2. Port to JS (option A), or use the Go code server-side and only show stamps in the loader
