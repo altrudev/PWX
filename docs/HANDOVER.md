@@ -221,8 +221,8 @@ the loader's origin. Rule recorded there: **don't ship Part 1 without Parts 2 an
    **Outside time stamps for checkpoints** close LOG-SPIKE.md point 6 with a clock ALTRU doesn't
    run. Decided 2026-11-30: FreeTSA + OpenTimestamps, ported to JS, stamps in receipts. FreeTSA
    stamping of checkpoints is built (`lib/pwx-tsa.mjs`, `pwx-log.mjs stamp`, run by
-   `deploy-demo.sh`); next are stamps in receipts with "existed by" in the loader, then
-   OpenTimestamps. Details in [`TIME-STAMPS.md`](TIME-STAMPS.md).
+   `deploy-demo.sh`), and since 0.5.3 receipts carry the stamp and the loader shows "Existed by
+   <time>, by an outside clock (FreeTSA time stamp)". Next: OpenTimestamps. Details in [`TIME-STAMPS.md`](TIME-STAMPS.md).
 3. **Hardware keys:** a small native helper for `pwx-local` (TPM on Windows/Linux, Secure Enclave
    on macOS) and ALTRU OS (Android Keystore), signing ECDSA P-256 approvals in the Signer spike's
    format. Must be tested on real machines (Prometheus, a Mac, an Android phone), not the VPS.

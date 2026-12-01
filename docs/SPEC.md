@@ -124,15 +124,22 @@ host can serve it and other people's tools can read it:
   `{ entry, sig, loggedAt }`; leaf hashes are RFC 6962.
 - **Release entry:** `{ type: "release", author, app, version, manifest: <sha256 of the canonical
   manifest>, signer: { alg, key } }`, signed by the package's publisher key.
-- **Receipt:** `{ leaf, index, proof, checkpoint }`: the logged entry, its inclusion proof, and a
-  checkpoint with the log's signature and enough witness co-signatures.
+- **Receipt:** `{ leaf, index, proof, checkpoint, stamp? }`: the logged entry, its inclusion
+  proof, and a checkpoint with the log's signature and enough witness co-signatures. `stamp`
+  (since 0.5.3) is FreeTSA's RFC 3161 time stamp of that checkpoint, `{ v: 1, statement, tsa }`
+  ([`TIME-STAMPS.md`](TIME-STAMPS.md)); the log host also serves every stamp at
+  `stamps/<size>.json`, each covering the one before.
 
 The loader checks a receipt **offline**, at install and at every launch: a checkpoint from one of
 the pinned logs (`loader/log-trust.mjs`, matched by the checkpoint's origin line), signed by that
 log's key and co-signed by at least `quorum` of its pinned witnesses; the entry signed by this package's publisher key, for this app, this version and this
 exact manifest; and the inclusion proof against the checkpoint's root. **Soft mode:** the result
 is shown on the install screen ("In the public log" or "Not in the public log (reason)"); a
-missing or bad receipt doesn't block the install yet. Key history, revocation and the waiting
+missing or bad receipt doesn't block the install yet. If the receipt carries a stamp, the loader
+checks it against the pinned FreeTSA root and shows "Existed by <time>, by an outside clock". A
+stamp it can't check is shown as such and doesn't undo the receipt; a stamp that checks but is
+more than 5 minutes older than the entry's `loggedAt` means the log's clock lied, and the receipt
+counts as bad. Key history, revocation and the waiting
 period ([`M4.md`](M4.md) sections 4–5) are not checked by the loader yet.
 
 **The public log** (since 0.4.11): origin `pwx.altru.dev/log`, served at

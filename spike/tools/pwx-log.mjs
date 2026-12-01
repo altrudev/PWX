@@ -15,7 +15,8 @@
 //                                       get each witness to co-sign the current checkpoint
 //                                       (c2sp.org/tlog-witness) and write the co-signatures in
 //   node tools/pwx-log.mjs receipt  <dir> <trust.json> <pkg.pwx.json> [out]
-//                                       add the log receipt to a package (needs a witnessed checkpoint)
+//                                       add the log receipt to a package (needs a witnessed checkpoint),
+//                                       with the checkpoint's FreeTSA stamp if stamps/<size>.json exists
 //   node tools/pwx-log.mjs trust    <origin> <witness name>=<witness key file>...
 //                                       the settings a loader pins (keys, quorum)
 //   node tools/pwx-log.mjs stamp    <dir> <origin>
@@ -129,9 +130,13 @@ try {
       if (e.type !== "release" || e.app !== m.id || e.version !== m.version || e.manifest !== want || e.signer?.key !== pkg.sig.key) continue;
       const proof = (await reader.inclusionProof(i)).map((h) => btoa(String.fromCharCode(...h)));
       const r = { leaf, index: i, proof, checkpoint: text };
-      await checkReceipt(r, m, pkg.sig.key, trust);          // the loader's own check, before writing
+      // The checkpoint's FreeTSA stamp, if `stamp` has taken one (run it before receipt).
+      const stampFile = join(dir, "stamps", `${cp.size}.json`);
+      if (existsSync(stampFile)) r.stamp = strictParse(await readFile(stampFile, "utf8"));
+      const v = await checkReceipt(r, m, pkg.sig.key, trust, process.env.PWX_TSA_ROOTS ? pemToDer(await readFile(process.env.PWX_TSA_ROOTS, "utf8")) : undefined);
+      if (v.stampError) throw new Error(`stamps/${cp.size}.json doesn't check: ${v.stampError}`);
       await writeFile(out, JSON.stringify({ ...pkg, receipt: r }));
-      console.log(`receipt added: ${m.id} ${m.version}, entry ${i} of ${cp.size}, ${cp.cosigned.length} witness(es)`);
+      console.log(`receipt added: ${m.id} ${m.version}, entry ${i} of ${cp.size}, ${cp.cosigned.length} witness(es)${v.stampedAt ? `, stamped ${new Date(v.stampedAt).toISOString()}` : ", no time stamp"}`);
       process.exit(0);
     }
     throw new Error(`${m.id} ${m.version} isn't in the log at size ${cp.size}`);

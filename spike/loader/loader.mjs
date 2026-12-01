@@ -233,8 +233,12 @@ async function logStatus(text, manifest) {
   try { return await checkReceipt(pkg.receipt, manifest, pkg.sig.key, LOG_TRUSTS); }
   catch (err) { return { logged: false, reason: err.message }; }
 }
+const when = (t) => new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const stampLine = (s) => s.stampedAt !== undefined
+  ? ` Existed by ${when(s.stampedAt)}, by an outside clock (FreeTSA time stamp).`
+  : s.stampError ? ` Its outside time stamp couldn't be checked (${s.stampError}).` : "";
 const logLine = (s) => s.logged
-  ? `In the public log: checked on this device, with ${s.witnesses} witness signatures.`
+  ? `In the public log: checked on this device, with ${s.witnesses} witness signatures.${stampLine(s)}`
   : `Not in the public log (${s.reason}). It can still be installed for now; later, PWX will refuse releases that aren't logged.`;
 
 // ---------- release status (M4 section 5a) ----------

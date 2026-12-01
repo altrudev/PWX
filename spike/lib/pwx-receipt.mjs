@@ -1,13 +1,18 @@
 // Checks the log receipt a package carries, fully offline (M4 section 3).
 // A receipt proves this exact release is in the public log, in a state enough witnesses co-signed:
-//   { leaf: { entry, sig, loggedAt }, index, proof: [base64 hash], checkpoint: signed note }
+//   { leaf: { entry, sig, loggedAt }, index, proof: [base64 hash], checkpoint: signed note, stamp? }
+// stamp (optional): FreeTSA's time stamp of that checkpoint (lib/pwx-stamp.mjs), so the loader can
+// say when the release existed by, from a clock ALTRU doesn't run.
 // The entry must be a release of this app, this version and this manifest, signed by the
 // package's own publisher key. Soft mode (today): a missing or bad receipt is shown, not refused.
 import { canonicalize, sha256, b64 } from "./pwx-verify.mjs";
 import { leafHash, verifyInclusion } from "./pwx-merkle.mjs";
-import { verifyCheckpointNote } from "./pwx-note.mjs";
+import { verifyCheckpointNote, checkpointBody } from "./pwx-note.mjs";
+import { checkStamp } from "./pwx-stamp.mjs";
+import { freeTSARoots } from "./pwx-tsa.mjs";
 
 const te = new TextEncoder();
+const CLOCK_SLACK = 5 * 60 * 1000;          // the same 5 minutes pwx-log.mjs stamp allows
 const ALGS = {
   ed25519: { imp: { name: "Ed25519" }, ver: { name: "Ed25519" } },
   p256: { imp: { name: "ECDSA", namedCurve: "P-256" }, ver: { name: "ECDSA", hash: "SHA-256" } },
@@ -22,8 +27,12 @@ async function verifySig(p, value, sig) {
 
 // trust: { origin, log: { name, key }, witnesses: [{ name, key }], quorum }, or a list of them
 // (the receipt's checkpoint names its log, and only a pinned log with that name is used).
-// Returns { logged: true, loggedAt, witnesses } or throws with a plain reason.
-export async function checkReceipt(receipt, manifest, publisherKey, trust) {
+// Returns { logged: true, loggedAt, witnesses, origin, stampedAt?, stampError? } or throws with a
+// plain reason. A stamp that can't be checked doesn't undo the receipt (the witnesses still vouch
+// for it): it's reported as stampError. A stamp that checks but dates the checkpoint before the
+// log says it took the release means the log's clock lied, and the receipt is refused.
+// tsaRoots: the pinned FreeTSA root unless a test passes its own.
+export async function checkReceipt(receipt, manifest, publisherKey, trust, tsaRoots = freeTSARoots()) {
   if (!receipt || typeof receipt !== "object") throw new Error("no receipt");
   if (Array.isArray(trust)) {
     const origin = typeof receipt.checkpoint === "string" ? receipt.checkpoint.slice(0, receipt.checkpoint.indexOf("\n")) : "";
@@ -43,5 +52,13 @@ export async function checkReceipt(receipt, manifest, publisherKey, trust) {
   if (!Number.isSafeInteger(index) || !Array.isArray(proof) || proof.length > 64 || !Number.isSafeInteger(leaf.loggedAt)) throw new Error("receipt is malformed");
   const ok = await verifyInclusion(index, cp.size, await leafHash(te.encode(canonicalize(leaf))), proof.map(b64.dec), b64.dec(cp.root));
   if (!ok) throw new Error("release is not in the log");
-  return { logged: true, loggedAt: leaf.loggedAt, witnesses: cp.cosigned.length, origin: cp.origin };
+  const out = { logged: true, loggedAt: leaf.loggedAt, witnesses: cp.cosigned.length, origin: cp.origin };
+  if (receipt.stamp !== undefined) {
+    let st;
+    try { st = await checkStamp(receipt.stamp, checkpointBody(cp.origin, cp.size, cp.root), tsaRoots); }
+    catch (err) { return { ...out, stampError: err.message }; }
+    if (leaf.loggedAt > st.time + CLOCK_SLACK) throw new Error("the log dates this release after its outside time stamp: the log's clock is wrong");
+    Object.assign(out, { stampedAt: st.time, stampAuthority: st.authority });
+  }
+  return out;
 }

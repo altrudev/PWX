@@ -162,10 +162,16 @@ and checked by `lib/pwx-stamp.mjs` (`FreeTSA, 2026-12-01T05:58:33Z`). `tests/run
 (units, three browsers, Go interop), as do the other unit suites, and `safeaudit.sh` shows only the
 findings it showed before.
 
+**Lap 2 (release 0.5.3, branch `ts/receipts`):** receipts carry their checkpoint's stamp
+(`pwx-log.mjs receipt` adds `stamps/<size>.json` when it exists), and `lib/pwx-receipt.mjs`
+checks it offline. The loader shows "Existed by <time>, by an outside clock (FreeTSA time
+stamp)" on the install screen and App facts. A stamp it can't check is shown, not counted; a good
+stamp more than 5 minutes older than the entry's `loggedAt` makes the receipt bad (the log's clock
+lied). The stamp code ships in the signed loader release (`loader/shell.json`). Checked against
+the real FreeTSA on a copy of the public log: `receipt added: ... stamped 2026-12-01T12:40:33Z`.
+
 **Next laps:**
-1. Receipts carry the checkpoint's stamp; the loader shows "existed by <time>, FreeTSA" offline
-   (needs the stamp checks pinned with the runtime). Monitors flag a `loggedAt` later than the
-   stamp of the first checkpoint that contains it.
+1. Monitors flag a `loggedAt` later than the stamp of the first checkpoint that contains it.
 2. OpenTimestamps (port of Band's `internal/ots`): submissions that cover the newest FreeTSA
    stamp, upgrades, Bitcoin headers from two of three explorers.
 3. The witness service stamps the checkpoints it co-signs.
