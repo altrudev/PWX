@@ -185,7 +185,18 @@ Header checks: the header hashes to its block hash, meets its own target, the ta
 difficulty 5e13 (2025-era work, so a fake header costs about a real block), and heights below
 880,000 are refused. Explorers: one 429 is retried after 4 s; Node's default user agent gets 429
 from mempool.emzy.de, so requests name `pwx`. From the VPS, blockstream.info answers 429 (its
-hourly cap per IP), so two of three today means mempool.space and mempool.emzy.de agreeing.
+hourly cap per IP), so two of three today means mempool.space and mempool.emzy.de agreeing. A
+header needs two explorers giving the same bytes; one that disagrees can't block two that agree.
+
+**Independent review (2026-12-01):** no way for a calendar or explorer to get a fake anchor
+counted. Fixed from its findings: a merged proof is written only if it still parses within the
+limits (two answers fine alone could together break every later run); `anchor` keeps asking
+each calendar until its own branch reaches Bitcoin, so one calendar's bogus Bitcoin attestation
+can't stop the others; `check-stamps` tells a wrong proof (too low a block, path misses the merkle
+root: exit 1) from explorers not answering (exit 3), and names every reason; one dishonest
+explorer of three can no longer block the answer; at most 4 block heights are looked up per
+proof; each stamp file is checked on its own, against what FreeTSA signed; temporary files start
+with a dot so a crash leftover is never uploaded.
 
 **Evidence (2026-12-01, VPS):** a copy of the live log's stamp was submitted to both real
 calendars (pending proofs written, `check-stamps` reports "pending"); the 2025 proof from Band's

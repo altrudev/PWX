@@ -15,6 +15,9 @@
 // the `ots` command-line client verifies too.
 
 export class OTSError extends Error {}
+// ProofError: the proof itself is wrong (not a network or explorer problem): a block height
+// that can't hold it, or a path that doesn't reach the block's merkle root.
+export class ProofError extends OTSError {}
 const fail = (why) => { throw new OTSError("ots: " + why); };
 
 const MAX_MSG = 4096, MAX_PAYLOAD = 8192, MAX_URI = 1000, MAX_DEPTH = 256, MAX_ATTS = 64;
@@ -155,6 +158,21 @@ export function merge(a, b) {
   return a;
 }
 
+// mergeChecked(tree, at, extra): merge extra into the node at, but only if the result still
+// parses within the limits (two answers within limits can exceed them together). Returns true if
+// merged; on false the tree is unchanged.
+export async function mergeChecked(tree, at, extra) {
+  const before = toFile(tree);
+  merge(at, extra);
+  try { await parseFile(toFile(tree)); return true; }
+  catch (e) {
+    if (!(e instanceof OTSError)) throw e;
+    const back = (await parseFile(before)).node;
+    tree.atts = back.atts; tree.ops = back.ops;
+    return false;
+  }
+}
+
 // The tree's node whose message is msg, or null.
 export function find(node, msg) {
   if (eq(node.msg, msg)) return node;
@@ -277,34 +295,45 @@ export function esplora(base, { fetch = globalThis.fetch, retryMs = 4000 } = {})
   };
 }
 
-// quorum(sources, need): a header only if at least need sources gave it and none gave another:
-// one dishonest, broken or rate-limited explorer can neither vouch alone nor block the answer.
+// quorum(sources, need): the header at least need sources gave. One dishonest, broken or
+// rate-limited explorer can neither vouch alone nor, with need of three, block the answer.
 export function quorum(sources, need) {
   return async (height) => {
-    let got = null, n = 0, last = null;
+    const votes = [];
+    let last = null;
     for (const s of sources) {
       let h;
       try { h = await s(height); } catch (e) { last = e; continue; }
-      if (got && !eq(got.raw, h.raw)) fail(`header sources disagree about block ${height}`);
-      got = got ?? h; n++;
+      const v = votes.find((x) => eq(x.h.raw, h.raw));
+      if (v) v.n++; else votes.push({ h, n: 1 });
     }
-    if (need < 1 || n < need) fail(`block ${height}: only ${n} of ${need} needed header sources answered${last ? ` (${last.message})` : ""}`);
-    return got;
+    const win = votes.find((v) => v.n >= need);
+    if (need >= 1 && win) return win.h;
+    if (votes.length > 1) fail(`header sources disagree about block ${height}`);
+    fail(`block ${height}: only ${votes[0]?.n ?? 0} of ${need} needed header sources answered${last ? ` (${last.message})` : ""}`);
   };
 }
 
 export const defaultHeaders = (opts) => quorum(["https://mempool.space/api", "https://blockstream.info/api", "https://mempool.emzy.de/api"].map((b) => esplora(b, opts)), 2);
 
 // confirm(node, headerFor): the earliest Bitcoin block whose merkle root the proof reaches.
+// At most MAX_CONFIRM distinct heights are looked up (lowest first). If none confirms, it throws
+// ProofError when every attestation is wrong in itself (too low, or the path misses the block's
+// merkle root), else OTSError naming every reason (an explorer may only have been down).
+const MAX_CONFIRM = 4;
 export async function confirm(node, headerFor) {
-  let best = null, last = new OTSError("ots: no Bitcoin attestation");
-  for (const a of attestations(node)) {
-    if (a.kind !== "bitcoin") continue;
+  const byHeight = new Map();
+  for (const a of attestations(node)) if (a.kind === "bitcoin") (byHeight.get(a.height) ?? byHeight.set(a.height, []).get(a.height)).push(a.msg);
+  if (!byHeight.size) throw new ProofError("ots: no Bitcoin attestation");
+  const reasons = [];
+  let proofFaults = 0, tried = 0;
+  for (const height of [...byHeight.keys()].sort((x, y) => x - y)) {
+    if (height < MIN_HEIGHT) { reasons.push(`block ${height} is below ${MIN_HEIGHT}`); proofFaults++; continue; }
+    if (tried++ >= MAX_CONFIRM) { reasons.push(`block ${height} not checked (limit ${MAX_CONFIRM})`); continue; }
     let h;
-    try { h = await headerFor(a.height); } catch (e) { last = e; continue; }
-    if (!eq(h.merkleRoot, a.msg)) { last = new OTSError(`ots: the proof doesn't reach block ${a.height}'s merkle root`); continue; }
-    if (!best || h.height < best.height) best = h;
+    try { h = await headerFor(height); } catch (e) { reasons.push(e.message.replace(/^ots: /, "")); continue; }
+    if (byHeight.get(height).some((m) => eq(h.merkleRoot, m))) return h;
+    reasons.push(`the proof doesn't reach block ${height}'s merkle root`); proofFaults++;
   }
-  if (!best) throw last;
-  return best;
+  throw new (proofFaults === byHeight.size ? ProofError : OTSError)("ots: " + reasons.join("; "));
 }

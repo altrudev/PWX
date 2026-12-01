@@ -77,7 +77,37 @@ test("quorum: two agreeing explorers needed, none disagreeing", async () => {
   const ok = fixed({ 912095: h }), down = fixed({}), liar = fixed({ 912095: other });
   assert.equal((await O.quorum([ok, down, ok], 2)(912095)).height, 912095);
   await assert.rejects(O.quorum([ok, down, down], 2)(912095), /only 1 of 2/);
-  await assert.rejects(O.quorum([ok, liar, ok], 2)(912095), /disagree/);
+  // One liar among three can't block two honest explorers, wherever it answers.
+  assert.equal((await O.quorum([ok, liar, ok], 2)(912095)).height, 912095);
+  assert.equal((await O.quorum([liar, ok, ok], 2)(912095)).height, 912095);
+  await assert.rejects(O.quorum([ok, liar, down], 2)(912095), /disagree/);
+});
+
+test("confirm: wrong proofs are ProofErrors, unreachable explorers aren't", async () => {
+  const h = await header();
+  const bitcoin = (height, msg) => ({ msg, atts: [{ tag: Uint8Array.from(BITCOIN), payload: new Uint8Array(0), kind: "bitcoin", height }], ops: [] });
+  const wrongRoot = new Uint8Array(32).fill(7);
+  await assert.rejects(O.confirm(bitcoin(5, wrongRoot), fixed({})), O.ProofError);                 // too low a block
+  await assert.rejects(O.confirm(bitcoin(912095, wrongRoot), fixed({ 912095: h })), O.ProofError);  // misses the merkle root
+  const down = O.confirm(bitcoin(912095, h.merkleRoot), fixed({}));
+  await assert.rejects(down, (e) => e instanceof O.OTSError && !(e instanceof O.ProofError) && /unknown block/.test(e.message));
+  assert.equal((await O.confirm(bitcoin(912095, h.merkleRoot), fixed({ 912095: h }))).height, 912095);
+  // Many attestations: at most 4 distinct heights are looked up.
+  const many = { msg: wrongRoot, atts: Array.from({ length: 20 }, (_, i) => ({ tag: Uint8Array.from(BITCOIN), payload: new Uint8Array(0), kind: "bitcoin", height: 900000 + i })), ops: [] };
+  let asked = 0;
+  await assert.rejects(O.confirm(many, async () => { asked++; throw new Error("down"); }));
+  assert.equal(asked, 4);
+});
+
+test("mergeChecked: two answers that are fine alone but too big together aren't merged", async () => {
+  const d = sha(new TextEncoder().encode("y"));
+  const many = (k) => Uint8Array.from([...Array.from({ length: 40 }, (_, i) => [0xff, 0x00, ...PENDING, 3, 2, 0x61 + k, 0x61 + i % 26]).flat().slice(0), 0x00, ...PENDING, 3, 2, 0x7a, 0x7a]);
+  const a = await O.parse(many(0), d), b = await O.parse(many(1), d);
+  const before = O.toFile(a);
+  assert.equal(await O.mergeChecked(a, a, b), false);
+  assert.deepEqual(O.toFile(a), before);
+  const small = await O.parse(proofBytes([1], PENDING, uriPayload("https://alice.btc.calendar.opentimestamps.org")), d);
+  assert.equal(await O.mergeChecked(a, a, small), true);
 });
 
 test("esplora: block hash, then header, checked", async () => {

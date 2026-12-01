@@ -10,6 +10,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 LOG=~/pwx-log/www; DATA=~/.local/share/pwx-anchor; APP=$DATA/app
+NODE=$(command -v node) || { echo "install-anchor: node not found" >&2; exit 1; }
+[ -f "$LOG/stamps/latest" ] || { echo "install-anchor: no stamps in $LOG yet (deploy first)" >&2; exit 1; }
 mkdir -p "$APP"
 rsync -a --delete --include='/lib/***' --include='/log/***' --include='/signer/' --include='/signer/approval.mjs' \
   --include='/tools/' --include='/tools/pwx-log.mjs' --exclude='*' ./ "$APP/"
@@ -20,7 +22,7 @@ Description=PWX public log: finish OpenTimestamps (Bitcoin) anchors and upload t
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c '$(command -v node) $APP/tools/pwx-log.mjs anchor $LOG && rsync -a --exclude=".*" $LOG/stamps/ whc:pwx.altru.dev/log/stamps/'
+ExecStart=/bin/sh -c '$NODE $APP/tools/pwx-log.mjs anchor $LOG && rsync -a --exclude=".*" $LOG/stamps/ whc:pwx.altru.dev/log/stamps/'
 NoNewPrivileges=yes
 EOF
 cat > ~/.config/systemd/user/pwx-anchor.timer <<EOF

@@ -162,14 +162,16 @@ test("pwx-log anchor: OpenTimestamps for the newest stamp, upgraded once it's in
     assert.match((await log("anchor", dir)).stdout, /0 upgraded, 1 still waiting/);
     assert.equal(submitted, 1);                                   // once per stamp
     inBlock = true;
-    assert.match((await log("anchor", dir)).stdout, /stamp 0: now in Bitcoin \(block 912095\)/);
+    assert.match((await log("anchor", dir)).stdout, /stamp 0: in Bitcoin by its calendar's account \(block 912095\)/);
+    assert.match((await log("anchor", dir)).stdout, /0 upgraded, 0 still waiting/);   // that branch isn't asked again
     // The files are a standard pair: the .ots proof is for the SHA-256 of the .tstinfo file.
     const { digest, node } = await O.parseFile(new Uint8Array(await readFile(join(dir, "stamps/0.ots"))));
     assert.deepEqual(digest, new Uint8Array(await crypto.subtle.digest("SHA-256", await readFile(join(dir, "stamps/0.tstinfo")))));
     assert.ok(O.attestations(node).some((x) => x.kind === "bitcoin" && x.height === 912095));
     assert.match((await log("check-stamps", dir, "--offline")).stdout, /size 0: FreeTSA .*; Bitcoin: block 912095 \(headers not checked offline\)\n1 stamps, chain intact\n$/);
-    // A swapped proof is caught.
+    // A swapped file is caught, and named.
     await writeFile(join(dir, "stamps/0.tstinfo"), "other");
-    await assert.rejects(log("anchor", dir), (e) => /isn't for 0.tstinfo/.test(e.stderr));
+    await assert.rejects(log("anchor", dir), (e) => /stamps\/0.ots: 0.tstinfo isn't what FreeTSA signed/.test(e.stderr) && /1 broken/.test(e.stdout));
+    assert.deepEqual((await readdir(join(dir, "stamps"))).filter((f) => f.startsWith(".")), []);
   } finally { cal.close(); }
 });
