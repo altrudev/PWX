@@ -48,6 +48,13 @@ export function readAll(buf) {
 export const raw = (e) => e.buf.subarray(e.off, e.end);
 export const content = (e) => e.buf.subarray(e.start, e.end);
 
+// Base64 without spreading a large array onto the stack.
+export function b64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
 // The elements inside a constructed element, which must fill it exactly.
 export function kids(e) {
   if (!e.cons) fail("expected a constructed element");
@@ -74,6 +81,7 @@ export function int(e) {
   expect(e, T.INT, "integer");
   const c = content(e);
   if (c.length === 0) fail("empty integer");
+  if (c.length > 1024) fail("integer too large");
   if (c.length > 1 && ((c[0] === 0 && !(c[1] & 0x80)) || (c[0] === 0xff && (c[1] & 0x80)))) fail("integer not in shortest form");
   let v = 0n;
   for (const b of c) v = (v << 8n) | BigInt(b);
@@ -82,6 +90,7 @@ export function int(e) {
 }
 
 export function smallInt(e) {
+  if (e && e.end - e.start > 4) fail("integer out of range");
   const v = int(e);
   if (v < 0n || v > 1000000n) fail("integer out of range");
   return Number(v);
@@ -90,7 +99,7 @@ export function smallInt(e) {
 export function oid(e) {
   expect(e, T.OID, "object identifier");
   const c = content(e);
-  if (c.length === 0 || c[c.length - 1] & 0x80) fail("bad object identifier");
+  if (c.length === 0 || c.length > 64 || c[c.length - 1] & 0x80) fail("bad object identifier");
   const parts = [];
   let v = 0n, first = true;
   for (let i = 0; i < c.length; i++) {
@@ -166,7 +175,7 @@ export function algId(e) {
   const id = oid(s.next(T.OID, "algorithm"));
   const params = s.i < s.k.length ? s.k[s.i++] : null;
   s.done();
-  return { oid: id, params };
+  return { oid: id, params, der: raw(e) };
 }
 
 // Parameters absent, or NULL.

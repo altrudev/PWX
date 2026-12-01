@@ -85,17 +85,19 @@ export function token(auth, sum, o = {}) {
   const attrSet = A.encSet(...attrs);
   let sig = signWith(auth.tsaKey, attrSet);
   if (o.badSig) { sig = sig.slice(); sig[sig.length - 3] ^= 1; }
-  const sigAlg = o.sigOid ? A.encAlg(o.sigOid, null) : auth.tsaKey.kind === "rsa" ? A.encAlg(OID.rsa256) : A.encAlg(OID.ecdsa256, null);
+  const sigAlg = o.sigOid ? A.encAlg(o.sigOid, null) : auth.tsaKey.kind === "rsa" ? A.encAlg(OID.rsa256, o.rsaNoParams ? null : A.encNull()) : A.encAlg(OID.ecdsa256, o.ecdsaNull ? A.encNull() : null);
   const attrsImplicit = A.concat([new Uint8Array([o.primitiveAttrs ? 0x80 : 0xa0]), attrSet.subarray(1)]);
   const issuerName = A.readAll(auth.tsaCert); // pull issuer + serial from the cert itself
   const tbs = new A.Seq(new A.Seq(issuerName).next(A.T.SEQ));
   tbs.next(A.T.C0); const serial = tbs.next(A.T.INT); tbs.next(A.T.SEQ); const issuer = tbs.next(A.T.SEQ);
   const sid = A.encSeq(A.raw(issuer), A.raw(serial));
-  const signerInfo = A.encSeq(A.encInt(o.siVersion ?? 1), sid, A.encAlg(o.digestOid ?? OID.sha256), attrsImplicit, sigAlg, A.encOctets(sig));
-  const certList = o.noCerts ? [] : o.extraCertsFirst ? [auth.root, ...auth.chain, auth.tsaCert] : [auth.tsaCert, ...auth.chain, auth.root];
+  const signerInfo = A.encSeq(A.encInt(o.siVersion ?? 1), sid, A.encAlg(o.digestOid ?? OID.sha256), attrsImplicit, sigAlg, A.encOctets(sig),
+    ...(o.unsignedAttrs ? [A.enc(A.T.C1, A.encSeq(A.encOid(OID.data), A.encSet(A.encNull())))] : []));
+  let certList = o.noCerts ? [] : o.extraCertsFirst ? [auth.root, ...auth.chain, auth.tsaCert] : [auth.tsaCert, ...auth.chain, auth.root];
+  if (o.dupCert) certList = [...certList, auth.tsaCert];
   const certsImplicit = certList.length ? [A.concat([new Uint8Array([o.primitiveCerts ? 0x80 : 0xa0]), A.encSeq(...certList).subarray(1)])] : [];
   const sd = A.encSeq(A.encInt(o.sdVersion ?? 3), A.encSet(A.encAlg(OID.sha256)),
-    A.encSeq(A.encOid(OID.tstInfo), A.enc(A.T.C0, A.encOctets(tst))), ...certsImplicit,
+    A.encSeq(A.encOid(OID.tstInfo), A.enc(A.T.C0, A.encOctets(tst))), ...certsImplicit, ...(o.crls ? [new Uint8Array([0xa1, 0])] : []),
     A.encSet(signerInfo, ...(o.twoSigners ? [signerInfo] : [])));
   return A.encSeq(A.encOid(OID.signedData), A.enc(A.T.C0, sd));
 }

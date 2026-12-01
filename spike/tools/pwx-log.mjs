@@ -38,7 +38,7 @@ import { logKey } from "../log/devlog.mjs";
 import { requestCosignature } from "../log/witness-service.mjs";
 import { stamp as tsaStamp, freeTSARoots, FREETSA_URL } from "../lib/pwx-tsa.mjs";
 import { statementFor, statementHash, checkStamp } from "../lib/pwx-stamp.mjs";
-import { pemToDer } from "../lib/pwx-asn1.mjs";
+import { pemToDer, b64 } from "../lib/pwx-asn1.mjs";
 
 const te = new TextEncoder();
 const publishFiles = async (dir, log) => { await writeFiles(dir, await log.files(await log.checkpoint())); return log.leaves.length; };
@@ -142,18 +142,20 @@ try {
     const body = N.checkpointBody(cp.origin, cp.size, cp.root);
     const sdir = join(dir, "stamps"), latestFile = join(sdir, "latest");
     const roots = process.env.PWX_TSA_ROOTS ? pemToDer(await readFile(process.env.PWX_TSA_ROOTS, "utf8")) : freeTSARoots();
-    let prevToken = null, prevTime = 0;
+    let prevTst = null, prevTime = 0;
+    if (existsSync(sdir) && !existsSync(latestFile)) throw new Error(`${sdir} exists without "latest": not starting a new chain over old stamps`);
     if (existsSync(latestFile)) {
       const last = strictParse(await readFile(join(sdir, `${Number(await readFile(latestFile, "utf8"))}.json`), "utf8"));
       const c = await checkStamp(last, undefined, roots);
       if (c.body === body) { console.log(`checkpoint ${cp.size} is already stamped (${new Date(c.time).toISOString()})`); process.exit(0); }
       if (c.origin !== cp.origin || c.size > cp.size) throw new Error("the last stamp is for another log or a bigger tree");
       if (c.size === cp.size) throw new Error(`the tree at size ${cp.size} changed since it was stamped: a fork; not overwriting the stamp`);
-      prevToken = c.token; prevTime = c.time;
+      prevTst = c.tstInfo; prevTime = c.time;
     }
-    const statement = await statementFor(body, prevToken);
+    if (existsSync(join(sdir, `${cp.size}.json`))) throw new Error(`stamps/${cp.size}.json exists but isn't the latest stamp: not overwriting it`);
+    const statement = await statementFor(body, prevTst);
     const s = await tsaStamp(await statementHash(statement), { url: process.env.PWX_TSA_URL ?? FREETSA_URL, roots });
-    const st = { v: 1, statement, tsa: btoa(String.fromCharCode(...s.token)) };
+    const st = { v: 1, statement, tsa: b64(s.token) };
     await checkStamp(st, body, roots);                         // the loader's own check, before writing
     // The log's clock must not run ahead of the outside clock (LOG-SPIKE.md point 6). Allow 5 minutes.
     const newest = cp.size ? strictParse(new TextDecoder().decode(await new TileReader(get, cp.size).entry(cp.size - 1))).loggedAt : 0;

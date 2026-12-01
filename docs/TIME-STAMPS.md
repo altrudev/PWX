@@ -126,7 +126,7 @@ Repo `altrudev/Lullwire-Band`, main at `bc7166e` (2026-11-30). Go, standard libr
 | `lib/pwx-stamp.mjs` | The stamp format for checkpoints and its checks (below), including the chain check for monitors. |
 | `tools/pwx-log.mjs stamp <dir> <origin>` | Stamps the current checkpoint: `<dir>/stamps/<size>.json` and `<dir>/stamps/latest`. Does nothing if already stamped; refuses to overwrite a stamp for a same-size tree that changed (a fork), a log clock more than 5 minutes ahead of FreeTSA's, or an authority time before the last stamp. |
 | `tools/deploy-demo.sh` | Stamps after publishing; if FreeTSA is down the deploy goes on and says so. Stamps ship in `/log/stamps/` with the site. |
-| `tests/tsa.test.mjs`, `tests/stamp.test.mjs`, `tests/fake-tsa.mjs`, `tests/data/freetsa/` | Band's real FreeTSA exchange; every single-bit change to the token refused (outside the root copy it carries); a fake authority (EC, RSA, intermediate CA) misbehaving 26 ways; the CLI against the fake authority over HTTP. In `tests/run_log.sh`. |
+| `tests/tsa.test.mjs`, `tests/stamp.test.mjs`, `tests/fake-tsa.mjs`, `tests/data/freetsa/` | Band's real FreeTSA exchange; every single-bit change to the token refused (outside the root copy it carries); a fake authority (EC, RSA, intermediate CA) misbehaving 31 ways; the CLI against the fake authority over HTTP. In `tests/run_log.sh`. |
 
 **Stamp format.** `{ "v": 1, "statement": ..., "tsa": base64 token }`, where the token stamps the
 SHA-256 of this text:
@@ -136,15 +136,30 @@ pwx-stamp/v1
 <origin>
 <size>
 <base64 root>
-prev <hex SHA-256 of the previous stamp's token, or "none">
+prev <hex SHA-256 of the previous stamp's TSTInfo, or "none">
 ```
 
 The middle lines are the checkpoint body, so a stamp dates the tree whoever co-signed it, and each
-stamp covers the one before (the renewal chain).
+stamp covers the one before (the renewal chain). The link is the previous token's TSTInfo (the
+bytes FreeTSA signed: hash, time, serial), not the token's bytes: a token can be re-encoded
+without breaking its signature (certificate order, ECDSA `s` or `n−s`, digest parameters absent
+or NULL), and such a copy mustn't break the chain. Requiring low-`s` isn't an option: FreeTSA
+(OpenSSL) doesn't normalise it.
+
+**Independent review (2026-11-30):** no way to forge a token. Fixed from its findings: the chain
+now links on TSTInfo (above); unsigned attributes, CRLs, duplicate certificates and the wrong
+signature-parameter form are refused; a chain with two trees of one size is refused as a fork;
+tokens are capped at 64 KB and integers at 1 KB, OIDs at 64 bytes (a 400 KB integer used to
+hang the parser); critical TSTInfo extensions are refused; the CLI won't restart a chain over an
+existing `stamps/` folder or overwrite a stamp file. Left as is, because the root is pinned:
+path-length and name constraints in the chain aren't checked, and certificate time formats
+aren't held to RFC 5280's year rule.
 
 **Evidence (2026-11-30, VPS):** a copy of the public log was stamped by the real FreeTSA
 (`existed by 2026-12-01T05:48:12Z`), and `openssl ts -verify` accepted the same token for the same
-statement against the pinned root. All log unit tests pass (93), and `safeaudit.sh` shows only the
+statement against the pinned root. After the review fixes the same live stamp was taken again
+and checked by `lib/pwx-stamp.mjs` (`FreeTSA, 2026-12-01T05:58:33Z`). `tests/run_log.sh` passes
+(units, three browsers, Go interop), as do the other unit suites, and `safeaudit.sh` shows only the
 findings it showed before.
 
 **Next laps:**

@@ -113,6 +113,12 @@ test("fake authority: each misbehaviour is refused", async () => {
   await bad("digest list differs from the signer's", F.token(auth, SUM, { digestOid: F.OID.sha512 }), /digest algorithms/);
   await bad("unknown root", F.token(auth, SUM), /pinned root/, [F.authority().root]);
   await bad("trailing byte", A.concat([F.token(auth, SUM), new Uint8Array([0])]), /malformed/);
+  await bad("unsigned attributes", F.token(auth, SUM, { unsignedAttrs: true }), /unsigned attributes/);
+  await bad("empty CRLs", F.token(auth, SUM, { crls: true }), /CRLs/);
+  await bad("the signer's certificate twice", F.token(auth, SUM, { dupCert: true }), /twice/);
+  await bad("ECDSA with NULL parameters", F.token(auth, SUM, { ecdsaNull: true }), /parameters/);
+  const rsa = F.authority({ now, tsaKind: "rsa" });
+  await bad("RSA without NULL parameters", F.token(rsa, SUM, { rsaNoParams: true }), /parameters/, [rsa.root]);
   await bad("stamp before the certificate", F.token(auth, SUM, { time: now - 40 * F.DAY }), /valid at the stamp's time/);
   await bad("stamp after the certificate", F.token(auth, SUM, { time: now + 40 * F.DAY }), /valid at the stamp's time/);
 
@@ -130,6 +136,23 @@ test("fake authority: each misbehaviour is refused", async () => {
   // An expired authority still verifies for stamps made while it was valid.
   const old = F.authority({ now, tsaFrom: now - 400 * F.DAY, tsaTo: now - 300 * F.DAY });
   await TSA.verifyToken(F.token(old, SUM, { time: now - 350 * F.DAY }), SUM, [old.root]);
+});
+
+test("size limits: big tokens and huge integers are refused quickly", async () => {
+  const t0 = Date.now();
+  await refused(TSA.verifyToken(new Uint8Array(TSA.MAX_TOKEN + 1), SUM), /too large/);
+  const big = A.enc(A.T.INT, new Uint8Array(400000).fill(0x11));
+  assert.throws(() => A.int(A.readAll(big)), /too large/);
+  assert.throws(() => A.smallInt(A.readAll(big)), /out of range/);
+  assert.throws(() => A.oid(A.readAll(A.enc(A.T.OID, new Uint8Array(100000).fill(0x81).map((v, i, a) => (i === a.length - 1 ? 1 : v))))), A.DerError);
+  assert.ok(Date.now() - t0 < 1000);
+});
+
+test("re-encodings of the real token keep its signed TSTInfo", async () => {
+  const s = await TSA.parseResponse(RESP, SUM, NONCE);
+  const again = await TSA.verifyToken(s.token, SUM);
+  assert.deepEqual(again.tstInfo, s.tstInfo);
+  assert.equal(A.readAll(s.tstInfo).tag, A.T.SEQ);
 });
 
 test("responses: refused status, missing token, garbage", async () => {

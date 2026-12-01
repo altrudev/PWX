@@ -44,15 +44,17 @@ before(async () => {
 });
 after(() => server.close());
 
-async function stampFor(body, prevToken, time = Date.now()) {
-  const statement = await S.statementFor(body, prevToken);
-  const tok = F.token(auth, await S.statementHash(statement), { time });
+const tst = async (st) => (await S.checkStamp(st, undefined, [auth.root])).tstInfo;
+async function stampFor(body, prevTst, time = Date.now(), o = {}) {
+  const statement = await S.statementFor(body, prevTst);
+  const tok = F.token(auth, await S.statementHash(statement), { time, ...o });
   return { v: 1, statement, tsa: Buffer.from(tok).toString("base64") };
 }
 
 test("a stamp dates its checkpoint body, and nothing else", async () => {
   const st = await stampFor(BODY, null);
   const c = await S.checkStamp(st, BODY, [auth.root]);
+  assert.equal(c.authority, "another authority");
   assert.equal(c.size, 3); assert.equal(c.origin, "example.org/log"); assert.equal(c.prev, "none");
   await assert.rejects(S.checkStamp(st, BODY.replace("\n3\n", "\n4\n"), [auth.root]), /another checkpoint/);
   await assert.rejects(S.checkStamp({ ...st, statement: st.statement.replace("\n3\n", "\n4\n") }, undefined, [auth.root]), /different hash/);
@@ -68,14 +70,22 @@ test("a stamp dates its checkpoint body, and nothing else", async () => {
 test("a chain: each stamp covers the one before; breaks are refused", async () => {
   const t = Date.now();
   const a = await stampFor(BODY, null, t);
-  const b = await stampFor(BODY.replace("\n3\n", "\n5\n"), Buffer.from(a.tsa, "base64"), t + 1000);
-  const c = await stampFor(BODY.replace("\n3\n", "\n9\n"), Buffer.from(b.tsa, "base64"), t + 2000);
+  const b = await stampFor(BODY.replace("\n3\n", "\n5\n"), await tst(a), t + 1000);
+  const c = await stampFor(BODY.replace("\n3\n", "\n9\n"), await tst(b), t + 2000);
   assert.equal((await S.checkChain([a, b, c], [auth.root])).length, 3);
   await assert.rejects(S.checkChain([a, c], [auth.root]), /doesn't cover/);
-  const late = await stampFor(BODY.replace("\n3\n", "\n5\n"), Buffer.from(a.tsa, "base64"), t - 1000);
+  const late = await stampFor(BODY.replace("\n3\n", "\n5\n"), await tst(a), t - 1000);
   await assert.rejects(S.checkChain([a, late], [auth.root]), /times go backwards/);
-  const small = await stampFor(BODY.replace("\n3\n", "\n2\n"), Buffer.from(a.tsa, "base64"), t + 1000);
+  const small = await stampFor(BODY.replace("\n3\n", "\n2\n"), await tst(a), t + 1000);
   await assert.rejects(S.checkChain([a, small], [auth.root]), /sizes go backwards/);
+  const fork = await stampFor(BODY.replace("A".repeat(43), "B".repeat(43)), await tst(a), t + 1000);
+  await assert.rejects(S.checkChain([a, fork], [auth.root]), /fork/);
+  // A copy of a token re-encoded (here: certificates in another order) still links the chain.
+  const a2 = { ...a, tsa: Buffer.from(F.token(auth, await S.statementHash(a.statement), { time: t, extraCertsFirst: true })).toString("base64") };
+  assert.notEqual(a2.tsa, a.tsa);
+  assert.equal((await S.checkChain([a2, b], [auth.root])).length, 2);
+  assert.throws(() => S.parseStatement(""), /malformed/);
+  await assert.rejects(S.statementFor("x\n03\n" + "A".repeat(43) + "=\n", null), /malformed/);
 });
 
 test("pwx-log stamp: stamps new checkpoints, chains them, refuses a clock that runs ahead", async () => {
@@ -106,6 +116,12 @@ test("pwx-log stamp: stamps new checkpoints, chains them, refuses a clock that r
   await append(4, 3600000);
   await assert.rejects(log("stamp", dir, origin), (e) => /clock is ahead/.test(e.stderr));
   assert.equal(await readFile(join(dir, "stamps/latest"), "utf8"), "3\n");
+
+  // A stamps folder without "latest" isn't silently restarted.
+  const dir2 = join(T, "log2");
+  await log("init", dir2, origin);
+  await (await import("node:fs/promises")).mkdir(join(dir2, "stamps"));
+  await assert.rejects(log("stamp", dir2, origin), (e) => /without "latest"/.test(e.stderr));
 
   // The authority down: no stamp, nothing overwritten.
   refuse = true;

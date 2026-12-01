@@ -123,6 +123,7 @@ export function parseCert(der) {
   const val = new A.Seq(t.next(T.SEQ, "validity"));
   const nb = val.k[val.i++], na = val.k[val.i++];
   val.done();
+  if (!nb || !na) fail("bad validity");
   const notBefore = A.time(nb), notAfter = A.time(na);
   const subject = A.raw(t.next(T.SEQ, "subject"));
   const spkiE = t.next(T.SEQ, "public key");
@@ -166,7 +167,10 @@ function isCA(c) {
   const bc = c.ext.get(OID.basicConstraints);
   if (!bc) return false;
   const s = new A.Seq(A.readAll(bc.value));
-  return s.peek(T.BOOL) && A.bool(s.k[0]);
+  const ca = s.opt(T.BOOL), ok = ca ? A.bool(ca) : false;
+  if (ca && !ok) fail("a default value is encoded");
+  s.opt(T.INT); s.done();                            // pathLenConstraint: the chain is at most 5 deep anyway
+  return ok;
 }
 
 function keyUsage(c) {
@@ -266,8 +270,11 @@ export async function parseResponse(resp, sum, nonce, roots = freeTSARoots()) {
 // verifyToken(token, sum, roots): a stored token, checked against the hash it should stamp.
 export const verifyToken = (token, sum, roots = freeTSARoots()) => verify(token, sum, null, roots);
 
+export const MAX_TOKEN = 64 * 1024;
+
 async function verify(token, sum, nonce, rootDers) {
   if (!(sum instanceof Uint8Array) || sum.length !== 32) fail("the hash must be SHA-256 (32 bytes)");
+  if (!(token instanceof Uint8Array) || token.length > MAX_TOKEN) fail("the token is too large");
   try {
     return await verifyInner(token, sum, nonce, rootDers);
   } catch (e) {
@@ -295,7 +302,7 @@ async function verifyInner(token, sum, nonce, rootDers) {
   if (ek.length !== 1) fail("unreadable time-stamp content");
   const content = A.octets(ek[0]);
   const certsE = sd.opt(T.C0);
-  sd.opt(T.C1);                                   // CRLs: not used
+  if (sd.peek(T.C1)) fail("unexpected CRLs");     // one form only: tokens carry none
   const sis = A.kids(sd.next(T.SET, "signer infos"));
   sd.done();
   if (sis.length !== 1) fail("the token must have exactly one signer");
@@ -310,12 +317,13 @@ async function verifyInner(token, sum, nonce, rootDers) {
   if (!attrsE) fail("no signed attributes");
   const sAlg = A.algId(si.next(T.SEQ, "signature algorithm"));
   const signature = A.octets(si.next(T.OCTETS, "signature"));
-  si.opt(T.C1);                                   // unsigned attributes: ignored
+  if (si.peek(T.C1)) fail("unexpected unsigned attributes");
   si.done();
 
-  if (digestAlgs.length !== 1 || digestAlgs[0].oid !== dAlg.oid || !A.plainParams(digestAlgs[0]) || !A.plainParams(dAlg) || !A.plainParams(sAlg)) {
-    fail("unexpected digest algorithms");
-  }
+  // One form only: the digest list repeats the signer's digest byte for byte; ECDSA has no
+  // parameters, RSA has NULL ones.
+  if (digestAlgs.length !== 1 || !A.plainParams(dAlg) || !eq(digestAlgs[0].der, dAlg.der)) fail("unexpected digest algorithms");
+  if (SIGS[sAlg.oid]?.[0] === "ECDSA" ? sAlg.params !== null : !(sAlg.params && A.plainParams(sAlg))) fail("unexpected signature algorithm parameters");
   const dh = HASHES[dAlg.oid];
   if (!dh) fail("unsupported digest");
 
@@ -331,13 +339,20 @@ async function verifyInner(token, sum, nonce, rootDers) {
   const ord = info.opt(T.BOOL);
   if (ord && !A.bool(ord)) fail("a default value is encoded");
   const tokNonce = info.opt(T.INT);
-  info.opt(T.C0); info.opt(T.C1);                 // TSA name, extensions
+  info.opt(T.C0);                                 // TSA name
+  const exts = info.opt(T.C1);
   info.done();
+  if (exts) for (const x of A.kids(exts)) {
+    const xs = new A.Seq(x); A.oid(xs.next(T.OID)); const c = xs.opt(T.BOOL);
+    if (c) { if (A.bool(c)) fail("unknown critical time-stamp extension"); fail("a default value is encoded"); }
+    A.octets(xs.next(T.OCTETS)); xs.done();
+  }
   if (miAlg.oid !== OID.sha256 || !A.plainParams(miAlg) || !eq(hashed, sum)) fail("the token stamps a different hash");
   if (nonce !== null && (!tokNonce || A.int(tokNonce) !== nonce)) fail("the token answers a different request (nonce)");
 
   // Certificates; find the signer.
   const certs = certsE ? A.kids(certsE).map((e) => parseCert(A.raw(A.expect(e, T.SEQ, "certificate")).slice())) : [];
+  for (let i = 0; i < certs.length; i++) for (let j = 0; j < i; j++) if (eq(certs[i].der, certs[j].der)) fail("a certificate appears twice");
   const signer = certs.find((c) => eq(c.issuer, sidIssuer) && c.serial === sidSerial);
   if (!signer) fail("the signer's certificate isn't in the token");
   const others = certs.filter((c) => c !== signer);
@@ -382,7 +397,9 @@ async function verifyInner(token, sum, nonce, rootDers) {
   const ku = keyUsage(signer);
   if (ku && !ku.has(0) && !ku.has(1)) fail("the signer's key isn't for signatures");
   await checkChain(signer, others, roots, genTime);
-  return { time: genTime, serial, token };
+  // tstInfo: the signed bytes. Re-encodings of a token (certificate order, ECDSA s or n-s) keep
+  // them, so stamps chain on these, not on the token's bytes.
+  return { time: genTime, serial, token, tstInfo: content.slice() };
 }
 
 async function signingCertMatches(type, value, cert) {
