@@ -170,10 +170,33 @@ stamp more than 5 minutes older than the entry's `loggedAt` makes the receipt ba
 lied). The stamp code ships in the signed loader release (`loader/shell.json`). Checked against
 the real FreeTSA on a copy of the public log: `receipt added: ... stamped 2026-12-01T12:40:33Z`.
 
+**Lap 3 (branch `ts/ots`): OpenTimestamps.** `lib/pwx-ots.mjs` ports Band's `internal/ots` to
+plain JS. Proofs are kept as trees, so a calendar's upgrade merges in and the result is a standard
+`.ots` file (the OpenTimestamps client's example proofs round-trip byte for byte).
+
+| Piece | What it does |
+| --- | --- |
+| `pwx-log.mjs anchor <dir>` | Submits SHA-256 of the newest FreeTSA stamp's TSTInfo to `a.pool` and `b.pool.opentimestamps.org`, once per stamp, and writes `stamps/<size>.tstinfo` and `stamps/<size>.ots`. On every run it asks the calendars (whitelisted hosts only) for the Bitcoin part of pending proofs. Since each FreeTSA stamp covers the one before, the newest Bitcoin proof anchors the whole chain. Anyone can check one with the standard client: `ots verify -f 1.tstinfo 1.ots`. |
+| `pwx-log.mjs check-stamps <dir> [--offline]` | For monitors: every stamp, the chain between them, and each Bitcoin proof against block headers from two of three explorers (mempool.space, blockstream.info, mempool.emzy.de). Flags a block much older than its FreeTSA time. |
+| `deploy-demo.sh` | Runs `anchor` after `stamp`; a failure is noted, not fatal. |
+| `tools/install-anchor.sh` | An hourly systemd user timer that runs `anchor` and uploads only `stamps/` to the live site, so pending proofs finish without a deploy. Written, **not installed** (needs Altru's go-ahead: it's a standing job that writes to the live site). |
+
+Header checks: the header hashes to its block hash, meets its own target, the target is at least
+difficulty 5e13 (2025-era work, so a fake header costs about a real block), and heights below
+880,000 are refused. Explorers: one 429 is retried after 4 s; Node's default user agent gets 429
+from mempool.emzy.de, so requests name `pwx`. From the VPS, blockstream.info answers 429 (its
+hourly cap per IP), so two of three today means mempool.space and mempool.emzy.de agreeing.
+
+**Evidence (2026-12-01, VPS):** a copy of the live log's stamp was submitted to both real
+calendars (pending proofs written, `check-stamps` reports "pending"); the 2025 proof from Band's
+test data was confirmed online against block 912,095 by two explorers; every single-bit change to
+that proof fails to reach the block; the CLI against a fake calendar goes submit → pending →
+Bitcoin.
+
 **Next laps:**
-1. Monitors flag a `loggedAt` later than the stamp of the first checkpoint that contains it.
-2. OpenTimestamps (port of Band's `internal/ots`): submissions that cover the newest FreeTSA
-   stamp, upgrades, Bitcoin headers from two of three explorers.
+1. The loader shows the Bitcoin anchor offline: receipts carry the `.ots` proof and the block's
+   80-byte header, checked for proof of work against the floor.
+2. Monitors flag a `loggedAt` later than the stamp of the first checkpoint that contains it.
 3. The witness service stamps the checkpoints it co-signs.
 
 ## Decisions (Altru, 2026-11-30)
