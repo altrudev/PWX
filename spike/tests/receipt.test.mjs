@@ -71,3 +71,37 @@ test("with several pinned logs, only the log the receipt names is used", async (
   // Same name, different key: the checkpoint isn't signed by the pinned key.
   await assert.rejects(checkReceipt(p.receipt, m, p.sig.key, [{ ...trust, log: other.log }]), /not witnessed/);
 });
+
+// Outside time stamps (docs/TIME-STAMPS.md): a receipt may carry its checkpoint's FreeTSA stamp.
+test("a receipt with its checkpoint's time stamp says when the release existed by", async () => {
+  const F = await import("./fake-tsa.mjs");
+  const S = await import("../lib/pwx-stamp.mjs");
+  const { checkpointBody, verifyCheckpointNote } = await import("../lib/pwx-note.mjs");
+  const auth = F.authority(), roots = [auth.root];
+  const { p, m } = parts(loggedNotes);
+  const cp = await verifyCheckpointNote(p.receipt.checkpoint, trust);
+  const body = checkpointBody(cp.origin, cp.size, cp.root);
+  const stampAt = async (time, b = body) => {
+    const statement = await S.statementFor(b, null);
+    return { v: 1, statement, tsa: Buffer.from(F.token(auth, await S.statementHash(statement), { time })).toString("base64") };
+  };
+  const later = p.receipt.leaf.loggedAt + 60000;
+  const good = { ...p.receipt, stamp: await stampAt(later) };
+  const r = await checkReceipt(good, m, p.sig.key, trust, roots);
+  assert.equal(r.logged, true); assert.equal(r.stampedAt, Math.floor(later / 1000) * 1000);
+  // No stamp: as before, nothing about time.
+  assert.equal((await checkReceipt(p.receipt, m, p.sig.key, trust, roots)).stampedAt, undefined);
+  // A stamp the loader can't check (here: not under the pinned FreeTSA root) leaves the receipt
+  // good and says so.
+  const unchecked = await checkReceipt(good, m, p.sig.key, trust);
+  assert.equal(unchecked.logged, true); assert.equal(unchecked.stampedAt, undefined); assert.match(unchecked.stampError, /pinned root/);
+  // A stamp for another checkpoint isn't counted.
+  const other = await checkReceipt({ ...p.receipt, stamp: await stampAt(later, body.replace(/\n\d+\n/, "\n999\n")) }, m, p.sig.key, trust, roots);
+  assert.match(other.stampError, /another checkpoint/);
+  // A good stamp dated before the log says it took the release: the log's clock lied.
+  await assert.rejects(checkReceipt({ ...p.receipt, stamp: await stampAt(p.receipt.leaf.loggedAt - 3600000) }, m, p.sig.key, trust, roots), /clock is wrong/);
+  // Five minutes of clock difference are allowed.
+  assert.equal((await checkReceipt({ ...p.receipt, stamp: await stampAt(p.receipt.leaf.loggedAt - 60000) }, m, p.sig.key, trust, roots)).logged, true);
+  // Garbage in the stamp field: reported, receipt still good.
+  assert.match((await checkReceipt({ ...p.receipt, stamp: "x" }, m, p.sig.key, trust, roots)).stampError, /malformed/);
+});
