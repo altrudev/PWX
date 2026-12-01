@@ -24,6 +24,17 @@
 //                                       writes <dir>/stamps/<size>.json and <dir>/stamps/latest; each stamp
 //                                       covers the one before. Only a hash leaves; FreeTSA sees the host's IP.
 //                                       Tests only: PWX_TSA_URL and PWX_TSA_ROOTS (a PEM file) pick another authority.
+//   node tools/pwx-log.mjs anchor   <dir>
+//                                       put the newest FreeTSA stamp into Bitcoin through the OpenTimestamps
+//                                       calendars (once per stamp), and ask the calendars for the Bitcoin part of
+//                                       any pending proof. Writes stamps/<size>.tstinfo (what FreeTSA signed) and
+//                                       stamps/<size>.ots, a standard proof: `ots verify -f <size>.tstinfo <size>.ots`.
+//                                       Each FreeTSA stamp covers the one before, so the newest proof anchors them all.
+//                                       Only hashes leave; calendars see the host's IP. Run it again later: Bitcoin
+//                                       takes a few hours. Tests only: PWX_OTS_CALENDARS (comma-separated).
+//   node tools/pwx-log.mjs check-stamps <dir> [--offline]
+//                                       monitor: check every stamp, the chain between them, and each Bitcoin proof
+//                                       against block headers from two of three public explorers (not with --offline)
 // Each witness's last co-signed size is kept next to the folder, in <dir>.witnesses.json (not served).
 import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -40,10 +51,14 @@ import { requestCosignature } from "../log/witness-service.mjs";
 import { stamp as tsaStamp, freeTSARoots, FREETSA_URL } from "../lib/pwx-tsa.mjs";
 import { statementFor, statementHash, checkStamp } from "../lib/pwx-stamp.mjs";
 import { pemToDer, b64 } from "../lib/pwx-asn1.mjs";
+import * as OTS from "../lib/pwx-ots.mjs";
+import { checkChain as checkStampChain } from "../lib/pwx-stamp.mjs";
+import { readdir } from "node:fs/promises";
 
 const te = new TextEncoder();
 const publishFiles = async (dir, log) => { await writeFiles(dir, await log.files(await log.checkpoint())); return log.leaves.length; };
 const writeAtomic = async (path, text) => { await writeFile(path + ".tmp", text); await rename(path + ".tmp", path); };
+const writeAtomicBytes = writeAtomic;
 
 const [cmd, ...a] = process.argv.slice(2);
 try {
@@ -170,6 +185,74 @@ try {
     await writeAtomic(join(sdir, `${cp.size}.json`), JSON.stringify(st));
     await writeAtomic(latestFile, `${cp.size}\n`);
     console.log(`stamped checkpoint ${cp.size}: existed by ${new Date(s.time).toISOString()} (FreeTSA serial ${s.serial.toString(16)})`);
+  } else if (cmd === "anchor") {
+    const [dir] = a;
+    const sdir = join(dir, "stamps"), roots = process.env.PWX_TSA_ROOTS ? pemToDer(await readFile(process.env.PWX_TSA_ROOTS, "utf8")) : freeTSARoots();
+    if (!existsSync(join(sdir, "latest"))) throw new Error("no FreeTSA stamp yet: run stamp first");
+    const latest = Number(await readFile(join(sdir, "latest"), "utf8"));
+    const calendars = process.env.PWX_OTS_CALENDARS ? process.env.PWX_OTS_CALENDARS.split(",") : OTS.DEFAULT_CALENDARS;
+    const allow = process.env.PWX_OTS_CALENDARS ? (u) => calendars.some((c) => u.startsWith(new URL(c).origin)) || OTS.allowedCalendar(u) : OTS.allowedCalendar;
+    // 1. Submit the newest stamp, once.
+    const otsFile = (n) => join(sdir, `${n}.ots`);
+    if (!existsSync(otsFile(latest))) {
+      const c = await checkStamp(strictParse(await readFile(join(sdir, `${latest}.json`), "utf8")), undefined, roots);
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", c.tstInfo));
+      let tree = null;
+      for (const cal of calendars) {
+        try { const t = await OTS.submit(cal, digest); tree = tree ? OTS.merge(tree, t) : t; console.log(`submitted stamp ${latest} to ${cal}`); }
+        catch (e) { console.error(`pwx-log: ${cal}: ${e.message}`); }
+      }
+      if (!tree) throw new Error("no OpenTimestamps calendar answered");
+      await writeAtomicBytes(join(sdir, `${latest}.tstinfo`), c.tstInfo);
+      await writeAtomicBytes(otsFile(latest), OTS.toFile(tree));
+    }
+    // 2. Upgrade every proof that isn't in a Bitcoin block yet.
+    let done = 0, waiting = 0;
+    for (const f of (await readdir(sdir)).filter((f) => /^\d+\.ots$/.test(f))) {
+      const n = Number(f.slice(0, -4));
+      const tst = new Uint8Array(await readFile(join(sdir, `${n}.tstinfo`)));
+      const { digest, node } = await OTS.parseFile(new Uint8Array(await readFile(otsFile(n))));
+      if (OTS.hex(digest) !== OTS.hex(new Uint8Array(await crypto.subtle.digest("SHA-256", tst)))) throw new Error(`${f} isn't for ${n}.tstinfo`);
+      const atts = OTS.attestations(node);
+      if (atts.some((x) => x.kind === "bitcoin")) continue;
+      let changed = false;
+      for (const p of atts.filter((x) => x.kind === "pending")) {
+        try { OTS.merge(OTS.find(node, p.msg), await OTS.upgrade(p, { allow })); changed = true; }
+        catch (e) { if (!(e instanceof OTS.NotYet)) console.error(`pwx-log: ${p.uri}: ${e.message}`); }
+      }
+      if (changed) { await writeAtomicBytes(otsFile(n), OTS.toFile(node)); done++; console.log(`stamp ${n}: now in Bitcoin (block ${OTS.attestations(node).filter((x) => x.kind === "bitcoin").map((x) => x.height).join(", ")})`); }
+      else waiting++;
+    }
+    console.log(`OpenTimestamps: ${done} upgraded, ${waiting} still waiting for a Bitcoin block`);
+  } else if (cmd === "check-stamps") {
+    const [dir, flag] = a;
+    const sdir = join(dir, "stamps"), roots = process.env.PWX_TSA_ROOTS ? pemToDer(await readFile(process.env.PWX_TSA_ROOTS, "utf8")) : freeTSARoots();
+    const sizes = (await readdir(sdir)).filter((f) => /^\d+\.json$/.test(f)).map((f) => Number(f.slice(0, -5))).sort((x, y) => x - y);
+    const stamps = await Promise.all(sizes.map(async (n) => strictParse(await readFile(join(sdir, `${n}.json`), "utf8"))));
+    const checked = await checkStampChain(stamps, roots);
+    const headers = flag === "--offline" ? null : OTS.defaultHeaders();
+    let problems = 0;
+    for (const c of checked) {
+      let line = `size ${c.size}: FreeTSA ${new Date(c.time).toISOString()}`;
+      if (existsSync(join(sdir, `${c.size}.ots`))) {
+        const { digest, node } = await OTS.parseFile(new Uint8Array(await readFile(join(sdir, `${c.size}.ots`))));
+        const want = new Uint8Array(await crypto.subtle.digest("SHA-256", c.tstInfo));
+        if (OTS.hex(digest) !== OTS.hex(want)) { line += "; Bitcoin proof is for something else"; problems++; }
+        else if (!OTS.attestations(node).some((x) => x.kind === "bitcoin")) line += "; Bitcoin: pending";
+        else if (!headers) line += `; Bitcoin: block ${OTS.attestations(node).filter((x) => x.kind === "bitcoin").map((x) => x.height).join(", ")} (headers not checked offline)`;
+        else {
+          try {
+            const h = await OTS.confirm(node, headers);
+            line += `; Bitcoin block ${h.height}, ${new Date(h.time).toISOString()}`;
+            // Block times can run up to 2 hours fast; a block much older than the FreeTSA time is wrong.
+            if (h.time + 2 * 3600000 < c.time) { line += " (BEFORE the FreeTSA time: one of the clocks is wrong)"; problems++; }
+          } catch (e) { line += `; Bitcoin not confirmed: ${e.message}`; if (!/answered|only \d of/.test(e.message)) problems++; }
+        }
+      }
+      console.log(line);
+    }
+    console.log(`${checked.length} stamps, chain intact${problems ? `, ${problems} problem(s)` : ""}`);
+    if (problems) process.exit(1);
   } else if (cmd === "trust") {
     const [origin, ...ws] = a;
     const lk = await logKey(), witnesses = [];
@@ -180,7 +263,7 @@ try {
     console.log(JSON.stringify({ origin, log: { name: origin, key: lk.key }, witnesses, quorum: witnesses.length,
       vkeys: { log: await N.vkey(origin, N.ED25519, lk.key), witnesses: await Promise.all(witnesses.map((w) => N.vkey(w.name, N.COSIG_V1, w.key))) } }, null, 2));
   } else {
-    console.error("usage: pwx-log.mjs init|append|release|withdraw|publish|status|receipt|trust|stamp ... (see the top of this file)"); process.exit(2);
+    console.error("usage: pwx-log.mjs init|append|release|withdraw|publish|status|receipt|trust|stamp|anchor|check-stamps ... (see the top of this file)"); process.exit(2);
   }
 } catch (err) {
   console.error(`pwx-log: ${err.message}`); process.exit(1);
