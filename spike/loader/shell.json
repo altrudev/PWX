@@ -15,6 +15,7 @@
     "/lib/pwx-status.mjs": "lib/pwx-status.mjs",
     "/lib/pwx-merkle.mjs": "lib/pwx-merkle.mjs",
     "/lib/pwx-note.mjs": "lib/pwx-note.mjs",
+    "/lib/pwx-capdiff.mjs": "lib/pwx-capdiff.mjs",
     "/lib/pwx-stamp.mjs": "lib/pwx-stamp.mjs",
     "/lib/pwx-tsa.mjs": "lib/pwx-tsa.mjs",
     "/lib/pwx-asn1.mjs": "lib/pwx-asn1.mjs",
