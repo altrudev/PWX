@@ -27,6 +27,16 @@ node tools/pwx-log.mjs stamp "$LOG" "$ORIGIN" || echo "deploy: no FreeTSA stamp 
 # Bitcoin anchor for the newest stamp (OpenTimestamps), and upgrades of earlier pending proofs.
 node tools/pwx-log.mjs anchor "$LOG" || echo "deploy: no OpenTimestamps step this time; the next run tries again"
 rsync -a --exclude='.*' "$LOG/" whc:pwx.altru.dev/log/
+# The status list's public mirror (docs/ONE-HISTORY.md): loaders cross-check it against the host.
+# Pushed after the host has the list, so the host is never behind the mirror.
+MIRROR=~/pwx-log-mirror
+if [ -d "$MIRROR/.git" ]; then
+  cp "$LOG/status.json" "$LOG/checkpoint" "$MIRROR/"
+  (cd "$MIRROR" && git add status.json checkpoint && { git diff --cached --quiet || git commit -qm "pwx.altru.dev/log: status list at size $(head -2 checkpoint | tail -1)"; } && git push -q origin HEAD:main) \
+    || echo "deploy: the public mirror wasn't updated; loaders use the host's list until it is"
+else
+  echo "deploy: no mirror clone at $MIRROR (git clone https://github.com/altrudev/pwx-log-mirror $MIRROR)"
+fi
 rm -rf /tmp/pwx-pkgs && mkdir -p /tmp/pwx-pkgs
 node tools/pwx-log.mjs receipt "$LOG" /tmp/pwx-public-trust.json packages/notes.pwx.json /tmp/pwx-pkgs/notes.pwx.json
 rm -rf /tmp/pwx-site

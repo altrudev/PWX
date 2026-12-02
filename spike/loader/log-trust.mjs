@@ -15,5 +15,8 @@ export const LOG_TRUSTS = [{
       "key": "ghpAWZQXaOz4Fy8842DEk3SQEAzplyfGAr5a5RbxHrY="
     }
   ],
-  "quorum": 1
+  "quorum": 1,
+  "mirrors": [
+    "https://raw.githubusercontent.com/altrudev/pwx-log-mirror/main/status.json"
+  ]
 }];

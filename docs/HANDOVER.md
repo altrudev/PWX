@@ -220,7 +220,10 @@ the loader's origin. Rule recorded there: **don't ship Part 1 without Parts 2 an
    its own design (see QUARANTINE.md).
 2. **M4, next steps:** key history in the loader is done (0.5.6: `author` in the manifest,
    `pwx-log key create|rotate|recover`, key events in the release status list, SPEC.md 4.2).
-   Withdrawn and revoked releases are done in 0.4.12. Still to do: the Signer's two-device
+   Withdrawn and revoked releases are done in 0.4.12. **One history without depending on witnesses**
+   (decided 2026-12-02, [`ONE-HISTORY.md`](ONE-HISTORY.md)): devices remember the log (0.5.6) and
+   cross-check a public mirror (0.5.7); next, Bitcoin anchor checks and a fork monitor; witnesses
+   are extras. Still to do: the Signer's two-device
    approvals in release entries; a second, independent witness (decided 2026-12-02: ask the public
    witness network first, which Altru emails himself, and/or a trusted person on their own
    hardware) and an HTTPS address for ours; then required mode. Part 4 (a verifying gateway) goes with this.

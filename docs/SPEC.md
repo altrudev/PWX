@@ -117,6 +117,12 @@ accepted before (same log, same history). So a host can't leave a revocation or 
 of the list, or take one back: the list is the whole witnessed log, or it's refused and the
 device keeps what it had. (Entries with inclusion proofs stay in the file for older loaders. The
 list grows with the log; a per-author index is the plan when that matters.)
+**Since 0.5.7 the list has a public mirror** (`github.com/altrudev/pwx-log-mirror`, read through
+`raw.githubusercontent.com`, the one host besides its own that the loader page may fetch). The
+loader fetches both copies and checks each in full. If both answer, they must tell the same
+history (the shorter is a prefix of the longer), or the device keeps what it had and says the
+log's host and mirror disagree. Either copy alone is enough when the other is down
+([`ONE-HISTORY.md`](ONE-HISTORY.md)).
 Opening an app uses the saved copy; only a copy older than a day triggers a short check first.
 An entry applies only to the same app, author and manifest, and only if its signer was allowed to
 sign for that author when it was logged (the key history in 4.2), or is a recovery key the author

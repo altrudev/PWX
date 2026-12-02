@@ -41,5 +41,5 @@
     "svg": "image/svg+xml",
     "png": "image/png"
   },
-  "csp": "default-src 'self'; script-src 'self' {SEALED_SCRIPT}; style-src 'self' {SEALED_STYLE}; worker-src 'self' data:; connect-src 'self'; frame-src {APPS}; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  "csp": "default-src 'self'; script-src 'self' {SEALED_SCRIPT}; style-src 'self' {SEALED_STYLE}; worker-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com; frame-src {APPS}; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 }
