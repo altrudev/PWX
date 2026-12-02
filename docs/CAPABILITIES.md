@@ -164,6 +164,42 @@ reach into the world is the tools it was granted.
 tool, call an acting tool without approval, run past its budget. All five are blocked and
 recorded, in every engine.
 
+#### Agent REPL: code the agent writes as it works
+
+Instead of a shell, an agent can write a short piece of JavaScript, run it, read the result and
+go again. That is cheaper than starting a container per task, and each step is something a
+person can read. It's the same idea as capability-secure scripting (Starlark, E): code reaches
+only what it is handed.
+
+```json
+"agent": {
+  "repl": { "seconds": 10, "toolCalls": 50, "outputBytes": 65536 },
+  "tools": { … }
+}
+```
+
+- **A fresh sealed worker per snippet.** Each run starts in a new `data:` worker inside the
+  agent's sealed frame and is terminated afterwards, so one snippet can't leave state, timers or
+  listeners for the next. What carries over, the agent passes on itself in the next snippet.
+- **Only the agent's granted tools.** A snippet calls the same tools as the agent, through the
+  same broker (phase 4), with the same approvals for acting tools. It can't widen them, and
+  there's no `eval` of anything outside the worker.
+- **Limits per run** as well as per session: time, tool calls and output size. A run that
+  passes a limit is stopped and reported as such. Browsers can't cap a worker's memory; stated
+  plainly, and `pwx-local` can.
+- **Every snippet's code goes into the record,** beside its tool calls and result, so anyone can
+  see what the agent ran and why something happened.
+- **Snippets aren't signed.** Code written at runtime isn't covered by the package signature or
+  the public log. What is signed is the agent package and its tool grants: they bound everything
+  a snippet can do. App facts say so in plain words.
+- Needs `repl` declared in the signed manifest and granted by the user like any capability;
+  an agent without it can only call tools one by one.
+
+**Check:** a snippet that, in order: calls `fetch`, opens IndexedDB, reaches the parent page,
+calls an ungranted tool, calls an acting tool without approval, loops forever, and leaves a
+timer for the next run. All seven are blocked or stopped and recorded, and the next snippet
+starts clean, in every engine.
+
 ### Phase 6: capabilities in the public log
 
 Manifests are already logged (M4). Monitors, including the PWX Signer's alerts, also watch
@@ -204,4 +240,4 @@ Altru to decide:
 2. The manifest shape for optional capabilities (phase 2): `optional` inside `capabilities` as
    above, or a separate top-level field.
 3. Default expiry for camera, microphone and location: "this time only" (proposed) or "always".
-4. Whether the agent profile (phase 5) is part of PWX v0 or a later version.
+4. Whether the agent profile (phase 5), and its REPL, is part of PWX v0 or a later version.
