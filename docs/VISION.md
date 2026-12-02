@@ -158,3 +158,5 @@ ended up built into every browser.
 7. **Self-opening .pwx:** an HTML-and-package file whose launcher hands off to the trusted shell;
    File Handling registration in the shell and OS registration in `pwx-local` / ALTRU OS.
 8. **PWX Signer:** a key and approval app on every author device; see [`M4.md`](M4.md), section 8.
+9. **Capability manifest:** grants the user can see, limit and take back, updates that can't quietly
+   ask for more, and a safe home for AI agents; see [`CAPABILITIES.md`](CAPABILITIES.md).

@@ -4,7 +4,7 @@ For the next person (or chat) picking up PWX. Last updated 2026-11-30, at spike 
 Read [`../README.md`](../README.md) for what PWX is, [`SPEC.md`](SPEC.md) for how it works and
 [`AUDIT.md`](AUDIT.md) for the security record, [`VISION.md`](VISION.md) for where PWX is going,
 [`M4.md`](M4.md) for the approved signing and log design, [`SIGNER-SPIKE.md`](SIGNER-SPIKE.md) for
-its first spike, [`TIME-STAMPS.md`](TIME-STAMPS.md) for outside time stamps (handover from Lullwire Band), and [`QUARANTINE.md`](QUARANTINE.md) for the Quarantine work (its results so far are on branch `q/part1`). This file covers where things are, how to work on
+its first spike, [`TIME-STAMPS.md`](TIME-STAMPS.md) for outside time stamps (handover from Lullwire Band), [`CAPABILITIES.md`](CAPABILITIES.md) for the capability manifest roadmap, and [`QUARANTINE.md`](QUARANTINE.md) for the Quarantine work (its results so far are on branch `q/part1`). This file covers where things are, how to work on
 them, and what's next.
 
 ## Where things stand
@@ -235,7 +235,11 @@ the loader's origin. Rule recorded there: **don't ship Part 1 without Parts 2 an
 6. **Smaller items:** PWX Guard extension (likely not needed after Quarantine); erase
    confirmation in Firefox and WebKit; binary package format; `storage.persistent`,
    Standard-app storage limits, and the `files`, `clipboard` and `sync` capabilities (validated only).
-7. Merge `spike` into `main` once the M4 log works and the spec is stable.
+7. **Capability manifest (proposal, 2026-12-02, [`CAPABILITIES.md`](CAPABILITIES.md)):** updates
+   that show which capabilities are new, optional capabilities, grants the user can see and take
+   back, one broker for every capability in Strict apps, an agent profile for AI agents, and
+   capability alerts from the log. Needs Altru's approval; phase 1 (update diff) is proposed first.
+8. Merge `spike` into `main` once the M4 log works and the spec is stable.
 
 ## Side thread, not PWX work
 
