@@ -1,6 +1,6 @@
 {
   "release": {
-    "version": "0.5.3",
+    "version": "0.5.4",
     "kernel": 1,
     "shell": {
       "/": "loader/index.html",
@@ -46,6 +46,7 @@
       "lib/pwx-asn1.mjs": "sha256-tSJu2zF0SJFO5fuuy2JiZaZB0+7sRIQ9R8DCxnoBKRY=",
       "lib/pwx-merkle.mjs": "sha256-0ODQIB0X1N9PvzQSWPTpWwGLbHBOjmawidz0mYeSyjM=",
       "lib/pwx-note.mjs": "sha256-meh0TQzwK/vECBEXgIOLCUxmCQd4Dj+qYrapLUiMc3E=",
+      "lib/pwx-ots.mjs": "sha256-MpbZtqzXqRbmgbHbdLXAEh01WvMP/2q+ujZG8fzAkaw=",
       "lib/pwx-receipt.mjs": "sha256-2kcPhUVQ0lO3/cYznYpj1G5hZPWOTcjjiyWYoHpSGNM=",
       "lib/pwx-sealed-csp.mjs": "sha256-0uBQX23oA+4UkQGPDvBVZJgvf6jaLAk9LXKM7n/j0RY=",
       "lib/pwx-stamp.mjs": "sha256-qCywVfh3leRXZKK+h+eZyf3WyuXCJBB0oadW56uBmng=",
@@ -85,6 +86,6 @@
   "sig": {
     "alg": "ed25519",
     "key": "YuCRSgEJ89t+8Xn8AOqQcxz2zk+hNMpI1R61VA1OStY=",
-    "sig": "OcOTnjGYonOO6/IrKIWgx0aSgAHyBPN+64PRhKhR5rYKwJ4fg+5gIpyRfkCDOIFoghW9FOQSYNWk8GE43gYeCw=="
+    "sig": "6L6CsID01ITcRWjOrEd+XRicyE4VFHUXlnvgCbmSXBXrZjEqiuSTLcMbrZ77I4FgILqpvuZJzknCCePh3/d0Dg=="
   }
 }
