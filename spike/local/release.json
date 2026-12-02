@@ -1,6 +1,6 @@
 {
   "release": {
-    "version": "0.5.5",
+    "version": "0.5.6",
     "kernel": 1,
     "shell": {
       "/": "loader/index.html",
@@ -18,6 +18,7 @@
       "/lib/pwx-merkle.mjs": "lib/pwx-merkle.mjs",
       "/lib/pwx-note.mjs": "lib/pwx-note.mjs",
       "/lib/pwx-capdiff.mjs": "lib/pwx-capdiff.mjs",
+      "/lib/pwx-keys.mjs": "lib/pwx-keys.mjs",
       "/lib/pwx-stamp.mjs": "lib/pwx-stamp.mjs",
       "/lib/pwx-tsa.mjs": "lib/pwx-tsa.mjs",
       "/lib/pwx-asn1.mjs": "lib/pwx-asn1.mjs",
@@ -46,15 +47,16 @@
     "files": {
       "lib/pwx-asn1.mjs": "sha256-tSJu2zF0SJFO5fuuy2JiZaZB0+7sRIQ9R8DCxnoBKRY=",
       "lib/pwx-capdiff.mjs": "sha256-2LkuKC2mA6yN7q/Jsza1tTv1ystOX8rqqTQIIWLX3Bc=",
+      "lib/pwx-keys.mjs": "sha256-VAQoyIst2lLb9EwUlRxp3MyMlJDwwlqUaB1T+iqTuaY=",
       "lib/pwx-merkle.mjs": "sha256-0ODQIB0X1N9PvzQSWPTpWwGLbHBOjmawidz0mYeSyjM=",
       "lib/pwx-note.mjs": "sha256-meh0TQzwK/vECBEXgIOLCUxmCQd4Dj+qYrapLUiMc3E=",
       "lib/pwx-ots.mjs": "sha256-MpbZtqzXqRbmgbHbdLXAEh01WvMP/2q+ujZG8fzAkaw=",
-      "lib/pwx-receipt.mjs": "sha256-2kcPhUVQ0lO3/cYznYpj1G5hZPWOTcjjiyWYoHpSGNM=",
+      "lib/pwx-receipt.mjs": "sha256-7Ov93D23S27wiKDgQ063BuiQH56/J9GJ+y04669k9x0=",
       "lib/pwx-sealed-csp.mjs": "sha256-0uBQX23oA+4UkQGPDvBVZJgvf6jaLAk9LXKM7n/j0RY=",
       "lib/pwx-stamp.mjs": "sha256-qCywVfh3leRXZKK+h+eZyf3WyuXCJBB0oadW56uBmng=",
-      "lib/pwx-status.mjs": "sha256-dXAM+bTyT+7sNh1+1hiLEKl5ODqaSzAvcDi4JSP63f0=",
+      "lib/pwx-status.mjs": "sha256-SsDJyrsfkoCc6vj0tfLjICEaZoPyDeeA0QE8ETto1RY=",
       "lib/pwx-tsa.mjs": "sha256-j3a354MQL2LxF3KQokkJHGbovmC48SRxcaHafB0gFrY=",
-      "lib/pwx-verify.mjs": "sha256-WFTp05j+WTcVZxaSDQOtr+GTpJVqiFY4AU6DVaQH1ao=",
+      "lib/pwx-verify.mjs": "sha256-Nw10lyOdvpFQL9Qp+7f5RBPOabXC9f93fGgJ7HydxwE=",
       "loader/config.mjs": "sha256-FH5HOSfUtpjJVm+UNxQxNtkwGGvd7LSqB+aHZPKjWMU=",
       "loader/fonts/dm-sans.woff2": "sha256-ynLSvOqPTap4Pb36LZtGBow844Fo4FkY+4Z6pFO0+JA=",
       "loader/fonts/syne.woff2": "sha256-aLYj8ORbkFBBsu25suT1Y6UF8T2xzQa18ZRusuH0cEg=",
@@ -66,13 +68,13 @@
       "loader/icons/maskable-512.png": "sha256-qvVTzquIR72JNotLgxyrvIJBuCwhrC1iRdsBK/+agqw=",
       "loader/index.html": "sha256-TDuaGJrDqLCAMyJ6YnmYDclqqXA2dcaR0wyaRlM9Z9o=",
       "loader/loader.css": "sha256-5Qn0kHVSK3fIU3lKhI9qEU695S82T7CV1LeK5vmVQyc=",
-      "loader/loader.mjs": "sha256-Yz2bPdtJ1q96tm5LaSvPTQsHLsUf8JzHcLfIdVmXITY=",
+      "loader/loader.mjs": "sha256-SP1rvzJUttS4JIR0hNRHVYeWIUilhEW9oUvR4yB8jSk=",
       "loader/log-trust.mjs": "sha256-FshgNfKVp8AppHEb98NQS9JUhEnM3vhkngHBIjZNrPo=",
       "loader/manifest.webmanifest": "sha256-mSlGAUxweYaFcMMcUn8nYug/JnBkcowd5saLX8zYRjs=",
       "loader/sealed-runtime.js": "sha256-EDnulVTvs5KZZkDaHPuklGbUO9ayt0YxQ6BvjzYz2gk=",
       "loader/sealed.css": "sha256-/9wxoh3Rbz/hn6vsIbMo2pNSo3ZiEoSsmJorsqxlWRw=",
       "loader/sealed.mjs": "sha256-dM25TzroOtHOLOSr8UlOkLtavS52DQ3Ra6lRnyBichg=",
-      "loader/shell.json": "sha256-TOqM1lGE5vDhsvnQxInHhH0hu0iD2QWBl4+Uss7x5E4=",
+      "loader/shell.json": "sha256-l3KfvvOwwpCkZ+hrOlv+/XWVPmjwTW50G3dUv9eU7EY=",
       "loader/store.mjs": "sha256-DllHipesS1CtUbSKG86w2h7IjANw3xqsejvK4a1zMA8=",
       "loader/sw.js": "sha256-+DbJ/j37G0SquHV8HbWyoaT0MrSQFb3Rt1CTpUMjyss=",
       "loader/vault.mjs": "sha256-X4nQGPryMw7DXrAeMNwCitKnIZAPco2Dj8UoRDewZ2U=",
@@ -81,13 +83,13 @@
       "app-origin/guard.js": "sha256-T5G742sbqECNwXC5VeaEMRdp6J5JL0nRwNQrr3474YI=",
       "app-origin/renderer.js": "sha256-0iISv0YjRJQbTOsckJNZP2VIK19Uc7L8PlevSLekkTQ=",
       "app-origin/strict.html": "sha256-uGg0JedU1IFHz3RYE0kPVzdLwjEZw5vw1MkDMV1UVYE=",
-      "app-origin/sw.js": "sha256-2EhSOSfujOu10DEOic6b5F0Ay4bKnrsr3EEO+u0ef3E=",
+      "app-origin/sw.js": "sha256-xGqIIgc2nkUXqXjfsX7PAViEEjGEnrtEgmFqRMV46M0=",
       "app-origin/ui.css": "sha256-/9wxoh3Rbz/hn6vsIbMo2pNSo3ZiEoSsmJorsqxlWRw="
     }
   },
   "sig": {
     "alg": "ed25519",
     "key": "YuCRSgEJ89t+8Xn8AOqQcxz2zk+hNMpI1R61VA1OStY=",
-    "sig": "1L1fXjVcF+Xg4wCt799o8VsOP3PL1lAlB6BJw/KBw+IUVuXaUSLacXo3torWFHJYtGgoZYD8n9+WM9w916TnAQ=="
+    "sig": "9w0qJo8LkJtIP/Tt/mHKzYmt7NpjheKGIC15gAPalzUHAtfjRG0ykkm4dUpK8L3WjPK5rvnXHyP/wHhFFnHjDw=="
   }
 }

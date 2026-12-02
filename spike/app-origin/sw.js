@@ -7,7 +7,7 @@
 const PINNED = {
   "/__pwx/bootstrap.html": "sha256-BuBZIfowENCCnXHFskrn2aIoytmmHDhWjzFxpCQWYLo=",
   "/__pwx/bootstrap.js": "sha256-FnqZu0bpyS1vTeF1j0qc7RCnt8jBNdXqP0nW3hJN250=",
-  "/__pwx/verify.mjs": "sha256-WFTp05j+WTcVZxaSDQOtr+GTpJVqiFY4AU6DVaQH1ao=",
+  "/__pwx/verify.mjs": "sha256-Nw10lyOdvpFQL9Qp+7f5RBPOabXC9f93fGgJ7HydxwE=",
   "/__pwx/strict.html": "sha256-uGg0JedU1IFHz3RYE0kPVzdLwjEZw5vw1MkDMV1UVYE=",
   "/__pwx/renderer.js": "sha256-0iISv0YjRJQbTOsckJNZP2VIK19Uc7L8PlevSLekkTQ=",
   "/__pwx/guard.js": "sha256-T5G742sbqECNwXC5VeaEMRdp6J5JL0nRwNQrr3474YI=",

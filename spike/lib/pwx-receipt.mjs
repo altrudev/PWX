@@ -46,6 +46,8 @@ export async function checkReceipt(receipt, manifest, publisherKey, trust, tsaRo
   const e = leaf?.entry;
   if (!e || e.type !== "release") throw new Error("receipt isn't for a release");
   if (e.app !== manifest.id || e.version !== manifest.version) throw new Error("receipt is for another app or version");
+  // Logged under the manifest's own author, so the publisher's monitor sees it (independent review, 2026-12-02).
+  if (e.author !== (manifest.author ?? manifest.publisher)) throw new Error("receipt was logged under another publisher");
   if (e.manifest !== await sha256(te.encode(canonicalize(manifest)))) throw new Error("receipt is for different contents");
   if (e.signer?.alg !== "ed25519" || `ed25519:${e.signer.key}` !== `ed25519:${publisherKey}`) throw new Error("receipt wasn't signed by this publisher");
   if (!(await verifySig(e.signer, e, leaf.sig))) throw new Error("receipt entry signature is invalid");
