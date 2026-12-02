@@ -29,15 +29,16 @@ export const PUBLIC = { origin: "pwx.altru.dev/log", url: "https://pwx.altru.dev
 // (their public keys, as each witness's operator hands them over).
 export async function publicTrust() {
   const lk = await fileKey(PUBLIC.keyFile);
-  const { witnesses, quorum } = JSON.parse(await readFile(new URL("./public-witnesses.json", import.meta.url), "utf8"));
-  return { origin: PUBLIC.origin, log: { name: PUBLIC.origin, key: lk.key }, witnesses, quorum };
+  const { witnesses, quorum, mirrors = [] } = JSON.parse(await readFile(new URL("./public-witnesses.json", import.meta.url), "utf8"));
+  return { origin: PUBLIC.origin, log: { name: PUBLIC.origin, key: lk.key }, witnesses, quorum, mirrors };
 }
 export const witnessKey = (name) => fileKey(`witness-${name.replace(/[^A-Za-z0-9.-]/g, "_")}.json`);
 
 export async function devTrust() {
   const lk = await logKey(), ws = [];
   for (const name of DEV.witnesses) ws.push({ name, key: (await witnessKey(name)).key });
-  return { origin: DEV.origin, log: { name: DEV.origin, key: lk.key }, witnesses: ws, quorum: DEV.quorum };
+  // Test servers serve the dev log's mirror themselves (server/serve.mjs, /__test/mirror/).
+  return { origin: DEV.origin, log: { name: DEV.origin, key: lk.key }, witnesses: ws, quorum: DEV.quorum, mirrors: ["/__test/mirror/status.json"] };
 }
 
 // Logs a release entry for each package (signed by its publisher key; publisherKeys may be one key

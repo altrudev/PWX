@@ -7,7 +7,7 @@ import { launchSealed, eraseAppData } from "/sealed.mjs";
 import { keyVerdict } from "/lib/pwx-keys.mjs";
 import { diffAccess } from "/lib/pwx-capdiff.mjs";
 import { ensureUnlocked, lock as lockVault, isUnlocked as vaultUnlocked, storeOp } from "/vault.mjs";
-import { checkStatus, statusFor } from "/lib/pwx-status.mjs";
+import { checkStatus, statusFor, sameHistory } from "/lib/pwx-status.mjs";
 
 const LOADER = location.origin;
 // Hosted spike: each app gets its own origin from a fixed pool (ports stand in for per-app
@@ -275,18 +275,50 @@ async function refreshStatus({ force = false } = {}) {
   if (!force && saved && now() - saved.checkedAt < DAY) return saved;
   let tried = 0; try { tried = Number(localStorage.getItem(ATTEMPT_KEY)) || 0; } catch {}
   if (!force && now() - tried < DAY) return saved;
-  try {
-    const res = await fetch("/log/status.json", { cache: "no-store" });
+  // Two copies of the same list: from the log host, and from a public mirror (docs/ONE-HISTORY.md).
+  // Each is checked in full (the whole log, against the witnessed root and against what this
+  // device saw before). If both answer they must tell the same history, or neither is used.
+  // Either one alone is enough when the other is down.
+  const get = async (url) => {
+    const res = await fetch(url, { cache: "no-store" });
     try { localStorage.setItem(ATTEMPT_KEY, String(now())); } catch {}
-    if (!res.ok) throw new Error(`the public log answered ${res.status}`);
-    // The whole log, checked against the witnessed root and against what this device saw before
-    // (same log, no shorter, same history): nothing can be left out or taken back.
-    const v = await checkStatus(await res.json(), LOG_TRUSTS, saved?.root ? saved : null);
-    const next = { checkedAt: now(), origin: v.origin, size: v.size, root: v.root, entries: v.entries, keyEvents: v.keyEvents.map(({ entry, loggedAt }) => ({ entry, loggedAt })) };
-    try { localStorage.setItem(STATUS_KEY, JSON.stringify(next)); } catch {}
-    state.statusRefresh = "ok";
-    return next;
-  } catch (err) { state.statusRefresh = String(err.message ?? err); return saved; }
+    if (!res.ok) throw new Error(`${url.startsWith("/") ? "the public log" : new URL(url).host} answered ${res.status}`);
+    return checkStatus(await res.json(), LOG_TRUSTS, saved?.root ? saved : null);
+  };
+  const host = await get("/log/status.json").then((v) => ({ v }), (e) => ({ e }));
+  const origin = host.v?.origin ?? saved?.origin;
+  const trusts = LOG_TRUSTS.filter((t) => (origin ? t.origin === origin : !TEST || t.mirrors?.every((m) => m.startsWith("/"))));
+  let mirror = { e: new Error("no mirror") };
+  for (const url of trusts.flatMap((t) => t.mirrors ?? [])) { mirror = await get(url).then((v) => ({ v }), (e) => ({ e })); if (mirror.v) break; }
+  state.statusSources = host.v && mirror.v ? "both" : host.v ? "host" : mirror.v ? "mirror" : "none";
+  let v = host.v ?? mirror.v;
+  if (host.v && mirror.v) {
+    v = await sameHistory(host.v, mirror.v);
+    if (!v) {
+      state.statusRefresh = "fork";
+      try { localStorage.setItem(FORK_KEY, String(now())); } catch {}
+      forkNotice();
+      return saved;
+    }
+  }
+  if (!v) { state.statusRefresh = String((host.e ?? mirror.e)?.message ?? "no list"); return saved; }
+  const next = { checkedAt: now(), origin: v.origin, size: v.size, root: v.root, entries: v.entries, keyEvents: v.keyEvents.map(({ entry, loggedAt }) => ({ entry, loggedAt })) };
+  try { localStorage.setItem(STATUS_KEY, JSON.stringify(next)); } catch {}
+  state.statusRefresh = "ok";
+  // Host and mirror agree again (or one is down and the other extends what this device had).
+  if (host.v && mirror.v) { try { localStorage.removeItem(FORK_KEY); } catch {} state.fork = false; }
+  return next;
+}
+// A disagreement between the log's host and its mirror is kept on the device and shown at every
+// launch, until a later check finds them agreeing again (docs/ONE-HISTORY.md).
+const FORK_KEY = "pwx-log-fork";
+const FORK_MSG = "The public log's host and its public mirror disagree about the log's history. This device keeps the release information it had, and apps run as before. Please report this to ALTRU.";
+function forkNotice() {
+  let seen = null; try { seen = localStorage.getItem(FORK_KEY); } catch {}
+  if (!seen) return false;
+  state.fork = true;
+  status(FORK_MSG, "error");
+  return true;
 }
 function ago(ms) {
   const d = Math.max(0, now() - ms), m = 60000, h = 60 * m;
@@ -506,6 +538,7 @@ async function launch(id) {
 // status list; if that changes this app's status while it runs, say so (and stop a revoked app).
 function afterRunning(record, id, appName, rs, entry) {
   if (entry) status(statusNotice(entry), "warn");
+  forkNotice();
   offerAppInstall({ ...record, id }, appName);
   // Background refresh; if it changes this app's status while it runs, say so (and stop a revoked app).
   refreshStatus({ force: test("check") === "now" }).then(async (next) => {
@@ -754,6 +787,7 @@ async function showLibrary() {
   $("library").hidden = false;
   showIntro(true);
   status(apps.length ? "Your apps. They open without any network connection." : "No apps installed yet.");
+  forkNotice();
   state.phase = "library";
   state.apps = apps.map((r) => r.id);
 }

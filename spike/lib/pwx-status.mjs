@@ -69,7 +69,7 @@ export async function checkStatus(status, trusts, prev = null) {
       keyEvents.push({ index, entry: e, loggedAt: leaf.loggedAt });
     }
   }
-  return { origin: cp.origin, size: cp.size, root: cp.root, entries, keyEvents, dropped };
+  return { origin: cp.origin, size: cp.size, root: cp.root, entries, keyEvents, dropped, hashes };
 }
 
 // The entry that applies to an installed app, if any: same app, same author, same manifest, and
@@ -93,4 +93,12 @@ async function mayRevoke(keyEvents, author, e, now) {
   if (!st.created) return false;
   const committed = new Set(keyEvents.filter(({ entry: k }) => k.author === author && (k.op === "create" || k.op === "recover")).map(({ entry: k }) => k.recovery));
   return committed.has(await keyId({ key: e.key, alg: "ed25519" }));
+}
+
+// Two checked lists (from the log host and a mirror) tell the same history if the shorter one's
+// root is the root of the longer one's first entries (docs/ONE-HISTORY.md). Returns the longer.
+export async function sameHistory(a, b) {
+  if (a.origin !== b.origin) return null;
+  const [short, long] = a.size <= b.size ? [a, b] : [b, a];
+  return b64.enc(await merkleRoot(long.hashes.slice(0, short.size))) === short.root ? long : null;
 }

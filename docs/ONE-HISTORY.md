@@ -1,6 +1,6 @@
 # One history for everyone, without depending on a witness service
 
-**Status: plan, decided by Altru on 2026-12-02. Step 1 is built (0.5.6); steps 2–4 are next.**
+**Status: decided by Altru on 2026-12-02. Steps 1 (0.5.6) and 2 (0.5.7) are built; 3 and 4 are next.**
 
 ## The problem
 
@@ -25,7 +25,7 @@ works without the others, and none needs anyone's goodwill:
    loader rebuilds the tree, checks it against the witnessed checkpoint, keeps the root, and
    refuses any later list that doesn't extend it. A device that has seen a revocation or a
    recovery can never be shown a history without it.
-2. **A public mirror** (next). Each deploy also pushes the status list to a public Git
+2. **A public mirror** (built, 0.5.7: `github.com/altrudev/pwx-log-mirror`, `tests/mirror_test.py`). Each deploy also pushes the status list to a public Git
    repository. GitHub serves one copy to everyone, so showing one person a different version
    is very hard. The loader fetches the list from both the host and the mirror and checks that
    the shorter one is a prefix of the longer. If they disagree, it refuses the new list and

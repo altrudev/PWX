@@ -19,4 +19,9 @@ for b in chromium firefox webkit; do
   timeout 120 .venv/bin/python tests/key_history_test.py --browser "$b"
   echo "exit $?"
 done
+for b in chromium firefox webkit; do
+  echo "##### $b mirror"
+  timeout 120 .venv/bin/python tests/mirror_test.py --browser "$b"
+  echo "exit $?"
+done
 echo ALLDONE
