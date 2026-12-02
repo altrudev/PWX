@@ -3,6 +3,9 @@
 **Status: tested on the VPS against a scratch PWX log, 2026-12-02 (`spike/tests/omniwitness_interop.sh`).
 Not yet run by anyone outside ALTRU.**
 
+**Optional (2026-12-02):** PWX doesn't depend on outside witnesses ([`ONE-HISTORY.md`](ONE-HISTORY.md)).
+This kit is for anyone who volunteers later; nobody is lined up to run one.
+
 ## Why
 
 The PWX public log (`pwx.altru.dev/log`) is co-signed by witnesses. A witness signs a checkpoint
