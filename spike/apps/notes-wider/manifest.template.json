@@ -1,0 +1,20 @@
+{
+  "pwx": "0",
+  "id": "org.example.notes",
+  "name": "Notes",
+  "version": "1.1.0",
+  "runtime": "strict",
+  "entry": "app/main.js",
+  "capabilities": {
+    "network": {
+      "connect": [
+        "https://sync.example.com"
+      ],
+      "webrtc": "none"
+    },
+    "storage": {
+      "local": true,
+      "persistent": true
+    }
+  }
+}

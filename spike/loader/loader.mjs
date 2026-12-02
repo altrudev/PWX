@@ -4,6 +4,7 @@ import { TEST } from "/config.mjs";
 import { checkReceipt } from "/lib/pwx-receipt.mjs";
 import { LOG_TRUSTS } from "/log-trust.mjs";
 import { launchSealed, eraseAppData } from "/sealed.mjs";
+import { diffAccess } from "/lib/pwx-capdiff.mjs";
 import { ensureUnlocked, lock as lockVault, isUnlocked as vaultUnlocked, storeOp } from "/vault.mjs";
 import { checkStatus, statusFor } from "/lib/pwx-status.mjs";
 
@@ -328,6 +329,27 @@ function showLines(lines) {
   $("consent").replaceChildren(...lines.map((line) => Object.assign(document.createElement("div"), { textContent: line, className: line.startsWith("Release status") ? "status-line" : "" })));
 }
 
+// An update that asks for more than the installed version (docs/CAPABILITIES.md, phase 1): the
+// new access comes first, and needs its own yes, even in test builds. Saying no keeps the
+// installed version, which goes on working. Both manifests are verified ones.
+function confirmWiderUpdate(manifest, existing, diff) {
+  const name = manifest.name ?? manifest.id;
+  showLines([`${name} ${manifest.version} wants new access:`, ...diff.added.map((l) => `${l.text} (new)`),
+    diff.kept.length ? `Everything else is the same as ${existing.version}.` : `${existing.version} had none of this.`,
+    ...diff.removed.map((l) => `No longer: ${l.text.replace(/^Can /, "can ")}`)]);
+  $("consent").classList.add("wider");
+  state.phase = "consent-wider";
+  state.updateAdds = diff.added.map((l) => l.key);
+  return new Promise((resolve) => {
+    const yes = Object.assign(document.createElement("button"), { id: "update-allow", className: "btn primary", type: "button", textContent: `Allow and update to ${manifest.version}` });
+    const no = Object.assign(document.createElement("button"), { id: "update-keep", className: "btn", type: "button", textContent: `Keep ${existing.version}` });
+    yes.addEventListener("click", (e) => { if (e.isTrusted) resolve(true); });
+    no.addEventListener("click", () => resolve(false), { once: true });
+    $("consent").append(yes, " ", no);
+    status(`Review what ${name} ${manifest.version} adds before updating.`);
+  }).finally(() => $("consent").classList.remove("wider"));
+}
+
 // Consent is a decision: nothing is installed until the user confirms (test builds auto-confirm).
 function confirmInstall(manifest, fp, existing, log) {
   showLines([existing ? `Update from ${existing.version}` : "Install this app?", ...describe(manifest, fp, log)]);
@@ -370,7 +392,14 @@ async function install(text, source = null) {
   }
   const unchanged = existing && existing.version === manifest.version;
   const log = (state.logStatus = await logStatus(text, manifest));
-  if (!unchanged && !(await confirmInstall(manifest, await fingerprint(manifest.publisher), existing, log))) {
+  const diff = existing && !unchanged ? diffAccess(strictParse(strictParse(existing.text).manifest), manifest) : null;
+  if (diff?.added.length) {
+    if (!(await confirmWiderUpdate(manifest, existing, diff))) {
+      state.updateDeclined = manifest.version;
+      status(`Kept ${existing.name} ${existing.version}. Version ${manifest.version} wasn't installed.`);
+      return existing.id; // the installed version opens as before
+    }
+  } else if (!unchanged && !(await confirmInstall(manifest, await fingerprint(manifest.publisher), existing, log))) {
     throw new PwxError("loader", "install cancelled");
   }
   await library.put({ ...(existing ?? {}), id: manifest.id, name: manifest.name ?? manifest.id, version: manifest.version,

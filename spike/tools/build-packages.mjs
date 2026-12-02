@@ -23,7 +23,9 @@ if (!existsSync(key)) {
 // "declared" reuses the leak-test code but declares the canary as an allowed host
 // (loopback http is accepted only in dev mode), to show declared hosts still work.
 const built = [];
-for (const [app, code, dev] of [["evil", "evil", false], ["declared", "evil", true], ["evil-strict", "evil-strict", false], ["notes", "notes", false]]) {
+for (const [app, code, dev] of [["evil", "evil", false], ["declared", "evil", true], ["evil-strict", "evil-strict", false], ["notes", "notes", false],
+  // Updates of Notes for the update-consent test: the same access, and one more host.
+  ["notes-same", "notes", false], ["notes-wider", "notes", false]]) {
   built.push([app, await pack(join(ROOT, "apps", code), join(ROOT, "apps", app, "manifest.template.json"), key, { allowLoopbackHttp: dev })]);
 }
 // Every test package carries a receipt from the dev log (M4 soft mode); the log's static files

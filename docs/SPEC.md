@@ -95,6 +95,11 @@ Every install **and every launch** runs the same checks (`verifyPackage`):
 5. No unlisted files, no missing files, and every file matches its hash.
 6. Updates must be newer: an older version, or the same version with different contents, is
    rejected (rollback).
+7. An update that asks for more access than the installed version (a new host, wider WebRTC,
+   the Standard runtime, a device capability, storage, or a changed `files`, `clipboard` or `sync`
+   value) shows only what's new and needs its own yes, even in test builds. Saying no keeps the
+   installed version, which goes on working. Both manifests compared are verified ones
+   (`lib/pwx-capdiff.mjs`; CAPABILITIES.md phase 1, release 0.5.5).
 
 ### 4.0 Release status (M4 section 5a, release 0.4.12)
 

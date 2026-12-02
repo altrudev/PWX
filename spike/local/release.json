@@ -1,6 +1,6 @@
 {
   "release": {
-    "version": "0.5.4",
+    "version": "0.5.5",
     "kernel": 1,
     "shell": {
       "/": "loader/index.html",
@@ -17,6 +17,7 @@
       "/lib/pwx-status.mjs": "lib/pwx-status.mjs",
       "/lib/pwx-merkle.mjs": "lib/pwx-merkle.mjs",
       "/lib/pwx-note.mjs": "lib/pwx-note.mjs",
+      "/lib/pwx-capdiff.mjs": "lib/pwx-capdiff.mjs",
       "/lib/pwx-stamp.mjs": "lib/pwx-stamp.mjs",
       "/lib/pwx-tsa.mjs": "lib/pwx-tsa.mjs",
       "/lib/pwx-asn1.mjs": "lib/pwx-asn1.mjs",
@@ -44,6 +45,7 @@
     "csp": "default-src 'self'; script-src 'self' 'sha256-EDnulVTvs5KZZkDaHPuklGbUO9ayt0YxQ6BvjzYz2gk='; style-src 'self' 'sha256-/9wxoh3Rbz/hn6vsIbMo2pNSo3ZiEoSsmJorsqxlWRw='; worker-src 'self' data:; connect-src 'self'; frame-src {APPS}; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     "files": {
       "lib/pwx-asn1.mjs": "sha256-tSJu2zF0SJFO5fuuy2JiZaZB0+7sRIQ9R8DCxnoBKRY=",
+      "lib/pwx-capdiff.mjs": "sha256-2LkuKC2mA6yN7q/Jsza1tTv1ystOX8rqqTQIIWLX3Bc=",
       "lib/pwx-merkle.mjs": "sha256-0ODQIB0X1N9PvzQSWPTpWwGLbHBOjmawidz0mYeSyjM=",
       "lib/pwx-note.mjs": "sha256-meh0TQzwK/vECBEXgIOLCUxmCQd4Dj+qYrapLUiMc3E=",
       "lib/pwx-ots.mjs": "sha256-MpbZtqzXqRbmgbHbdLXAEh01WvMP/2q+ujZG8fzAkaw=",
@@ -64,13 +66,13 @@
       "loader/icons/maskable-512.png": "sha256-qvVTzquIR72JNotLgxyrvIJBuCwhrC1iRdsBK/+agqw=",
       "loader/index.html": "sha256-TDuaGJrDqLCAMyJ6YnmYDclqqXA2dcaR0wyaRlM9Z9o=",
       "loader/loader.css": "sha256-5Qn0kHVSK3fIU3lKhI9qEU695S82T7CV1LeK5vmVQyc=",
-      "loader/loader.mjs": "sha256-0Ags8T+X6G0D0/xphMC0OTETp9dx/UrbZZIuam0PdIM=",
+      "loader/loader.mjs": "sha256-Yz2bPdtJ1q96tm5LaSvPTQsHLsUf8JzHcLfIdVmXITY=",
       "loader/log-trust.mjs": "sha256-FshgNfKVp8AppHEb98NQS9JUhEnM3vhkngHBIjZNrPo=",
       "loader/manifest.webmanifest": "sha256-mSlGAUxweYaFcMMcUn8nYug/JnBkcowd5saLX8zYRjs=",
       "loader/sealed-runtime.js": "sha256-EDnulVTvs5KZZkDaHPuklGbUO9ayt0YxQ6BvjzYz2gk=",
       "loader/sealed.css": "sha256-/9wxoh3Rbz/hn6vsIbMo2pNSo3ZiEoSsmJorsqxlWRw=",
       "loader/sealed.mjs": "sha256-dM25TzroOtHOLOSr8UlOkLtavS52DQ3Ra6lRnyBichg=",
-      "loader/shell.json": "sha256-ewACAWyKB4157LSQaML88uigQJI5wRehxVkyoSB4hqM=",
+      "loader/shell.json": "sha256-TOqM1lGE5vDhsvnQxInHhH0hu0iD2QWBl4+Uss7x5E4=",
       "loader/store.mjs": "sha256-DllHipesS1CtUbSKG86w2h7IjANw3xqsejvK4a1zMA8=",
       "loader/sw.js": "sha256-+DbJ/j37G0SquHV8HbWyoaT0MrSQFb3Rt1CTpUMjyss=",
       "loader/vault.mjs": "sha256-X4nQGPryMw7DXrAeMNwCitKnIZAPco2Dj8UoRDewZ2U=",
@@ -86,6 +88,6 @@
   "sig": {
     "alg": "ed25519",
     "key": "YuCRSgEJ89t+8Xn8AOqQcxz2zk+hNMpI1R61VA1OStY=",
-    "sig": "6L6CsID01ITcRWjOrEd+XRicyE4VFHUXlnvgCbmSXBXrZjEqiuSTLcMbrZ77I4FgILqpvuZJzknCCePh3/d0Dg=="
+    "sig": "1L1fXjVcF+Xg4wCt799o8VsOP3PL1lAlB6BJw/KBw+IUVuXaUSLacXo3torWFHJYtGgoZYD8n9+WM9w916TnAQ=="
   }
 }
