@@ -129,3 +129,49 @@ test("pwx-log stamp: stamps new checkpoints, chains them, refuses a clock that r
   refuse = false;
   assert.equal(await readFile(join(dir, "stamps/latest"), "utf8"), "3\n");
 });
+
+test("pwx-log anchor: OpenTimestamps for the newest stamp, upgraded once it's in a block", async () => {
+  const O = await import("../lib/pwx-ots.mjs");
+  const PENDING = [0x83, 0xdf, 0xe3, 0x0d, 0x2e, 0xf9, 0x0c, 0x8e], BITCOIN = [0x05, 0x88, 0x96, 0x0d, 0x73, 0xd7, 0x19, 0x01];
+  let inBlock = false, submitted = 0;
+  const cal = createServer((req, res) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      const me = `http://127.0.0.1:${cal.address().port}`;
+      if (req.method === "POST" && req.url === "/digest") {
+        submitted++;
+        const u = new TextEncoder().encode(me);
+        return res.end(Uint8Array.from([0xf0, 2, 9, 9, 0x08, 0x00, ...PENDING, u.length + 1, u.length, ...u]));
+      }
+      if (req.url.startsWith("/timestamp/") && inBlock) return res.end(Uint8Array.from([0x08, 0x00, ...BITCOIN, 0x03, 0xdf, 0xd5, 0x37]));
+      res.writeHead(404); res.end();
+    });
+  });
+  await new Promise((r) => cal.listen(0, "127.0.0.1", r));
+  try {
+    const T = await mkdtemp(join(tmpdir(), "pwx-anchor-"));
+    const env = { ...process.env, PWX_KEYS: join(T, "keys"), PWX_TSA_URL: url, PWX_TSA_ROOTS: join(T, "root.pem"), PWX_OTS_CALENDARS: `http://127.0.0.1:${cal.address().port}` };
+    await writeFile(env.PWX_TSA_ROOTS, pem(auth.root));
+    const dir = join(T, "log"), origin = "example.org/log";
+    const log = (...args) => run("node", ["tools/pwx-log.mjs", ...args], { cwd: spike, env });
+    await log("init", dir, origin);
+    await assert.rejects(log("anchor", dir), (e) => /run stamp first/.test(e.stderr));
+    await log("stamp", dir, origin);
+    assert.match((await log("anchor", dir)).stdout, /submitted stamp 0[\s\S]*1 still waiting/);
+    assert.match((await log("anchor", dir)).stdout, /0 upgraded, 1 still waiting/);
+    assert.equal(submitted, 1);                                   // once per stamp
+    inBlock = true;
+    assert.match((await log("anchor", dir)).stdout, /stamp 0: in Bitcoin by its calendar's account \(block 912095\)/);
+    assert.match((await log("anchor", dir)).stdout, /0 upgraded, 0 still waiting/);   // that branch isn't asked again
+    // The files are a standard pair: the .ots proof is for the SHA-256 of the .tstinfo file.
+    const { digest, node } = await O.parseFile(new Uint8Array(await readFile(join(dir, "stamps/0.ots"))));
+    assert.deepEqual(digest, new Uint8Array(await crypto.subtle.digest("SHA-256", await readFile(join(dir, "stamps/0.tstinfo")))));
+    assert.ok(O.attestations(node).some((x) => x.kind === "bitcoin" && x.height === 912095));
+    assert.match((await log("check-stamps", dir, "--offline")).stdout, /size 0: FreeTSA .*; Bitcoin: block 912095 \(headers not checked offline\)\n1 stamps, chain intact\n$/);
+    // A swapped file is caught, and named.
+    await writeFile(join(dir, "stamps/0.tstinfo"), "other");
+    await assert.rejects(log("anchor", dir), (e) => /stamps\/0.ots: 0.tstinfo isn't what FreeTSA signed/.test(e.stderr) && /1 broken/.test(e.stdout));
+    assert.deepEqual((await readdir(join(dir, "stamps"))).filter((f) => f.startsWith(".")), []);
+  } finally { cal.close(); }
+});
