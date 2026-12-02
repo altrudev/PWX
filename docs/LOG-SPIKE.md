@@ -98,7 +98,8 @@ receipts without the inclusion proof. Every one made the matching test fail.
 2. **Witnesses run by separate people,** and finding them (issue #22).
 3. **Release entries carrying the two-device approvals** from the Signer spike.
 4. **Required mode:** the loader shows receipts (soft mode, 0.4.10) but doesn't refuse
-   unlogged releases yet; it also doesn't check key history or revocations.
+   unlogged releases yet. (It checks revocations since 0.4.12 and key history since 0.5.6:
+   SPEC.md 4.0 and 4.2.)
 5. **Revocation list download** for loaders, and **monitors** in the PWX Signer that alert the
    author and offer one-tap revoke.
 6. **Clock:** the log's timestamps (`loggedAt` in each entry) decide the waiting period, and a

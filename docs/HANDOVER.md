@@ -218,14 +218,17 @@ the loader's origin. Rule recorded there: **don't ship Part 1 without Parts 2 an
    and merged. Step B was decided on 2026-11-30: Standard apps stay on app origins for now. Sealing
    them would break apps that use `localStorage` or IndexedDB directly, so it comes back later as
    its own design (see QUARANTINE.md).
-2. **M4, next steps:** the loader checking key history (withdrawn and revoked releases are done in
-   0.4.12); the Signer's two-device approvals in release entries; a second, independent witness
-   and an HTTPS address for ours; then required mode. Part 4 (a verifying gateway) goes with this.
+2. **M4, next steps:** key history in the loader is done (0.5.6: `author` in the manifest,
+   `pwx-log key create|rotate|recover`, key events in the release status list, SPEC.md 4.2).
+   Withdrawn and revoked releases are done in 0.4.12. Still to do: the Signer's two-device
+   approvals in release entries; a second, independent witness (decided 2026-12-02: ask the public
+   witness network first, which Altru emails himself, and/or a trusted person on their own
+   hardware) and an HTTPS address for ours; then required mode. Part 4 (a verifying gateway) goes with this.
    **Outside time stamps for checkpoints** close LOG-SPIKE.md point 6 with a clock ALTRU doesn't
    run. Decided 2026-11-30: FreeTSA + OpenTimestamps, ported to JS, stamps in receipts. FreeTSA
    stamping of checkpoints is built (`lib/pwx-tsa.mjs`, `pwx-log.mjs stamp`, run by
    `deploy-demo.sh`), and since 0.5.3 receipts carry the stamp and the loader shows "Existed by
-   <time>, by an outside clock (FreeTSA time stamp)". Next: OpenTimestamps. Details in [`TIME-STAMPS.md`](TIME-STAMPS.md).
+   <time>, by an outside clock (FreeTSA time stamp)". OpenTimestamps is done too (0.5.4). Details in [`TIME-STAMPS.md`](TIME-STAMPS.md).
 3. **Hardware keys:** a small native helper for `pwx-local` (TPM on Windows/Linux, Secure Enclave
    on macOS) and ALTRU OS (Android Keystore), signing ECDSA P-256 approvals in the Signer spike's
    format. Must be tested on real machines (Prometheus, a Mac, an Android phone), not the VPS.

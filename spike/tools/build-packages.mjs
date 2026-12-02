@@ -28,7 +28,25 @@ for (const [app, code, dev] of [["evil", "evil", false], ["declared", "evil", tr
   ["notes-same", "notes", false], ["notes-wider", "notes", false]]) {
   built.push([app, await pack(join(ROOT, "apps", code), join(ROOT, "apps", app, "manifest.template.json"), key, { allowLoopbackHttp: dev })]);
 }
+// Key history test (M4 section 4): Notes signed by a rotated key (notes-k2) and by a key that was
+// never in the history (notes-thief), both naming the dev key's history as their author. The
+// recovery key only signs key events (tests/make_status.mjs).
+const devJwk = JSON.parse(readFileSync(key, "utf8"));
+const author = `ed25519:${devJwk.x.replace(/-/g, "+").replace(/_/g, "/")}=`;
+const extraKey = async (name) => {
+  const f = join(KEYS, name);
+  if (!existsSync(f)) {
+    const kp = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+    writeFileSync(f, JSON.stringify(await crypto.subtle.exportKey("jwk", kp.privateKey)), { mode: 0o600 });
+  }
+  return f;
+};
+const k2 = await extraKey("dev-key-2.json"), thief = await extraKey("thief-key.json");
+await extraKey("dev-recovery-key.json"); await extraKey("dev-key-3.json"); await extraKey("dev-recovery-key-2.json");
+built.push(["notes-k2", await pack(join(ROOT, "apps", "notes"), join(ROOT, "apps", "notes-k2", "manifest.template.json"), k2, { author })]);
+built.push(["notes-thief", await pack(join(ROOT, "apps", "notes"), join(ROOT, "apps", "notes-thief", "manifest.template.json"), thief, { author })]);
+const signers = await Promise.all([key, k2, thief].map(async (f) => keyFromJwk(JSON.parse(readFileSync(f, "utf8")))));
 // Every test package carries a receipt from the dev log (M4 soft mode); the log's static files
 // go to devlog/ (not committed).
-const logged = await logPackages(built.map(([, t]) => t), await keyFromJwk(JSON.parse(readFileSync(key, "utf8"))), join(ROOT, "devlog"));
+const logged = await logPackages(built.map(([, t]) => t), signers, join(ROOT, "devlog"));
 built.forEach(([app], i) => { writeFileSync(join(out, `${app}.pwx.json`), logged[i]); console.log("built", `packages/${app}.pwx.json (logged)`); });
