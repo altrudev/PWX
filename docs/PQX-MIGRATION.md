@@ -10,6 +10,10 @@ This document adopts the **PWX PQX: Post-Quantum Trust Architecture Proposal** a
 
 This is a design and execution roadmap. It does **not** claim that PWX is post-quantum secure, and it does not authorize a package-format change or production rollout before the relevant gates pass.
 
+## PQX-01 baseline audit
+
+The source-level baseline review is recorded in [`PQX-01-BASELINE-AUDIT.md`](PQX-01-BASELINE-AUDIT.md). It maps the current 0.5.7 spike implementation and identifies existing enforcement gaps. PQX-01 remains **open** until the exact local checkout is verified, the baseline test suites are run in the documented project environment, repository documentation discrepancies are reconciled, and the protocol decision register is approved. No PQC implementation is authorized before that gate closes.
+
 ## 1. Objective and governing principles
 
 Upgrade PWX from a classical signature model to a versioned hybrid-to-post-quantum trust architecture while preserving valid v0 package verification, offline verification, and Chromium, Firefox, and WebKit support.
