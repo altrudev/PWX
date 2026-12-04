@@ -12,7 +12,7 @@ This is a design and execution roadmap. It does **not** claim that PWX is post-q
 
 ## PQX-01 baseline audit
 
-The source-level baseline review is recorded in [`PQX-01-BASELINE-AUDIT.md`](PQX-01-BASELINE-AUDIT.md). It maps the current 0.5.7 spike implementation and identifies existing enforcement gaps. PQX-01 remains **open** until the exact local checkout is verified, the baseline test suites are run in the documented project environment, repository documentation discrepancies are reconciled, and the protocol decision register is approved. No PQC implementation is authorized before that gate closes.
+The source-level baseline review is recorded in [`PQX-01-BASELINE-AUDIT.md`](PQX-01-BASELINE-AUDIT.md), with the documentation-reconciliation and evidence update in [`PQX-01-FOLLOWUP-2026-12-04.md`](PQX-01-FOLLOWUP-2026-12-04.md). The README version and historical SPEC baseline have been clarified. PQX-01 remains **open** until the exact local checkout is verified, the complete baseline test suites are run in the documented project environment, and the protocol decision register and byte-for-byte test vectors are approved. No PQC implementation is authorized before that gate closes.
 
 ## 1. Objective and governing principles
 
