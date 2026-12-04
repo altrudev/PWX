@@ -6,8 +6,12 @@ runtime enforces the declared limits instead of trusting the publisher's promise
 
 Goals: privacy, no data loss, and users who own their data.
 
-This draft describes PWX as built on branch `spike` at `25b2621`. Anything the code doesn't do yet
-is marked **not implemented**. Security findings and test results are in [`AUDIT.md`](AUDIT.md).
+This is a **historical v0 specification snapshot**, originally written against branch `spike` at
+`25b2621`. It is not a complete description of the later 0.5.7 spike. Treat implementation details
+and feature status here as historical unless confirmed by the current source and handover. The
+current implementation status is in [`HANDOVER.md`](HANDOVER.md); historical security findings are
+in [`AUDIT.md`](AUDIT.md), and the PQX source-level baseline review is in
+[`PQX-01-BASELINE-AUDIT.md`](PQX-01-BASELINE-AUDIT.md).
 
 ## 1. Package
 
