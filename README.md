@@ -38,6 +38,7 @@ Early design, with a working, security-audited spike (spike release **0.4.10**).
 - [`docs/M4.md`](docs/M4.md): approved design for stopping stolen keys: device keys with two-device approval, a witnessed public log, revocation and key rotation
 - [`docs/SIGNER-SPIKE.md`](docs/SIGNER-SPIKE.md) and [`docs/LOG-SPIKE.md`](docs/LOG-SPIKE.md): the first prototypes of that design
 - [`docs/HANDOVER.md`](docs/HANDOVER.md): where the project stands and how to work on it
+- [`docs/PQX-MIGRATION.md`](docs/PQX-MIGRATION.md): post-quantum migration plan (design baseline; no PQC implementation claimed)
 - [`spike/`](spike/): verifier, packer, hosted loader, local Verified-tier loader (`pwx-local`), Strict runtime, a Notes app and the test suites
 
 Every exploit from the audit is blocked in Chromium, Firefox and WebKit. The public log is
