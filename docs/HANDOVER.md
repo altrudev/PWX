@@ -243,6 +243,10 @@ the loader's origin. Rule recorded there: **don't ship Part 1 without Parts 2 an
 5. **VISION.md design items:** lineage and blessings, licenses and ownership transfers, earned
    credentials, the packer web page (issue #21), signed folders (issue #20), the self-opening
    .pwx; a second Strict demo app (issue #18).
+5a. **Payments (proposal, 2026-12-02, [`PAYMENTS.md`](PAYMENTS.md)):** a `payments` block in the
+   manifest, a rail-agnostic handshake run by the loader, and device-bound licences signed by
+   keys the manifest names and stamped by FreeTSA. Rails: card, USDC, zk credits, staked
+   allowance, HTTP 402. Nothing built; 12 open questions, including a Canadian legal review.
 6. **Smaller items:** PWX Guard extension (likely not needed after Quarantine); erase
    confirmation in Firefox and WebKit; binary package format; `storage.persistent`,
    Standard-app storage limits, and the `files`, `clipboard` and `sync` capabilities (validated only).
