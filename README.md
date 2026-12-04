@@ -30,21 +30,23 @@ allowed to do. An early demo; please don't keep important data there.
 
 ## Status
 
-Early design, with a working, security-audited spike (spike release **0.4.10**). On this branch (`spike`):
+Early design, with a working, security-audited spike (spike release **0.5.7**). On this branch (`spike`):
 
-- [`docs/SPEC.md`](docs/SPEC.md): **PWX Specification v0 (Draft)**, as built
-- [`docs/AUDIT.md`](docs/AUDIT.md): security audit, fixes and cross-browser results
+- [`docs/SPEC.md`](docs/SPEC.md): **PWX Specification v0 (Draft)**, a historical v0 specification snapshot
+- [`docs/AUDIT.md`](docs/AUDIT.md): historical security audit and cross-browser results
 - [`docs/VISION.md`](docs/VISION.md): what PWX is for, and the design items that follow from it
 - [`docs/M4.md`](docs/M4.md): approved design for stopping stolen keys: device keys with two-device approval, a witnessed public log, revocation and key rotation
 - [`docs/SIGNER-SPIKE.md`](docs/SIGNER-SPIKE.md) and [`docs/LOG-SPIKE.md`](docs/LOG-SPIKE.md): the first prototypes of that design
-- [`docs/HANDOVER.md`](docs/HANDOVER.md): where the project stands and how to work on it
-- [`docs/PQX-MIGRATION.md`](docs/PQX-MIGRATION.md): post-quantum migration plan (design baseline; no PQC implementation claimed)
+- [`docs/HANDOVER.md`](docs/HANDOVER.md): current project handover and implementation status
+- [`docs/PQX-MIGRATION.md`](docs/PQX-MIGRATION.md): post-quantum migration roadmap (design only; no PQC implementation claimed)
+- [`docs/PQX-01-BASELINE-AUDIT.md`](docs/PQX-01-BASELINE-AUDIT.md): source-level PQX baseline audit and open-gate checklist
 - [`spike/`](spike/): verifier, packer, hosted loader, local Verified-tier loader (`pwx-local`), Strict runtime, a Notes app and the test suites
 
-Every exploit from the audit is blocked in Chromium, Firefox and WebKit. The public log is
-published as static files in the standard C2SP formats, and packages carry log receipts that the
-loader checks offline, but only shows for now (soft mode). The Signer is a prototype. Until the
-loader requires both, a stolen publisher key still can't be stopped. PWX is not ready for production use.
+The 0.5.7 handover reports prior Chromium, Firefox and WebKit test results; those historical results
+have not yet been independently rerun as part of the PQX-01 gate. The public log is published as
+static files in the standard C2SP formats, and packages carry log receipts that the loader checks
+offline, but only shows for now (soft mode). The Signer is a prototype. Until the loader requires
+both, a stolen publisher key still can't be stopped. PWX is not ready for production use.
 
 ## Branches
 
