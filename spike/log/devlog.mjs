@@ -29,28 +29,32 @@ export const PUBLIC = { origin: "pwx.altru.dev/log", url: "https://pwx.altru.dev
 // (their public keys, as each witness's operator hands them over).
 export async function publicTrust() {
   const lk = await fileKey(PUBLIC.keyFile);
-  const { witnesses, quorum } = JSON.parse(await readFile(new URL("./public-witnesses.json", import.meta.url), "utf8"));
-  return { origin: PUBLIC.origin, log: { name: PUBLIC.origin, key: lk.key }, witnesses, quorum };
+  const { witnesses, quorum, mirrors = [] } = JSON.parse(await readFile(new URL("./public-witnesses.json", import.meta.url), "utf8"));
+  return { origin: PUBLIC.origin, log: { name: PUBLIC.origin, key: lk.key }, witnesses, quorum, mirrors };
 }
 export const witnessKey = (name) => fileKey(`witness-${name.replace(/[^A-Za-z0-9.-]/g, "_")}.json`);
 
 export async function devTrust() {
   const lk = await logKey(), ws = [];
   for (const name of DEV.witnesses) ws.push({ name, key: (await witnessKey(name)).key });
-  return { origin: DEV.origin, log: { name: DEV.origin, key: lk.key }, witnesses: ws, quorum: DEV.quorum };
+  // Test servers serve the dev log's mirror themselves (server/serve.mjs, /__test/mirror/).
+  return { origin: DEV.origin, log: { name: DEV.origin, key: lk.key }, witnesses: ws, quorum: DEV.quorum, mirrors: ["/__test/mirror/status.json"] };
 }
 
-// Logs a release entry for each package (signed by its publisher key), has the witnesses co-sign,
+// Logs a release entry for each package (signed by its publisher key; publisherKeys may be one key
+// or a list, for packages signed with rotated keys), has the witnesses co-sign,
 // and returns each package with its receipt added. Writes the log's static files to `dir`.
-export async function logPackages(pkgTexts, publisherKey, dir) {
+export async function logPackages(pkgTexts, publisherKeys, dir) {
+  const keys = [].concat(publisherKeys);
   const log = new Log(DEV.origin, await logKey());
   const ws = [];
   for (const name of DEV.witnesses) ws.push(new Witness(name, await witnessKey(name), log.vkey, DEV.origin));
   const idx = [];
   for (const text of pkgTexts) {
     const pkg = strictParse(text), manifest = strictParse(pkg.manifest);
-    if (pkg.sig.key !== publisherKey.key) throw new Error(`devlog: ${manifest.id} isn't signed by this publisher key`);
-    idx.push(await log.append(await signEntry(publisherKey, { type: "release", author: manifest.publisher, app: manifest.id,
+    const publisherKey = keys.find((k) => k.key === pkg.sig.key);
+    if (!publisherKey) throw new Error(`devlog: ${manifest.id} isn't signed by any of these publisher keys`);
+    idx.push(await log.append(await signEntry(publisherKey, { type: "release", author: manifest.author ?? manifest.publisher, app: manifest.id,
       version: manifest.version, manifest: await sha256(new TextEncoder().encode(canonicalize(manifest))) })));
   }
   const note = await log.checkpoint();

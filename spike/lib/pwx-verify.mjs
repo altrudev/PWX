@@ -132,6 +132,10 @@ export function validateManifest(m, opts = {}) {
   need(typeof m.id === "string" && /^[a-z0-9]+(\.[a-z0-9-]+)+$/.test(m.id), "bad id");
   need(typeof m.version === "string" && /^\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(m.version), "bad version");
   need(typeof m.publisher === "string" && m.publisher.startsWith("ed25519:"), "bad publisher");
+  // author (since 0.5.6): the publisher's key history (M4 section 4), named by the key that began
+  // it. Absent means the publisher key is its own author. A different signing key is accepted
+  // only if the author's history in the public log trusts it (lib/pwx-keys.mjs, in the loader).
+  need(m.author === undefined || (typeof m.author === "string" && /^ed25519:[A-Za-z0-9+/]{43}=$/.test(m.author)), "bad author");
   need(typeof m.entry === "string" && PATH_RE.test(m.entry), "bad entry");
   const caps = m.capabilities ?? {};
   need(typeof caps === "object" && !Array.isArray(caps), "capabilities must be an object");
@@ -234,6 +238,9 @@ export async function verifyPackage(pkgText, opts = {}) {
   if (alg !== "ed25519") throw new PwxError("signature", "unsupported algorithm");
   if (`ed25519:${key}` !== manifest.publisher) throw new PwxError("signature", "key does not match publisher");
   if (opts.trustedPublisher && manifest.publisher !== opts.trustedPublisher) {
+    throw new PwxError("signature", "publisher changed");
+  }
+  if (opts.trustedAuthor && (manifest.author ?? manifest.publisher) !== opts.trustedAuthor) {
     throw new PwxError("signature", "publisher changed");
   }
   const pub = await crypto.subtle.importKey("raw", b64.dec(key), { name: "Ed25519" }, false, ["verify"]);

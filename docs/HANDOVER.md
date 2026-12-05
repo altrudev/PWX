@@ -1,6 +1,6 @@
 # PWX handover
 
-For the next person (or chat) picking up PWX. Last updated 2026-11-30, at spike release **0.5.2** (Quarantine Parts 1–3).
+For the next person (or chat) picking up PWX. Last updated 2026-12-02, at spike release **0.5.7** (key history, public mirror).
 Read [`../README.md`](../README.md) for what PWX is, [`SPEC.md`](SPEC.md) for how it works and
 [`AUDIT.md`](AUDIT.md) for the security record, [`VISION.md`](VISION.md) for where PWX is going,
 [`M4.md`](M4.md) for the approved signing and log design, [`SIGNER-SPIKE.md`](SIGNER-SPIKE.md) for
@@ -45,11 +45,16 @@ Phones on 0.4.x move their Notes data in from the app origin after a click in th
 frame (`tests/run_upgrades.sh`). Step B (decided 2026-11-30): Standard apps stay on app origins
 for now.
 
-**Live demo:** [pwx.altru.dev](https://pwx.altru.dev), release **0.5.2** (since 2026-11-30; live
-demo test 12/12 in all three engines). Notes runs sealed and its data is encrypted on the device. It shows Notes as "In the public log": the **public log**
+**Live demo:** [pwx.altru.dev](https://pwx.altru.dev), release **0.5.7** (since 2026-12-02; live
+demo test 13/13 in all three engines). Publisher key history is checked on the device (0.5.6), and the
+status list is cross-checked against its public mirror, `github.com/altrudev/pwx-log-mirror` (0.5.7;
+`deploy-demo.sh` pushes it from `~/pwx-log-mirror`). Updates that ask for more access show only what's new and
+need their own yes (0.5.5). The public log's checkpoint is time-stamped by FreeTSA
+(`/log/stamps/`) and anchored in Bitcoin through OpenTimestamps (0.5.4; the hourly `pwx-anchor`
+timer finishes pending proofs, remove with `systemctl --user disable --now pwx-anchor.timer`), and Notes shows "Existed by …, by an outside clock". Notes runs sealed and its data is encrypted on the device. It shows Notes as "In the public log": the **public log**
 is served at <https://pwx.altru.dev/log/> (origin `pwx.altru.dev/log`) and co-signed by ALTRU's
 witness `witness-1.altru.dev`. Deploy with `bash tools/deploy-demo.sh`. Earlier sites are backed
-up on WHC as `~/pwx-backup-0.4.7.tgz`, `~/pwx-backup-0.4.9.tgz` and `~/pwx-backup-0.4.12.tgz` (rollback: `ssh whc 'cd ~ && rm -rf pwx.altru.dev pwx-apps.altru.dev && tar xzf pwx-backup-0.4.12.tgz'`). Installable since 0.4.5: the library at `/library/`, and each app
+up on WHC as `~/pwx-backup-0.4.7.tgz`, `~/pwx-backup-0.4.9.tgz` and `~/pwx-backup-0.4.12.tgz` `~/pwx-backup-0.5.2.tgz`, `~/pwx-backup-0.5.3.tgz` to `~/pwx-backup-0.5.6.tgz` (rollback to 0.5.6: `ssh whc 'cd ~ && rm -rf pwx.altru.dev pwx-apps.altru.dev && tar xzf pwx-backup-0.5.6.tgz'`). Installable since 0.4.5: the library at `/library/`, and each app
 at its own home address `/app/<id>/`.
 
 ## Where everything lives
@@ -215,14 +220,20 @@ the loader's origin. Rule recorded there: **don't ship Part 1 without Parts 2 an
    and merged. Step B was decided on 2026-11-30: Standard apps stay on app origins for now. Sealing
    them would break apps that use `localStorage` or IndexedDB directly, so it comes back later as
    its own design (see QUARANTINE.md).
-2. **M4, next steps:** the loader checking key history (withdrawn and revoked releases are done in
-   0.4.12); the Signer's two-device approvals in release entries; a second, independent witness
-   and an HTTPS address for ours; then required mode. Part 4 (a verifying gateway) goes with this.
+2. **M4, next steps:** key history in the loader is done (0.5.6: `author` in the manifest,
+   `pwx-log key create|rotate|recover`, key events in the release status list, SPEC.md 4.2).
+   Withdrawn and revoked releases are done in 0.4.12. **One history without depending on witnesses**
+   (decided 2026-12-02, [`ONE-HISTORY.md`](ONE-HISTORY.md)): devices remember the log (0.5.6) and
+   cross-check a public mirror (0.5.7); next, Bitcoin anchor checks and a fork monitor; witnesses
+   are extras. Still to do: the Signer's two-device
+   approvals in release entries; a second, independent witness (decided 2026-12-02: ask the public
+   witness network first, which Altru emails himself, and/or a trusted person on their own
+   hardware) and an HTTPS address for ours; then required mode. Part 4 (a verifying gateway) goes with this.
    **Outside time stamps for checkpoints** close LOG-SPIKE.md point 6 with a clock ALTRU doesn't
    run. Decided 2026-11-30: FreeTSA + OpenTimestamps, ported to JS, stamps in receipts. FreeTSA
    stamping of checkpoints is built (`lib/pwx-tsa.mjs`, `pwx-log.mjs stamp`, run by
    `deploy-demo.sh`), and since 0.5.3 receipts carry the stamp and the loader shows "Existed by
-   <time>, by an outside clock (FreeTSA time stamp)". Next: OpenTimestamps. Details in [`TIME-STAMPS.md`](TIME-STAMPS.md).
+   <time>, by an outside clock (FreeTSA time stamp)". OpenTimestamps is done too (0.5.4). Details in [`TIME-STAMPS.md`](TIME-STAMPS.md).
 3. **Hardware keys:** a small native helper for `pwx-local` (TPM on Windows/Linux, Secure Enclave
    on macOS) and ALTRU OS (Android Keystore), signing ECDSA P-256 approvals in the Signer spike's
    format. Must be tested on real machines (Prometheus, a Mac, an Android phone), not the VPS.
@@ -238,7 +249,7 @@ the loader's origin. Rule recorded there: **don't ship Part 1 without Parts 2 an
 7. **Capability manifest (proposal, 2026-12-02, [`CAPABILITIES.md`](CAPABILITIES.md)):** updates
    that show which capabilities are new, optional capabilities, grants the user can see and take
    back, one broker for every capability in Strict apps, an agent profile for AI agents, and
-   capability alerts from the log. Needs Altru's approval; phase 1 (update diff) is proposed first.
+   capability alerts from the log. Phase 1 (update diff) is built in 0.5.5; phases 2–6 need Altru's approval.
 8. Merge `spike` into `main` once the M4 log works and the spec is stable.
 
 ## Side thread, not PWX work

@@ -40,7 +40,8 @@ export async function pack(appDir, templatePath, keyPath, opts = {}) {
     files[path] = b64.enc(bytes);
     hashes[path] = await sha256(bytes);
   }
-  const manifest = { ...template, publisher: `ed25519:${key}`, files: hashes };
+  // opts.author: the key history this release belongs to, when it's signed by a rotated key.
+  const manifest = { ...template, ...(opts.author ? { author: opts.author } : {}), publisher: `ed25519:${key}`, files: hashes };
   validateManifest(manifest, opts);
   const canonical = canonicalize(manifest);
   const sig = b64.enc(new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, priv, new TextEncoder().encode(canonical))));

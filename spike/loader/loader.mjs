@@ -4,8 +4,10 @@ import { TEST } from "/config.mjs";
 import { checkReceipt } from "/lib/pwx-receipt.mjs";
 import { LOG_TRUSTS } from "/log-trust.mjs";
 import { launchSealed, eraseAppData } from "/sealed.mjs";
+import { keyVerdict } from "/lib/pwx-keys.mjs";
+import { diffAccess } from "/lib/pwx-capdiff.mjs";
 import { ensureUnlocked, lock as lockVault, isUnlocked as vaultUnlocked, storeOp } from "/vault.mjs";
-import { checkStatus, statusFor } from "/lib/pwx-status.mjs";
+import { checkStatus, statusFor, sameHistory } from "/lib/pwx-status.mjs";
 
 const LOADER = location.origin;
 // Hosted spike: each app gets its own origin from a fixed pool (ports stand in for per-app
@@ -241,6 +243,20 @@ const logLine = (s) => s.logged
   ? `In the public log: checked on this device, with ${s.witnesses} witness signatures.${stampLine(s)}`
   : `Not in the public log (${s.reason}). It can still be installed for now; later, PWX will refuse releases that aren't logged.`;
 
+// ---------- publisher key history (M4 section 4) ----------
+// May this package's signing key publish for its author? Uses the key events in the saved release
+// status list and the time the release was logged (from its receipt). Refusals are for a key the
+// history doesn't trust (yet), or one the publisher cut off with their recovery key.
+const authorOf = (m) => m.author ?? m.publisher;
+async function keyCheck(manifest, log, rs) {
+  // The release's time counts only if its receipt is from the same log as the key history;
+  // otherwise it's treated as unlogged (signed now).
+  const loggedAt = log?.logged && rs?.origin && log.origin === rs.origin ? log.loggedAt : null;
+  const v = await keyVerdict(rs?.keyEvents ?? [], authorOf(manifest), manifest.publisher, loggedAt, now());
+  state.keyCheck = v.ok ? "ok" : "refused";
+  return v;
+}
+
 // ---------- release status (M4 section 5a) ----------
 // The loader keeps a verified copy of the public log's list of withdrawn and revoked releases,
 // and when it last checked. Opening an app uses that copy and never waits for the network; the
@@ -259,17 +275,50 @@ async function refreshStatus({ force = false } = {}) {
   if (!force && saved && now() - saved.checkedAt < DAY) return saved;
   let tried = 0; try { tried = Number(localStorage.getItem(ATTEMPT_KEY)) || 0; } catch {}
   if (!force && now() - tried < DAY) return saved;
-  try {
-    const res = await fetch("/log/status.json", { cache: "no-store" });
+  // Two copies of the same list: from the log host, and from a public mirror (docs/ONE-HISTORY.md).
+  // Each is checked in full (the whole log, against the witnessed root and against what this
+  // device saw before). If both answer they must tell the same history, or neither is used.
+  // Either one alone is enough when the other is down.
+  const get = async (url) => {
+    const res = await fetch(url, { cache: "no-store" });
     try { localStorage.setItem(ATTEMPT_KEY, String(now())); } catch {}
-    if (!res.ok) throw new Error(`the public log answered ${res.status}`);
-    const v = await checkStatus(await res.json(), LOG_TRUSTS);
-    if (saved && saved.origin === v.origin && v.size < saved.size) throw new Error("the public log offered an older list than this device has");
-    const next = { checkedAt: now(), origin: v.origin, size: v.size, entries: v.entries };
-    try { localStorage.setItem(STATUS_KEY, JSON.stringify(next)); } catch {}
-    state.statusRefresh = "ok";
-    return next;
-  } catch (err) { state.statusRefresh = String(err.message ?? err); return saved; }
+    if (!res.ok) throw new Error(`${url.startsWith("/") ? "the public log" : new URL(url).host} answered ${res.status}`);
+    return checkStatus(await res.json(), LOG_TRUSTS, saved?.root ? saved : null);
+  };
+  const host = await get("/log/status.json").then((v) => ({ v }), (e) => ({ e }));
+  const origin = host.v?.origin ?? saved?.origin;
+  const trusts = LOG_TRUSTS.filter((t) => (origin ? t.origin === origin : !TEST || t.mirrors?.every((m) => m.startsWith("/"))));
+  let mirror = { e: new Error("no mirror") };
+  for (const url of trusts.flatMap((t) => t.mirrors ?? [])) { mirror = await get(url).then((v) => ({ v }), (e) => ({ e })); if (mirror.v) break; }
+  state.statusSources = host.v && mirror.v ? "both" : host.v ? "host" : mirror.v ? "mirror" : "none";
+  let v = host.v ?? mirror.v;
+  if (host.v && mirror.v) {
+    v = await sameHistory(host.v, mirror.v);
+    if (!v) {
+      state.statusRefresh = "fork";
+      try { localStorage.setItem(FORK_KEY, String(now())); } catch {}
+      forkNotice();
+      return saved;
+    }
+  }
+  if (!v) { state.statusRefresh = String((host.e ?? mirror.e)?.message ?? "no list"); return saved; }
+  const next = { checkedAt: now(), origin: v.origin, size: v.size, root: v.root, entries: v.entries, keyEvents: v.keyEvents.map(({ entry, loggedAt }) => ({ entry, loggedAt })) };
+  try { localStorage.setItem(STATUS_KEY, JSON.stringify(next)); } catch {}
+  state.statusRefresh = "ok";
+  // Host and mirror agree again (or one is down and the other extends what this device had).
+  if (host.v && mirror.v) { try { localStorage.removeItem(FORK_KEY); } catch {} state.fork = false; }
+  return next;
+}
+// A disagreement between the log's host and its mirror is kept on the device and shown at every
+// launch, until a later check finds them agreeing again (docs/ONE-HISTORY.md).
+const FORK_KEY = "pwx-log-fork";
+const FORK_MSG = "The public log's host and its public mirror disagree about the log's history. This device keeps the release information it had, and apps run as before. Please report this to ALTRU.";
+function forkNotice() {
+  let seen = null; try { seen = localStorage.getItem(FORK_KEY); } catch {}
+  if (!seen) return false;
+  state.fork = true;
+  status(FORK_MSG, "error");
+  return true;
 }
 function ago(ms) {
   const d = Math.max(0, now() - ms), m = 60000, h = 60 * m;
@@ -328,6 +377,27 @@ function showLines(lines) {
   $("consent").replaceChildren(...lines.map((line) => Object.assign(document.createElement("div"), { textContent: line, className: line.startsWith("Release status") ? "status-line" : "" })));
 }
 
+// An update that asks for more than the installed version (docs/CAPABILITIES.md, phase 1): the
+// new access comes first, and needs its own yes, even in test builds. Saying no keeps the
+// installed version, which goes on working. Both manifests are verified ones.
+function confirmWiderUpdate(manifest, existing, diff) {
+  const name = manifest.name ?? manifest.id;
+  showLines([`${name} ${manifest.version} wants new access:`, ...diff.added.map((l) => `${l.text} (new)`),
+    diff.kept.length ? `Everything else is the same as ${existing.version}.` : `${existing.version} had none of this.`,
+    ...diff.removed.map((l) => `No longer: ${l.text.replace(/^Can /, "can ")}`)]);
+  $("consent").classList.add("wider");
+  state.phase = "consent-wider";
+  state.updateAdds = diff.added.map((l) => l.key);
+  return new Promise((resolve) => {
+    const yes = Object.assign(document.createElement("button"), { id: "update-allow", className: "btn primary", type: "button", textContent: `Allow and update to ${manifest.version}` });
+    const no = Object.assign(document.createElement("button"), { id: "update-keep", className: "btn", type: "button", textContent: `Keep ${existing.version}` });
+    yes.addEventListener("click", (e) => { if (e.isTrusted) resolve(true); });
+    no.addEventListener("click", () => resolve(false), { once: true });
+    $("consent").append(yes, " ", no);
+    status(`Review what ${name} ${manifest.version} adds before updating.`);
+  }).finally(() => $("consent").classList.remove("wider"));
+}
+
 // Consent is a decision: nothing is installed until the user confirms (test builds auto-confirm).
 function confirmInstall(manifest, fp, existing, log) {
   showLines([existing ? `Update from ${existing.version}` : "Install this app?", ...describe(manifest, fp, log)]);
@@ -361,7 +431,7 @@ async function install(text, source = null) {
   const { manifest } = await verifyPackage(text, { allowLoopbackHttp: dev });
   const hash = await manifestHash(manifest);
   const existing = await library.get(manifest.id);
-  if (existing && existing.publisher !== manifest.publisher) throw new PwxError("signature", "publisher changed");
+  if (existing && (existing.author ?? existing.publisher) !== authorOf(manifest)) throw new PwxError("signature", "publisher changed");
   if (existing) {
     const order = cmpVersion(manifest.version, existing.version);
     if (order < 0) throw new PwxError("rollback", `${manifest.version} is older than installed ${existing.version}`);
@@ -370,11 +440,29 @@ async function install(text, source = null) {
   }
   const unchanged = existing && existing.version === manifest.version;
   const log = (state.logStatus = await logStatus(text, manifest));
-  if (!unchanged && !(await confirmInstall(manifest, await fingerprint(manifest.publisher), existing, log))) {
+  // A package signed by any key but its author's own needs the author's key history: get the
+  // newest list first if this device has none from today.
+  let rs = savedStatus();
+  if (!rs || now() - rs.checkedAt >= DAY || test("check") === "now") rs = await Promise.race([refreshStatus({ force: true }), new Promise((r) => setTimeout(() => r(rs), 4000))]);
+  // A Standard app's own origin pins the exact signing key, so a key change can't install there
+  // yet (SPEC 4.2). Refuse here, before the library changes, so the installed version stays.
+  if (existing && existing.publisher !== manifest.publisher && (manifest.runtime ?? "standard") !== "strict") {
+    throw new PwxError("signature", "this Standard app is signed with a new key, which its app origin can't accept yet");
+  }
+  const kv = await keyCheck(manifest, log, rs);
+  if (!kv.ok) throw new PwxError("signature", `this package can't be trusted: ${kv.reason}`);
+  const diff = existing && !unchanged ? diffAccess(strictParse(strictParse(existing.text).manifest), manifest) : null;
+  if (diff?.added.length) {
+    if (!(await confirmWiderUpdate(manifest, existing, diff))) {
+      state.updateDeclined = manifest.version;
+      status(`Kept ${existing.name} ${existing.version}. Version ${manifest.version} wasn't installed.`);
+      return existing.id; // the installed version opens as before
+    }
+  } else if (!unchanged && !(await confirmInstall(manifest, await fingerprint(manifest.publisher), existing, log))) {
     throw new PwxError("loader", "install cancelled");
   }
   await library.put({ ...(existing ?? {}), id: manifest.id, name: manifest.name ?? manifest.id, version: manifest.version,
-    publisher: manifest.publisher, runtime: manifest.runtime ?? "standard", manifestHash: hash, text, installedAt: Date.now(),
+    publisher: manifest.publisher, author: authorOf(manifest), runtime: manifest.runtime ?? "standard", manifestHash: hash, text, installedAt: Date.now(),
     ...(source && /^[a-z0-9-]+$/.test(source) ? { source } : {}) });
   return manifest.id;
 }
@@ -385,20 +473,30 @@ async function launch(id) {
   if (!record) throw new PwxError("loader", `${id} is not installed`);
   status("Verifying installed package…");
   if (state.locked) throw new PwxError("loader", "this loader is locked");
-  const { manifest, files } = await verifyPackage(record.text, { allowLoopbackHttp: dev, trustedPublisher: record.publisher });
+  const { manifest, files } = await verifyPackage(record.text, { allowLoopbackHttp: dev, trustedAuthor: record.author ?? record.publisher });
   state.manifest = manifest;
   // Release status: the saved copy, or (first time on this device only) a quick check.
   // A copy older than a day, or none: try a quick check first (a few seconds at most), so a device
   // that has just reconnected shows the current status rather than asking.
   let rs = savedStatus();
   if (!rs || now() - rs.checkedAt >= DAY || test("check") === "now") rs = await Promise.race([refreshStatus({ force: test("check") === "now" }), new Promise((r) => setTimeout(() => r(rs), 4000))]);
-  const entry = rs ? statusFor(rs.entries, record) : null;
+  const entry = rs ? await statusFor(rs.entries, record, rs.keyEvents ?? [], now()) : null;
   state.releaseStatus = { checkedAt: rs?.checkedAt ?? null, reason: entry?.reason ?? null };
   if (entry?.reason === "revoked") {
     $("library").hidden = true;
     showLines([`${record.name ?? id} ${record.version}`, statusNotice(entry), statusLine(rs)]);
     state.phase = "revoked";
     return status(statusNotice(entry), "error");
+  }
+  // Key history, checked again at every launch: a key the publisher later reported stolen stops
+  // the releases it signed after the theft, on every device that has the newer list.
+  const kv = await keyCheck(manifest, await logStatus(record.text, manifest), rs);
+  if (!kv.ok) {
+    $("library").hidden = true;
+    const why = `${record.name ?? id} ${record.version} won't start: ${kv.reason}. Its data is still on this device.`;
+    showLines([`${record.name ?? id} ${record.version}`, why, statusLine(rs)]);
+    state.phase = "key-refused";
+    return status(why, "error");
   }
   // Ask only when this device has checked before and that check is old (a device that never
   // could check, like pwx-local today or a host without a status list, just says so in App facts).
@@ -440,12 +538,22 @@ async function launch(id) {
 // status list; if that changes this app's status while it runs, say so (and stop a revoked app).
 function afterRunning(record, id, appName, rs, entry) {
   if (entry) status(statusNotice(entry), "warn");
+  forkNotice();
   offerAppInstall({ ...record, id }, appName);
   // Background refresh; if it changes this app's status while it runs, say so (and stop a revoked app).
-  refreshStatus({ force: test("check") === "now" }).then((next) => {
+  refreshStatus({ force: test("check") === "now" }).then(async (next) => {
     if (!next || next.checkedAt === rs?.checkedAt) return;
-    const now2 = statusFor(next.entries, record);
+    const now2 = await statusFor(next.entries, record, next.keyEvents ?? [], now());
     state.releaseStatus = { checkedAt: next.checkedAt, reason: now2?.reason ?? null };
+    // A key the publisher cut off while the app runs: stop it now, not only at the next launch.
+    if (state.manifest) {
+      const kv = await keyCheck(state.manifest, await logStatus(record.text, state.manifest), next);
+      if (!kv.ok) {
+        for (const f of document.querySelectorAll("#stage iframe")) f.remove();
+        state.phase = "key-refused";
+        return status(`${appName} stopped: ${kv.reason}. Its data is still on this device.`, "error");
+      }
+    }
     const line = document.querySelector("#consent .status-line"); if (line) line.textContent = statusLine(next);
     if (!now2) return;
     if (now2.reason === "revoked") { for (const f of document.querySelectorAll("#stage iframe")) f.remove(); state.phase = "revoked"; }
@@ -679,6 +787,7 @@ async function showLibrary() {
   $("library").hidden = false;
   showIntro(true);
   status(apps.length ? "Your apps. They open without any network connection." : "No apps installed yet.");
+  forkNotice();
   state.phase = "library";
   state.apps = apps.map((r) => r.id);
 }

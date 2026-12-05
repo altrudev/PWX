@@ -1,6 +1,6 @@
 # Capability manifest: roadmap
 
-**Status: proposal, 2026-12-02. Nothing here is built or tested.** Each phase lists the check it
+**Status: proposal, 2026-12-02. Phase 1 is built (release 0.5.5, approved 2026-12-02); phases 2–6 are not.** Each phase lists the check it
 has to pass in Chromium, Firefox and WebKit before it's relied on. It builds on SPEC.md sections
 3 and 6.3, M4.md and QUARANTINE.md.
 
@@ -48,6 +48,8 @@ applied to signed app packages. What PWX adds is the signature and the public lo
 Ordered by value for the effort. Each phase is useful alone.
 
 ### Phase 1: updates show what changed
+
+**Built in 0.5.5** (`lib/pwx-capdiff.mjs`, `tests/update_consent_test.py`; PR #50).
 
 The update screen shows the difference first, in plain words:
 
@@ -236,7 +238,7 @@ most-visible gaps; phase 5 depends on 4.
 
 Altru to decide:
 
-1. Approve phase 1 to build first (small, loader-only, no format change).
+1. ~~Approve phase 1~~: approved and built (0.5.5).
 2. The manifest shape for optional capabilities (phase 2): `optional` inside `capabilities` as
    above, or a separate top-level field.
 3. Default expiry for camera, microphone and location: "this time only" (proposed) or "always".

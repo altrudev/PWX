@@ -6,8 +6,12 @@ runtime enforces the declared limits instead of trusting the publisher's promise
 
 Goals: privacy, no data loss, and users who own their data.
 
-This draft describes PWX as built on branch `spike` at `25b2621`. Anything the code doesn't do yet
-is marked **not implemented**. Security findings and test results are in [`AUDIT.md`](AUDIT.md).
+This is a **historical v0 specification snapshot**, originally written against branch `spike` at
+`25b2621`. It is not a complete description of the later 0.5.7 spike. Treat implementation details
+and feature status here as historical unless confirmed by the current source and handover. The
+current implementation status is in [`HANDOVER.md`](HANDOVER.md); historical security findings are
+in [`AUDIT.md`](AUDIT.md), and the PQX source-level baseline review is in
+[`PQX-01-BASELINE-AUDIT.md`](PQX-01-BASELINE-AUDIT.md).
 
 ## 1. Package
 
@@ -55,6 +59,7 @@ A package is one JSON file (`.pwx` / `.pwx.json`) with three fields, and optiona
 | `id` | reverse-DNS: lowercase, at least two labels |
 | `version` | `MAJOR.MINOR.PATCH`, each part 1–9 digits |
 | `publisher` | `ed25519:` + the public key; it must equal `sig.key` |
+| `author` | optional (0.5.6): `ed25519:` + the key that began the publisher's key history (section 4.2). Absent means the publisher key is its own author |
 | `runtime` | `standard` (default) or `strict` |
 | `entry` | a listed file. Strict: a `.js` worker script |
 | `files` | every file with its SRI hash (`sha256-…`). Paths start with `app/`, and `..` isn't allowed |
@@ -89,12 +94,18 @@ Every install **and every launch** runs the same checks (`verifyPackage`):
 
 1. Strict-parse the package and the manifest; validate the manifest (section 2).
 2. `sig.alg` is `ed25519`, and `sig.key` matches `publisher`.
-3. The publisher matches the one already installed for this id, if any. A changed publisher is
-   rejected.
+3. The author (`author`, or `publisher` when there's none) matches the one already installed for
+   this id, if any. A changed author is rejected. A signing key other than the author's own must
+   be trusted by the author's key history (section 4.2).
 4. The Ed25519 signature over the canonical manifest is valid.
 5. No unlisted files, no missing files, and every file matches its hash.
 6. Updates must be newer: an older version, or the same version with different contents, is
    rejected (rollback).
+7. An update that asks for more access than the installed version (a new host, wider WebRTC,
+   the Standard runtime, a device capability, storage, or a changed `files`, `clipboard` or `sync`
+   value) shows only what's new and needs its own yes, even in test builds. Saying no keeps the
+   installed version, which goes on working. Both manifests compared are verified ones
+   (`lib/pwx-capdiff.mjs`; CAPABILITIES.md phase 1, release 0.5.5).
 
 ### 4.0 Release status (M4 section 5a, release 0.4.12)
 
@@ -104,8 +115,22 @@ every such entry with its inclusion proof against the witnessed checkpoint (`pwx
 The loader downloads the whole list (never a per-app request), at most once a day that reaches
 the host, checks the checkpoint and every entry on the device (`lib/pwx-status.mjs`), keeps the
 newest verified copy and when it was checked, and never accepts a list for a smaller log.
+**Since 0.5.6 the list carries every leaf of the log.** The loader rebuilds the Merkle tree,
+checks its root against the witnessed checkpoint, and checks the new log extends the one it
+accepted before (same log, same history). So a host can't leave a revocation or a key event out
+of the list, or take one back: the list is the whole witnessed log, or it's refused and the
+device keeps what it had. (Entries with inclusion proofs stay in the file for older loaders. The
+list grows with the log; a per-author index is the plan when that matters.)
+**Since 0.5.7 the list has a public mirror** (`github.com/altrudev/pwx-log-mirror`, read through
+`raw.githubusercontent.com`, the one host besides its own that the loader page may fetch). The
+loader fetches both copies and checks each in full. If both answer, they must tell the same
+history (the shorter is a prefix of the longer), or the device keeps what it had and says the
+log's host and mirror disagree. Either copy alone is enough when the other is down
+([`ONE-HISTORY.md`](ONE-HISTORY.md)).
 Opening an app uses the saved copy; only a copy older than a day triggers a short check first.
-An entry applies only to the same app, publisher key and manifest. Withdrawn: the app runs with
+An entry applies only to the same app, author and manifest, and only if its signer was allowed to
+sign for that author when it was logged (the key history in 4.2), or is a recovery key the author
+committed to. Withdrawn: the app runs with
 a notice and the publisher's message. Revoked: the app won't start (a running one is stopped);
 its data stays. App facts show when the status was last checked; if a device checked before and
 that was more than 30 days ago, the loader asks once, with **Open anyway**.
@@ -149,6 +174,35 @@ until independent witnesses join (`spike/log/public-witnesses.json`). Witnesses 
 [tlog-witness](https://c2sp.org/tlog-witness) (`POST /add-checkpoint`), and PWX's witness also
 reads the new entries from the public tiles and refuses entries dated backwards, before its last
 co-signature, or ahead of its clock.
+
+### 4.2 Publisher key history (M4 section 4, release 0.5.6)
+
+A publisher is a key history in the public log, named by the key that began it. Key events:
+`create` (the author key and a commitment to an offline recovery key), `rotate` (an active key
+trusts a new one, 7 days after it's logged, and can retire itself) and `recover` (the recovery key
+cuts every key off from a stated time, cancels pending rotations and trusts a new key at once).
+`pwx-log key create|rotate|recover` writes them.
+
+The release status list (4.0) carries every key event with its inclusion proof, so the loader
+checks key histories offline, from the whole list (`lib/pwx-keys.mjs`). At install and at every
+launch:
+
+- A release signed by the author key, with no key history in the log: accepted, as before 0.5.6.
+- Signed by a key the history doesn't trust at the time the release was logged (from its
+  receipt; an unlogged release counts as signed now): **refused**. That includes a new key still
+  inside its 7-day wait, and any key a forged or foreign history names.
+- Signed by a key the recovery key cut off, and logged after the cut-off: **refused**, at
+  install and at every launch. The app's data stays on the device.
+- Signed by a key retired by an ordinary rotation, logged after it retired: **refused** too, so a
+  retired key that's stolen later can't publish (independent review, 2026-12-02).
+- The release's logged time counts only if its receipt comes from the same log as the key
+  history, and the receipt's entry must name the manifest's author. Otherwise it's treated as
+  unlogged.
+- Install always uses a key history checked within the last day (it refreshes first if not),
+  and a running app is stopped as soon as a background refresh shows its key was cut off.
+
+**Limit:** Standard apps' app origins still pin the exact publisher key, so the loader refuses a
+Standard app update signed by a rotated key, and the installed version stays.
 
 ## 5. Loader
 
@@ -295,5 +349,6 @@ and per-app origins from the user's own machine.
 - The capabilities marked **not implemented** in section 3.
 - Per-app subdomains for hosted mode (the spike uses 20 ports).
 - Moving notes from the old `pwx-notes` database.
-- Other spec features tracked as audit finding M4: required mode for receipts, key history and
-  revocation in the loader (release withdrawal and revocation are in, 0.4.12), independent witnesses, monitors.
+- Other spec features tracked as audit finding M4: required mode for receipts, independent
+  witnesses, monitors, key rotation for Standard apps (release withdrawal and revocation are in,
+  0.4.12; key history in the loader, 0.5.6).
