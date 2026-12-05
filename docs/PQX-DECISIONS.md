@@ -186,6 +186,11 @@ Proposed caps, all checked before any signature work:
 **Approved, 2026-12-05.** Building starts with the primitive vectors (canonical bytes, domain
 tags, key IDs, signatures); full statement vectors follow each object type's schema in PQX-03 to PQX-05.
 
+**Primitive vectors built 2026-12-05:** [`spike/tests/vectors/pqx/`](../spike/tests/vectors/pqx/README.md), checked three
+independent ways. They found one gap that D1's rules already cover: v0 `strictParse` accepts lone
+UTF-16 surrogates, which UTF-8 turns into U+FFFD, so two different strings could sign the same bytes.
+**v1 parsing must reject lone surrogates** (recorded as rejection vectors).
+
 For each signed object type (package release, publisher key event, device approval, log
 checkpoint, witness receipt, loader release):
 
