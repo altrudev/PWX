@@ -58,8 +58,11 @@ Chromium, the native implementation is a free, independent second verifier for t
 
 ## D5. ML-DSA implementation
 
+- **Audited 2026-12-05:** [`audits/noble-post-quantum-0.7.1.md`](audits/noble-post-quantum-0.7.1.md) — fit for
+  PWX's use under the conditions listed there (pure mode only, fixed context tags, 13 pinned
+  files, wrapped calls, signing rules, permanent cross-checks, deliberate updates).
 - **Recommendation: `@noble/post-quantum`**, a small, auditable pure-JS library (ML-DSA, SLH-DSA),
-  vendored as one pinned file with its hash, no npm at runtime, matching PWX's no-build rule.
+  vendored as the 13 files the audit lists, each pinned by SHA-256, no npm at runtime, matching PWX's no-build rule.
 - Use native WebCrypto ML-DSA only where `SubtleCrypto.supports` says yes **and** the vectors
   pass; otherwise the vendored file. Both paths must produce identical verify results.
 - PQX-02 must record the exact version, source commit, any independent audit and its scope, and
@@ -111,6 +114,7 @@ Proposed caps, all checked before any signature work:
 | --- | --- |
 | ML-DSA-65 public key / signature | exactly 1,952 / 3,309 bytes |
 | Ed25519 public key / signature | exactly 32 / 64 bytes |
+| SLH-DSA-SHA2-128s public key / signature (if chosen in D7) | exactly 32 / 7,856 bytes |
 | Signatures per statement | 4 |
 | Key events per publisher held offline | 256 |
 | Proof bundle in a package | 256 KiB |

@@ -1,0 +1,53 @@
+# Provenance evidence, 2026-12-05T10:08:44Z
+
+## npm audit signatures (registry signatures + Sigstore provenance, verified cryptographically by npm 11.19.1)
+audited 4 packages in 0s
+
+4 packages have verified registry signatures
+
+4 packages have verified attestations
+(use --json --include-attestations to view attestation details)
+
+
+## Installed tree
+prov@1.0.0 /home/ubuntu/noble-audit/prov
+└─┬ @noble/post-quantum@0.7.1
+  ├── @noble/ciphers@2.4.0
+  ├─┬ @noble/curves@2.4.0
+  │ └── @noble/hashes@2.4.0 deduped
+  └── @noble/hashes@2.4.0
+
+
+## Tarball digest vs attestation subject
+tarball sha512: f8ff7df35222027561fab99cb9ba33cd5c2b132dd7b0dfed3214e7bec8d5f550da6293a7342a96a8aa3614b5b16eef766077e3188944e579d6d7be542be967f9
+attested  sha512: f8ff7df35222027561fab99cb9ba33cd5c2b132dd7b0dfed3214e7bec8d5f550da6293a7342a96a8aa3614b5b16eef766077e3188944e579d6d7be542be967f9 ( npm publish )
+attested  sha512: f8ff7df35222027561fab99cb9ba33cd5c2b132dd7b0dfed3214e7bec8d5f550da6293a7342a96a8aa3614b5b16eef766077e3188944e579d6d7be542be967f9 ( provenance )
+
+## GitHub signature verification of source commits and tag
+noble-post-quantum a23736036d4d5b34dd3a9e0ee312fd43d00154ac: verified=true reason=valid
+noble-hashes 663c2aeeffc308ac0cded59bd32f7c212adacfc2: verified=true reason=valid
+noble-curves 656c4364dffa44c64aa0c49914b8000b278b67a9: verified=true reason=valid
+noble-post-quantum tag 0.7.1 object 3d98cd9: verified=true reason=valid
+
+## src/ in npm package vs git tag 0.7.1
+identical
+
+## Sandboxed rebuilds (tsc 6.0.3, @paulmillr/jsbt 0.7.1 config, no network) vs published files
+f8a50221e4d2e7e849e8e4f7443ecff2f722581aef592c907ed57a5480c72885  pq/_crystals.js  rebuild=identical
+7c64e733930b115b72bd0585731d8202f1caa819e081cc1e682a19d1fcbcfbda  pq/ml-dsa.js  rebuild=identical
+95c9292df4c2b371f6547d63ebe933d50c058f8068543285c665f4b54e14abe5  pq/slh-dsa.js  rebuild=identical
+01e9046ea3e45fe7569d3ae2881515d0a9446882d602255ab7627915aa0fd2af  pq/utils.js  rebuild=identical
+e5f1a3fa994f663c48f64b0583cf29ddbb2cfb7f3dd63fe18a7beb7aa9c12541  pq/ml-kem.js  rebuild=identical
+7a9592e94b22ecf91bd7f01c2a5c019ac453f15798ecfa33d2bca2901db33c49  pq/hybrid.js  rebuild=identical
+0db64ec731a1bd98215b7d43bf8ce74101202354752904b2e7a703cf9276368e  pq/falcon.js  rebuild=identical
+c92019ffac3238be3dfb63f7e5cf617824d7bc28d1843fcf4df9e4550974ffe6  pq/webcrypto.js  rebuild=identical
+b0e85a4de696411b7bcc0bdabfd5a1f4e0c7719e70457b2c6241bc577b25502a  pq/index.js  rebuild=identical
+9a81e1edb24eae27b335533220167609cfb58008c5690e140ce478acdc669f32  hashes/sha3.js  rebuild=identical
+471746bba6ec4c6238ca41358d1d3b40b6ff31cf3363f0b4d550c649c1a8e83b  hashes/sha2.js  rebuild=identical
+fec9f8f3aeda785ea2de91cc4c059d54ef98196261c026c43f48341007ae52c9  hashes/hmac.js  rebuild=identical
+037ad49adb78168b6b699598fd33f85f7877456b1d28b4d032e2a1a16807947c  hashes/utils.js  rebuild=identical
+60cf3010fda89e3e4d3f0e7ff1ce249e9c467f34b4fd41b6fd6101d9f69be763  hashes/_md.js  rebuild=identical
+b09da8c07fe8187c07649494cdb7cd0bcf13df90b506a9473d19e4d5f8c2e102  hashes/_u64.js  rebuild=identical
+be9ff86aef76419376e4d66cf01a134f3117f1f8dd62d81f1b79100145503367  curves/utils.js  rebuild=identical
+a4b2ff7ca33f4acc85d61f0e83ec3303c3f6b38ecc19b20d0f6462d820e518cf  curves/abstract/fft.js  rebuild=identical
+9ced3aa10598277a735e54f7b61d88e929d565da884ba5385f9006ebb3b6aab2  curves/abstract/modular.js  rebuild=identical

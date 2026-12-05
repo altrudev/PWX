@@ -1,0 +1,56 @@
+ok   acvp ml-dsa keyGen: 75/75
+FAIL acvp ml-dsa sigGen: 311/360
+     ML-DSA-44/external/preHash/mu=false/det=true#17 Pre-hash security strength too low: 112, required: 128
+     ML-DSA-44/external/preHash/mu=false/det=true#25 Pre-hash security strength too low: 112, required: 128
+     ML-DSA-44/external/preHash/mu=false/det=true#27 Pre-hash security strength too low: 112, required: 128
+     ML-DSA-44/external/preHash/mu=false/det=true#30 Pre-hash security strength too low: 112, required: 128
+     ML-DSA-65/external/preHash/mu=false/det=true#46 Pre-hash security strength too low: 112, required: 192
+     ML-DSA-65/external/preHash/mu=false/det=true#47 Pre-hash security strength too low: 128, required: 192
+     ML-DSA-65/external/preHash/mu=false/det=true#48 Pre-hash security strength too low: 112, required: 192
+     ML-DSA-65/external/preHash/mu=false/det=true#49 Pre-hash security strength too low: 128, required: 192
+     ML-DSA-65/external/preHash/mu=false/det=true#51 Pre-hash security strength too low: 128, required: 192
+     ML-DSA-65/external/preHash/mu=false/det=true#53 Pre-hash security strength too low: 112, required: 192
+FAIL acvp ml-dsa sigVer: 174/180
+     ML-DSA-44/external/preHash#19 expected true (valid signature and message - signature should verify successfully)
+     ML-DSA-65/external/preHash#55 expected true (valid signature and message - signature should verify successfully)
+     ML-DSA-65/external/preHash#58 expected true (valid signature and message - signature should verify successfully)
+     ML-DSA-87/external/preHash#78 expected true (valid signature and message - signature should verify successfully)
+     ML-DSA-87/external/preHash#82 expected true (valid signature and message - signature should verify successfully)
+     ML-DSA-87/external/preHash#90 expected true (valid signature and message - signature should verify successfully)
+ok   wycheproof ml-dsa-44 verify: 180/180
+ok   wycheproof ml-dsa-44 seed→pk: 25/25
+ok   wycheproof ml-dsa-44 sign-seed: 86/86
+ok   wycheproof ml-dsa-44 sign-noseed: 73/73
+ok   wycheproof ml-dsa-65 verify: 210/210
+ok   wycheproof ml-dsa-65 seed→pk: 39/39
+ok   wycheproof ml-dsa-65 sign-seed: 105/105
+ok   wycheproof ml-dsa-65 sign-noseed: 78/78
+ok   wycheproof ml-dsa-87 verify: 241/241
+ok   wycheproof ml-dsa-87 seed→pk: 39/39
+ok   wycheproof ml-dsa-87 sign-seed: 96/96
+ok   wycheproof ml-dsa-87 sign-noseed: 69/69
+ok   acvp slh-dsa keyGen: 120/120
+FAIL acvp slh-dsa sigVer: 490/504
+     SLH-DSA-SHA2-192f/external/preHash#45 expected true (valid signature and message - signature should verify successfully)
+     SLH-DSA-SHA2-256f/external/preHash#82 expected true (valid signature and message - signature should verify successfully)
+     SLH-DSA-SHAKE-192f/external/preHash#129 expected true (valid signature and message - signature should verify successfully)
+     SLH-DSA-SHAKE-192f/external/preHash#137 expected true (valid signature and message - signature should verify successfully)
+     SLH-DSA-SHAKE-256f/external/preHash#165 expected true (valid signature and message - signature should verify successfully)
+     SLH-DSA-SHAKE-256f/external/preHash#168 expected true (valid signature and message - signature should verify successfully)
+     SLH-DSA-SHA2-192s/external/preHash#295 expected true (valid signature and message - signature should verify successfully)
+     SLH-DSA-SHA2-192s/external/preHash#308 expected true (valid signature and message - signature should verify successfully)
+     SLH-DSA-SHA2-256s/external/preHash#323 expected true (valid signature and message - signature should verify successfully)
+     SLH-DSA-SHA2-256s/external/preHash#333 expected true (valid signature and message - signature should verify successfully)
+FAIL acvp slh-dsa sigGen: 472/624
+     SLH-DSA-SHA2-128f/external/preHash#8 Pre-hash security strength too low: 112, required: 128
+     SLH-DSA-SHA2-128f/external/preHash#14 Pre-hash security strength too low: 112, required: 128
+     SLH-DSA-SHA2-128f/external/preHash#19 Pre-hash security strength too low: 112, required: 128
+     SLH-DSA-SHA2-192f/external/preHash#29 Pre-hash security strength too low: 128, required: 192
+     SLH-DSA-SHA2-192f/external/preHash#31 Pre-hash security strength too low: 112, required: 192
+     SLH-DSA-SHA2-192f/external/preHash#32 Pre-hash security strength too low: 128, required: 192
+     SLH-DSA-SHA2-192f/external/preHash#33 Pre-hash security strength too low: 128, required: 192
+     SLH-DSA-SHA2-192f/external/preHash#34 Pre-hash security strength too low: 128, required: 192
+     SLH-DSA-SHA2-192f/external/preHash#36 Pre-hash security strength too low: 112, required: 192
+     SLH-DSA-SHA2-192f/external/preHash#38 Pre-hash security strength too low: 112, required: 192
+TOTAL FAILURES 221
+exit 1

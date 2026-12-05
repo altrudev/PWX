@@ -1,0 +1,24 @@
+== SLH-DSA-SHA2-128f
+ok   acvp slh-dsa sigGen: 28 pass, 0 fail
+ok   acvp slh-dsa sigGen [pre-hash]: 18 pass, 0 fail, 6 refused (policy)
+ALL AS EXPECTED
+== SLH-DSA-SHA2-192f
+ok   acvp slh-dsa sigGen: 28 pass, 0 fail
+ok   acvp slh-dsa sigGen [pre-hash]: 10 pass, 0 fail, 14 refused (policy)
+ALL AS EXPECTED
+== SLH-DSA-SHA2-256f
+ok   acvp slh-dsa sigGen: 28 pass, 0 fail
+ok   acvp slh-dsa sigGen [pre-hash]: 6 pass, 0 fail, 18 refused (policy)
+ALL AS EXPECTED
+== SLH-DSA-SHAKE-128f
+ok   acvp slh-dsa sigGen: 28 pass, 0 fail
+ok   acvp slh-dsa sigGen [pre-hash]: 18 pass, 0 fail, 6 refused (policy)
+ALL AS EXPECTED
+== SLH-DSA-SHAKE-192f
+ok   acvp slh-dsa sigGen: 28 pass, 0 fail
+ok   acvp slh-dsa sigGen [pre-hash]: 10 pass, 0 fail, 14 refused (policy)
+ALL AS EXPECTED
+== SLH-DSA-SHAKE-256f
+ok   acvp slh-dsa sigGen: 28 pass, 0 fail
+ok   acvp slh-dsa sigGen [pre-hash]: 6 pass, 0 fail, 18 refused (policy)
+ALL AS EXPECTED

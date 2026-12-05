@@ -1,0 +1,22 @@
+node v24.22.2
+ok   acvp ml-dsa keyGen: 75 pass, 0 fail
+ok   acvp ml-dsa sigGen: 270 pass, 0 fail
+ok   acvp ml-dsa sigGen [pre-hash]: 41 pass, 0 fail, 49 refused (policy, expected 49)
+ok   acvp ml-dsa sigVer: 135 pass, 0 fail
+ok   acvp ml-dsa sigVer [pre-hash]: 20 pass, 0 fail, 25 refused (policy, expected 25)
+ok   wycheproof ml-dsa-44 verify: 180 pass, 0 fail
+ok   wycheproof ml-dsa-44 seed→pk: 28 pass, 0 fail
+ok   wycheproof ml-dsa-44 sign-seed: 86 pass, 0 fail
+ok   wycheproof ml-dsa-44 sign-noseed: 73 pass, 0 fail
+ok   wycheproof ml-dsa-65 verify: 210 pass, 0 fail
+ok   wycheproof ml-dsa-65 seed→pk: 42 pass, 0 fail
+ok   wycheproof ml-dsa-65 sign-seed: 105 pass, 0 fail
+ok   wycheproof ml-dsa-65 sign-noseed: 78 pass, 0 fail
+ok   wycheproof ml-dsa-87 verify: 241 pass, 0 fail
+ok   wycheproof ml-dsa-87 seed→pk: 42 pass, 0 fail
+ok   wycheproof ml-dsa-87 sign-seed: 96 pass, 0 fail
+ok   wycheproof ml-dsa-87 sign-noseed: 69 pass, 0 fail
+ok   acvp slh-dsa keyGen: 120 pass, 0 fail
+ok   acvp slh-dsa sigVer: 336 pass, 0 fail
+ok   acvp slh-dsa sigVer [pre-hash]: 80 pass, 0 fail, 88 refused (policy, expected 88)
+ALL AS EXPECTED

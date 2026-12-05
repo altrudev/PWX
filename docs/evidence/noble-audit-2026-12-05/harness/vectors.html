@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>noble vectors in this engine</title>
+<script type="importmap">
+{ "imports": {
+  "@noble/post-quantum/": "/run/node_modules/@noble/post-quantum/",
+  "@noble/hashes/": "/run/node_modules/@noble/hashes/",
+  "@noble/curves/": "/run/node_modules/@noble/curves/",
+  "@noble/ciphers/": "/run/node_modules/@noble/ciphers/"
+} }
+</script>
+<script type="module">
+import { run } from './vectors-core.mjs';
+// Synchronous loads keep the core engine-neutral; this page is a test harness only.
+const load = (p) => { const x = new XMLHttpRequest(); x.open('GET', '/vectors/' + p, false); x.send(); if (x.status !== 200) throw new Error(p + ' ' + x.status); return JSON.parse(x.responseText); };
+window.runVectors = () => { const r = run(load); return { ok: r.ok, lines: r.lines }; };
+window.ready = true;
+</script>
