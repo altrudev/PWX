@@ -207,7 +207,7 @@ is on.
 
 ## What's next
 
-**Priority (Valentyn Rukhaylo, 2026-12-05): PQX first.** See [`PQX-MIGRATION.md`](PQX-MIGRATION.md). PQX-01's checkout and full test run are done ([`PQX-01-EVIDENCE-2026-12-05.md`](PQX-01-EVIDENCE-2026-12-05.md)); next is owner approval of [`PQX-DECISIONS.md`](PQX-DECISIONS.md), then the test vectors, then PQX-02.
+**Priority (Valentyn Rukhaylo, 2026-12-05): PQX first.** See [`PQX-MIGRATION.md`](PQX-MIGRATION.md). **PQX-01 closed on 2026-12-05**: evidence in [`PQX-01-EVIDENCE-2026-12-05.md`](PQX-01-EVIDENCE-2026-12-05.md), all decisions approved in [`PQX-DECISIONS.md`](PQX-DECISIONS.md), library audited in [`audits/noble-post-quantum-0.7.1.md`](audits/noble-post-quantum-0.7.1.md). Next: the primitive test vectors (`spike/tests/vectors/pqx/`), then PQX-02 (crypto provider with the vendored, pinned noble files).
 
 Decided on 2026-11-16: the vision ([`VISION.md`](VISION.md)), the M4 design with its decisions
 ([`M4.md`](M4.md), end of file), and option 3 for signing keys ([`SIGNER-SPIKE.md`](SIGNER-SPIKE.md)).

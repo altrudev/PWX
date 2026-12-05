@@ -1,10 +1,9 @@
 # PQX decision register
 
 **Project owner:** Valentyn Rukhaylo  
-**Status:** draft for owner approval, 2026-12-05. Nothing here is decided until it's marked
-**Approved**. Closing PQX-01 needs these approved ([`PQX-MIGRATION.md`](PQX-MIGRATION.md),
-section 13).  
-**Baseline:** `spike` at `5dc8f21` (0.5.7).
+**Status:** **approved** by the project owner, Valentyn Rukhaylo, on 2026-12-05: D5 and D7 with
+the choices recorded under them, and every other decision as recommended, together with the
+test-vector plan. This closes the decision part of PQX-01.
 
 Each item has options, a recommendation and the reason. Approve, change or reject each one.
 
@@ -21,6 +20,8 @@ Chromium, the native implementation is a free, independent second verifier for t
 
 ## D1. Canonical bytes
 
+**Approved as recommended, 2026-12-05.**
+
 - **Recommendation: keep `canonicalize` in `lib/pwx-verify.mjs` and name it an RFC 8785 (JCS)
   subset.** It already accepts only strings, safe integers, booleans and null, sorts keys by
   UTF-16 code units and escapes strings like `JSON.stringify`, which is what JCS specifies for
@@ -30,6 +31,8 @@ Chromium, the native implementation is a free, independent second verifier for t
 - Alternative: a new binary format. Rejected: more code, no gain.
 
 ## D2. Domain separation
+
+**Approved as recommended, 2026-12-05.**
 
 - **ML-DSA:** the domain tag is the FIPS 204 `context` (Chromium accepts it natively, tested above).
   The message is the canonical statement bytes.
@@ -41,12 +44,16 @@ Chromium, the native implementation is a free, independent second verifier for t
 
 ## D3. Key identifiers
 
+**Approved as recommended, 2026-12-05.**
+
 - **Recommendation:** v1 keys use the migration plan's derivation,
   `<alg>:<base64url(SHA-256(utf8(algId) || 0x00 || rawPublicKey))>`. v0 key IDs
   (`lib/pwx-keys.mjs`: SHA-256 of the canonical key object) stay valid for v0 data.
 - Vectors give both IDs for the same Ed25519 key, so the mapping is checkable.
 
 ## D4. Hybrid signature binding
+
+**Approved as recommended, 2026-12-05.**
 
 - **Recommendation:** both signatures cover the **same** statement, and the statement itself lists
   the policy (`v1-hybrid`), the algorithms and the key IDs. Removing either signature, or
@@ -77,6 +84,8 @@ Chromium, the native implementation is a free, independent second verifier for t
 
 ## D6. v0 → hybrid upgrade event
 
+**Approved as recommended, 2026-12-05.**
+
 There's no old ML-DSA key to sign the switch. **Recommendation:** reuse M4's rules.
 
 1. The current Ed25519 key signs the `v0-to-hybrid-upgrade` event, which carries the new ML-DSA
@@ -104,6 +113,8 @@ SHAKE for speed in browsers (audit section 6); the QR test for the printed recov
 
 ## D8. First install with no history (offline)
 
+**Approved as recommended, 2026-12-05.**
+
 - **Recommendation:** a first install pins the publisher's policy from the package's bundled
   receipt and checkpoint, and the install screen says plainly when it couldn't check the public
   log ("first time on this device; not checked against the public log").
@@ -111,11 +122,15 @@ SHAKE for speed in browsers (audit section 6); the QR test for the printed recov
 
 ## D9. Freshness of offline proofs
 
+**Approved as recommended, 2026-12-05.**
+
 - **Recommendation:** reuse the existing 30-day rule (0.4.12's "last checked" prompt). Keep the
   highest checkpoint seen; never accept an older one. Show "known good as of <date>" for
   offline checks, never "not revoked".
 
 ## D10. Size and work limits
+
+**Approved as recommended, 2026-12-05.**
 
 Proposed caps, all checked before any signature work:
 
@@ -131,15 +146,21 @@ Proposed caps, all checked before any signature work:
 
 ## D11. Witnesses
 
+**Approved as recommended, 2026-12-05.**
+
 - **Recommendation:** required PQX policy (`v1-pqc` required anywhere) waits for at least two
   witnesses, one run by someone other than ALTRU. Until then the loader keeps saying "one witness".
 
 ## D12. Receipt enforcement
 
+**Approved as recommended, 2026-12-05.**
+
 - **Recommendation:** receipts stay in soft mode through PQX-03. Required mode follows M4's rollout
   and isn't flipped by PQX work.
 
 ## D13. Time evidence
+
+**Approved as recommended, 2026-12-05.**
 
 - **FreeTSA tokens** are RSA-signed: legacy evidence, never shown as quantum-safe.
 - **OpenTimestamps** anchors are hash-based: record them as **durable** time evidence. A release
@@ -147,16 +168,23 @@ Proposed caps, all checked before any signature work:
 
 ## D14. Passphrase key derivation
 
+**Approved as recommended, 2026-12-05.**
+
 - **Recommendation:** keep PBKDF2-SHA-256 at 600,000 iterations (already stored per record, so it
   can be raised). Argon2id isn't in WebCrypto in any of the three engines; revisit when it is.
 
 ## D15. Loader trust anchor
 
+**Approved as recommended, 2026-12-05.**
+
 - **Recommendation:** `pwx-local` (and later ALTRU OS) is the independent anchor. The hosted tier
   is documented as **not** independently anchored, and the loader's PQ check isn't claimed as
   end-to-end loader integrity there.
 
-## Test-vector plan (after approval)
+## Test-vector plan
+
+**Approved, 2026-12-05.** Building starts with the primitive vectors (canonical bytes, domain
+tags, key IDs, signatures); full statement vectors follow each object type's schema in PQX-03 to PQX-05.
 
 For each signed object type (package release, publisher key event, device approval, log
 checkpoint, witness receipt, loader release):
