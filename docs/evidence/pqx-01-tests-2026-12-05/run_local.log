@@ -1,0 +1,43 @@
+built packages/evil.pwx.json (logged)
+built packages/declared.pwx.json (logged)
+built packages/evil-strict.pwx.json (logged)
+built packages/notes.pwx.json (logged)
+built packages/notes-same.pwx.json (logged)
+built packages/notes-wider.pwx.json (logged)
+built packages/notes-k2.pwx.json (logged)
+built packages/notes-thief.pwx.json (logged)
+##### tamper check
+bundle OK: 0.5.7, 40 files
+pwx-local: refusing to run: modified file: loader/loader.mjs
+OK   tampered bundle refused (exit 1)
+##### chromium local
+pwx-local 0.5.7: verified 40 files, serving http://127.0.0.1:7100 (loopback only)
+OK   Notes installs and runs from pwx-local  sealed
+OK   each app is sealed, with no origin of its own
+OK   another app can't see Notes' storage  storage from the other app's frame: blocked
+OK   Notes reopens with its data
+OK   loader registers no service worker  0 registered
+OK   every request stayed on 127.0.0.1  hosts: ['127.0.0.1']
+chromium 159.0.8154.6: PASS (6/6)
+exit 0
+##### firefox local
+pwx-local 0.5.7: verified 40 files, serving http://127.0.0.1:7100 (loopback only)
+OK   Notes installs and runs from pwx-local  sealed
+OK   each app is sealed, with no origin of its own
+OK   another app can't see Notes' storage  storage from the other app's frame: blocked
+OK   Notes reopens with its data
+OK   loader registers no service worker  0 registered
+OK   every request stayed on 127.0.0.1  hosts: ['127.0.0.1']
+firefox 159.0: PASS (6/6)
+exit 0
+##### webkit local
+pwx-local 0.5.7: verified 40 files, serving http://127.0.0.1:7100 (loopback only)
+OK   Notes installs and runs from pwx-local  sealed
+OK   each app is sealed, with no origin of its own
+OK   another app can't see Notes' storage  storage from the other app's frame: blocked
+OK   Notes reopens with its data
+OK   loader registers no service worker  0 registered
+OK   every request stayed on 127.0.0.1  hosts: ['127.0.0.1']
+webkit 27.2: PASS (6/6)
+exit 0
+ALLDONE

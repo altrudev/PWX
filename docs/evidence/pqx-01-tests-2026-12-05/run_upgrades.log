@@ -1,0 +1,24 @@
+##### chromium upgrade from 0.5.1
+migrated: True | plaintext copy left: False | plaintext in vault: False
+chromium UPGRADE PASS
+##### firefox upgrade from 0.5.1
+migrated: True | plaintext copy left: False | plaintext in vault: False
+firefox UPGRADE PASS
+##### webkit upgrade from 0.5.1
+migrated: True | plaintext copy left: False | plaintext in vault: False
+webkit UPGRADE PASS
+##### chromium move from an app origin (0.4.12)
+OK   0.4.x: Notes keeps its data on its own app origin  http://127.0.0.1:8128
+OK   updated to the loader kernel  ({'ok': True, 'version': '0.5.7', 'sw': 'sha256-+DbJ/j37G0SquHV8HbWyoaT0MrSQFb3Rt1CTpUMjyss=', 'kernel': 1}, '')
+OK   an origin not yet updated: the page says the data is still there  the earlier address hasn't updated yet
+OK   Notes now runs sealed
+OK   the old origin asks, in its own frame
+OK   'Not now' moves nothing
+OK   the note moved in and the app shows it
+OK   ...encrypted (no plaintext in the loader's store)
+OK   the old origin's copy is erased
+OK   a replaced loader can't make the origin erase anything without a click  ['export-asking', 'exported']
+OK   one confirmation box at a time; a second request is refused  ['wipe-failed:another confirmation is already open']
+OK   next launch: no second offer
+chromium legacy move: PASS (12/12)
+ALLDONE

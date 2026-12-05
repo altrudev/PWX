@@ -1,0 +1,14 @@
+date_utc: 2026-12-05T08:50:02Z
+host: vps-377a113a  kernel: 7.0.0-43-generic
+commit: 5dc8f215472d87a43d185334ba3f9e6a397e58bf
+tree: b42bf9f65c78c5a4e5610b474f5d2cc8507dd476
+branch: spike
+worktree_tracked_changes: 0
+VERSION: 0.5.7
+node: v24.22.2
+go: go version go1.26.8 linux/amd64
+python: Python 3.14.4
+playwright: 1.65.2
+browser_chromium: 159.0.8154.6
+browser_firefox: 159.0
+browser_webkit: 27.2

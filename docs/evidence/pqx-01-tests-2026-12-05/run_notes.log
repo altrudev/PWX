@@ -1,0 +1,107 @@
+built packages/evil.pwx.json (logged)
+built packages/declared.pwx.json (logged)
+built packages/evil-strict.pwx.json (logged)
+built packages/notes.pwx.json (logged)
+built packages/notes-same.pwx.json (logged)
+built packages/notes-wider.pwx.json (logged)
+built packages/notes-k2.pwx.json (logged)
+built packages/notes-thief.pwx.json (logged)
+##### chromium notes
+OK   first use asks to set up encrypted app data
+OK   empty state shown
+OK   two notes listed
+OK   stored data is ciphertext (no titles, bodies or passphrase in it)
+OK   after reload the data is locked, and the app gets none
+OK   wrong passphrase refused
+OK   notes survive reload
+OK   body restored
+OK   delete works
+OK   renderer rejected nothing
+OK   app frame is sealed (opaque origin, no storage, no allow-same-origin)
+OK   no app origin used
+OK   cancelled remove keeps the app
+OK   remove takes the app out of the library
+OK   reinstalled with none of the old notes
+OK   no network contact (canary saw nothing)
+chromium 159.0.8154.6: PASS (16/16)
+exit 0
+##### firefox notes
+OK   first use asks to set up encrypted app data
+OK   empty state shown
+OK   two notes listed
+OK   stored data is ciphertext (no titles, bodies or passphrase in it)
+OK   after reload the data is locked, and the app gets none
+OK   wrong passphrase refused
+OK   notes survive reload
+OK   body restored
+OK   delete works
+OK   renderer rejected nothing
+OK   app frame is sealed (opaque origin, no storage, no allow-same-origin)
+OK   no app origin used
+OK   cancelled remove keeps the app
+OK   remove takes the app out of the library
+OK   reinstalled with none of the old notes
+OK   no network contact (canary saw nothing)
+firefox 159.0: PASS (16/16)
+exit 0
+##### webkit notes
+OK   first use asks to set up encrypted app data
+OK   empty state shown
+OK   two notes listed
+OK   stored data is ciphertext (no titles, bodies or passphrase in it)
+OK   after reload the data is locked, and the app gets none
+OK   wrong passphrase refused
+OK   notes survive reload
+OK   body restored
+OK   delete works
+OK   renderer rejected nothing
+OK   app frame is sealed (opaque origin, no storage, no allow-same-origin)
+OK   no app origin used
+OK   cancelled remove keeps the app
+OK   remove takes the app out of the library
+OK   reinstalled with none of the old notes
+OK   no network contact (canary saw nothing)
+webkit 27.2: PASS (16/16)
+exit 0
+##### chromium update consent
+OK   an update with the same access goes through as before  1.0.1
+OK   an update with more access stops and asks
+OK   it shows only what's new  Notes 1.1.0 wants new access: | Can send data to https://sync.example.com (new) | Everything else is the same as 1.0.1. | Allow and update to 1.1.0 Keep 1.0.1
+OK   ...with the new access named for the record
+OK   saying no keeps 1.0.1, running, with its data
+OK   saying yes installs 1.1.0, data kept
+chromium 159.0.8154.6 update consent: PASS (6/6)
+exit 0
+##### firefox update consent
+OK   an update with the same access goes through as before  1.0.1
+OK   an update with more access stops and asks
+OK   it shows only what's new  Notes 1.1.0 wants new access: | Can send data to https://sync.example.com (new) | Everything else is the same as 1.0.1. | Allow and update to 1.1.0 Keep 1.0.1
+OK   ...with the new access named for the record
+OK   saying no keeps 1.0.1, running, with its data
+OK   saying yes installs 1.1.0, data kept
+firefox 159.0 update consent: PASS (6/6)
+exit 0
+##### webkit update consent
+OK   an update with the same access goes through as before  1.0.1
+OK   an update with more access stops and asks
+OK   it shows only what's new  Notes 1.1.0 wants new access: | Can send data to https://sync.example.com (new) | Everything else is the same as 1.0.1. | Allow and update to 1.1.0 Keep 1.0.1
+OK   ...with the new access named for the record
+OK   saying no keeps 1.0.1, running, with its data
+OK   saying yes installs 1.1.0, data kept
+webkit 27.2 update consent: PASS (6/6)
+exit 0
+##### chromium vault device unlock
+OK   set up offers this device's unlock
+OK   a passkey was made on this device
+OK   stored record has a device-wrapped key and no plaintext
+OK   unlock card offers this device first
+OK   unlocked with this device
+OK   passphrase still unlocks (backup)
+OK   a missing passkey doesn't unlock
+OK   passphrase recovers when the passkey is gone
+OK   lockdown removes the app and drops the keys
+OK   reset erases the old data and sets up anew
+OK   a record moved to another key is refused; the rest still loads
+chromium 159.0.8154.6 vault device: PASS (11/11)
+exit 0
+ALLDONE

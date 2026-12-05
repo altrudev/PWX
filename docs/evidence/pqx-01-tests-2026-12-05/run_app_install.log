@@ -1,0 +1,71 @@
+built packages/evil.pwx.json (logged)
+built packages/declared.pwx.json (logged)
+built packages/evil-strict.pwx.json (logged)
+built packages/notes.pwx.json (logged)
+built packages/notes-same.pwx.json (logged)
+built packages/notes-wider.pwx.json (logged)
+built packages/notes-k2.pwx.json (logged)
+built packages/notes-thief.pwx.json (logged)
+##### chromium app install
+OK   an app opened from a link moves to its own address  {'path': '/app/org.example.notes/', 'search': '?src=notes', 'title': 'Notes', 'man': '/app/org.example.notes/manifest.webmanifest', 'touch': '/app/org.example.notes/icon-180.png', 'apple': 'Notes'}
+OK   ...and its page names, installs and shows the app, not PWX  {'path': '/app/org.example.notes/', 'search': '?src=notes', 'title': 'Notes', 'man': '/app/org.example.notes/manifest.webmanifest', 'touch': '/app/org.example.notes/icon-180.png', 'apple': 'Notes'}
+OK   app mode: only the app and a thin strip, no PWX page around it  iframe 654px of 700px
+OK   the strip links back to the PWX library
+OK   what the app can do is one tap away
+OK   Chromium would install the app, not PWX, from that page  ([], 'http://127.0.0.1:8100/app/org.example.notes/manifest.webmanifest')
+OK   reloading keeps the app, with its data
+OK   the library offers it too
+OK   its home address opens the app itself  running
+OK   same app, same data
+OK   the page carries the app's name  Notes
+OK   its install manifest is the app's own  {'href': 'http://127.0.0.1:8100/app/org.example.notes/manifest.webmanifest', 'name': 'Notes', 'id': '/app/org.example.notes/', 'scope': '/app/org.example.notes/', 'start': '/app/org.example.notes/?src=notes', 'display': 'standalone', 'types': ['image/png', 'image/png', 'image/png']}
+OK   the library's install never covers an app's address  /library/
+OK   its icons are made on the device  ['image/png', 'image/png', 'image/png']
+OK   Chromium finds the app installable on its own
+OK   from the home screen: the app fills the screen, no strip, no PWX page  {'x': 0, 'y': 0, 'width': 400, 'height': 760}
+OK   a fresh home-screen copy installs the app with the usual checks
+OK   an address can't install a different app under its name  rejected
+OK   a removed app's address explains itself
+chromium 159.0.8154.6: PASS (19/19)
+exit 0
+##### firefox app install
+OK   an app opened from a link moves to its own address  {'path': '/app/org.example.notes/', 'search': '?src=notes', 'title': 'Notes', 'man': '/app/org.example.notes/manifest.webmanifest', 'touch': '/app/org.example.notes/icon-180.png', 'apple': 'Notes'}
+OK   ...and its page names, installs and shows the app, not PWX  {'path': '/app/org.example.notes/', 'search': '?src=notes', 'title': 'Notes', 'man': '/app/org.example.notes/manifest.webmanifest', 'touch': '/app/org.example.notes/icon-180.png', 'apple': 'Notes'}
+OK   app mode: only the app and a thin strip, no PWX page around it  iframe 654px of 700px
+OK   the strip links back to the PWX library
+OK   what the app can do is one tap away
+OK   reloading keeps the app, with its data
+OK   the library offers it too
+OK   its home address opens the app itself  running
+OK   same app, same data
+OK   the page carries the app's name  Notes
+OK   its install manifest is the app's own  {'href': 'http://127.0.0.1:8100/app/org.example.notes/manifest.webmanifest', 'name': 'Notes', 'id': '/app/org.example.notes/', 'scope': '/app/org.example.notes/', 'start': '/app/org.example.notes/?src=notes', 'display': 'standalone', 'types': ['image/png', 'image/png', 'image/png']}
+OK   the library's install never covers an app's address  /library/
+OK   its icons are made on the device  ['image/png', 'image/png', 'image/png']
+OK   from the home screen: the app fills the screen, no strip, no PWX page  {'x': 0, 'y': 0, 'width': 400, 'height': 760}
+OK   a fresh home-screen copy installs the app with the usual checks
+OK   an address can't install a different app under its name  rejected
+OK   a removed app's address explains itself
+firefox 159.0: PASS (17/17)
+exit 0
+##### webkit app install
+OK   an app opened from a link moves to its own address  {'path': '/app/org.example.notes/', 'search': '?src=notes', 'title': 'Notes', 'man': '/app/org.example.notes/manifest.webmanifest', 'touch': '/app/org.example.notes/icon-180.png', 'apple': 'Notes'}
+OK   ...and its page names, installs and shows the app, not PWX  {'path': '/app/org.example.notes/', 'search': '?src=notes', 'title': 'Notes', 'man': '/app/org.example.notes/manifest.webmanifest', 'touch': '/app/org.example.notes/icon-180.png', 'apple': 'Notes'}
+OK   app mode: only the app and a thin strip, no PWX page around it  iframe 654px of 700px
+OK   the strip links back to the PWX library
+OK   what the app can do is one tap away
+OK   reloading keeps the app, with its data
+OK   the library offers it too
+OK   its home address opens the app itself  running
+OK   same app, same data
+OK   the page carries the app's name  Notes
+OK   its install manifest is the app's own  {'href': 'http://127.0.0.1:8100/app/org.example.notes/manifest.webmanifest', 'name': 'Notes', 'id': '/app/org.example.notes/', 'scope': '/app/org.example.notes/', 'start': '/app/org.example.notes/?src=notes', 'display': 'standalone', 'types': ['image/png', 'image/png', 'image/png']}
+OK   the library's install never covers an app's address  /library/
+OK   its icons are made on the device  ['image/png', 'image/png', 'image/png']
+OK   from the home screen: the app fills the screen, no strip, no PWX page  {'x': 0, 'y': 0, 'width': 400, 'height': 760}
+OK   a fresh home-screen copy installs the app with the usual checks
+OK   an address can't install a different app under its name  rejected
+OK   a removed app's address explains itself
+webkit 27.2: PASS (17/17)
+exit 0
+ALLDONE

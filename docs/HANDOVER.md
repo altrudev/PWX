@@ -207,6 +207,8 @@ is on.
 
 ## What's next
 
+**Priority (Valentyn Rukhaylo, 2026-12-05): PQX first.** See [`PQX-MIGRATION.md`](PQX-MIGRATION.md). PQX-01's checkout and full test run are done ([`PQX-01-EVIDENCE-2026-12-05.md`](PQX-01-EVIDENCE-2026-12-05.md)); next is owner approval of [`PQX-DECISIONS.md`](PQX-DECISIONS.md), then the test vectors, then PQX-02.
+
 Decided on 2026-11-16: the vision ([`VISION.md`](VISION.md)), the M4 design with its decisions
 ([`M4.md`](M4.md), end of file), and option 3 for signing keys ([`SIGNER-SPIKE.md`](SIGNER-SPIKE.md)).
 QUARANTINE.md: on 2026-11-19 Altru approved a spike of Part 1; on 2026-11-26 Altru approved

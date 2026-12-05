@@ -151,10 +151,10 @@ All paths below are from branch `spike` at reviewed commit `83fd1930fa3f5ad18b92
 - [x] Map publisher key history, device approval prototype, log, witness, receipt, status, and timestamp paths.
 - [x] Identify documented hosted and local loader trust boundaries.
 - [x] Record existing test entrypoints and CI evidence returned for the reviewed commit.
-- [ ] Verify the exact local checkout and working-tree cleanliness at the same commit.
-- [ ] Reconcile version/path discrepancies in the authoritative project documentation.
-- [ ] Execute the required baseline tests in the documented project environment and retain logs.
-- [ ] Finalize and approve the PQX protocol decision register and byte-for-byte test-vector plan.
+- [x] Verify the exact local checkout and working-tree cleanliness at the same commit. (2026-12-05: VPS checkout at `5dc8f21`, 0 tracked changes; see [`PQX-01-EVIDENCE-2026-12-05.md`](PQX-01-EVIDENCE-2026-12-05.md).)
+- [x] Reconcile version/path discrepancies in the authoritative project documentation. (Done in [`PQX-01-FOLLOWUP-2026-12-04.md`](PQX-01-FOLLOWUP-2026-12-04.md).)
+- [x] Execute the required baseline tests in the documented project environment and retain logs. (2026-12-05: every suite, all three engines; see [`PQX-01-EVIDENCE-2026-12-05.md`](PQX-01-EVIDENCE-2026-12-05.md).)
+- [ ] Finalize and approve the PQX protocol decision register and byte-for-byte test-vector plan. (Draft: [`PQX-DECISIONS.md`](PQX-DECISIONS.md); awaiting owner approval.)
 - [ ] Project-owner sign-off that all existing enforcement gaps are mapped.
 
 **Decision:** PQX-01 source inspection has produced a concrete baseline map, but the milestone remains open. No PQC provider, package format, key format, loader policy, live demo, or production behavior has been changed. PQX-02 is blocked until the unchecked items above have evidence and approval.

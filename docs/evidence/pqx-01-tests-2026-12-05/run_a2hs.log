@@ -1,0 +1,48 @@
+built packages/evil.pwx.json (logged)
+built packages/declared.pwx.json (logged)
+built packages/evil-strict.pwx.json (logged)
+built packages/notes.pwx.json (logged)
+built packages/notes-same.pwx.json (logged)
+built packages/notes-wider.pwx.json (logged)
+built packages/notes-k2.pwx.json (logged)
+built packages/notes-thief.pwx.json (logged)
+##### chromium add to home screen
+OK   iPhone Safari: guide appears
+OK   iPhone Safari: it does not come back on the next visit
+OK   iPhone Safari: Got it closes the guide
+OK   iPhone Safari: still gone after dismissing
+OK   iPhone Chrome: no guide
+OK   iPad: no guide
+OK   desktop Safari: no guide
+OK   iPhone Safari from the Home Screen: no guide
+OK   iPhone Safari on an app's own home address: no PWX guide
+OK   iPhone Safari: the plain install hint stays hidden while the guide shows
+chromium: PASS (10/10)
+exit 0
+##### firefox add to home screen
+OK   iPhone Safari: guide appears
+OK   iPhone Safari: it does not come back on the next visit
+OK   iPhone Safari: Got it closes the guide
+OK   iPhone Safari: still gone after dismissing
+OK   iPhone Chrome: no guide
+OK   iPad: no guide
+OK   desktop Safari: no guide
+OK   iPhone Safari from the Home Screen: no guide
+OK   iPhone Safari on an app's own home address: no PWX guide
+OK   iPhone Safari: the plain install hint stays hidden while the guide shows
+firefox: PASS (10/10)
+exit 0
+##### webkit add to home screen
+OK   iPhone Safari: guide appears
+OK   iPhone Safari: it does not come back on the next visit
+OK   iPhone Safari: Got it closes the guide
+OK   iPhone Safari: still gone after dismissing
+OK   iPhone Chrome: no guide
+OK   iPad: no guide
+OK   desktop Safari: no guide
+OK   iPhone Safari from the Home Screen: no guide
+OK   iPhone Safari on an app's own home address: no PWX guide
+OK   iPhone Safari: the plain install hint stays hidden while the guide shows
+webkit: PASS (10/10)
+exit 0
+ALLDONE

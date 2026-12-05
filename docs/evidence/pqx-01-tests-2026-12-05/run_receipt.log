@@ -1,0 +1,30 @@
+ℹ pass 6
+ℹ fail 0
+##### chromium receipts
+OK   Notes: receipt checked offline, logged with 2 witnesses  {'logged': True, 'loggedAt': 1796460922495, 'witnesses': 2, 'origin': 'dev.log.pwx.altru.dev'}
+OK   the install screen says it's in the public log
+OK   no receipt: shown as not in the public log  {'logged': False, 'reason': 'no receipt'}
+OK   no receipt: still installed (soft mode)
+OK   another app's receipt: shown as not in the public log  {'logged': False, 'reason': 'receipt is for another app or version'}
+OK   launch re-checks the stored receipt  {'logged': True, 'loggedAt': 1796460922495, 'witnesses': 2, 'origin': 'dev.log.pwx.altru.dev'}
+chromium 159.0.8154.6: PASS (6/6)
+exit 0
+##### firefox receipts
+OK   Notes: receipt checked offline, logged with 2 witnesses  {'logged': True, 'loggedAt': 1796460922495, 'witnesses': 2, 'origin': 'dev.log.pwx.altru.dev'}
+OK   the install screen says it's in the public log
+OK   no receipt: shown as not in the public log  {'logged': False, 'reason': 'no receipt'}
+OK   no receipt: still installed (soft mode)
+OK   another app's receipt: shown as not in the public log  {'logged': False, 'reason': 'receipt is for another app or version'}
+OK   launch re-checks the stored receipt  {'logged': True, 'loggedAt': 1796460922495, 'witnesses': 2, 'origin': 'dev.log.pwx.altru.dev'}
+firefox 159.0: PASS (6/6)
+exit 0
+##### webkit receipts
+OK   Notes: receipt checked offline, logged with 2 witnesses  {'logged': True, 'loggedAt': 1796460922495, 'witnesses': 2, 'origin': 'dev.log.pwx.altru.dev'}
+OK   the install screen says it's in the public log
+OK   no receipt: shown as not in the public log  {'logged': False, 'reason': 'no receipt'}
+OK   no receipt: still installed (soft mode)
+OK   another app's receipt: shown as not in the public log  {'logged': False, 'reason': 'receipt is for another app or version'}
+OK   launch re-checks the stored receipt  {'logged': True, 'loggedAt': 1796460922495, 'witnesses': 2, 'origin': 'dev.log.pwx.altru.dev'}
+webkit 27.2: PASS (6/6)
+exit 0
+ALLDONE

@@ -1,0 +1,12 @@
+OK   two witness services co-sign the empty log (tlog-witness, old 0)
+OK   witnesses co-sign at 301 (consistency from 0, clock check read 301 entries from the tiles)
+OK   Go (x/mod note + tlog, transparency-dev cosignature): OK log.pwx.example/test: size 301, log signature and 2 witness co-signatures verified, 301 entries proven from tiles
+OK   a wrong old size gets 409 with the witness's size
+OK   log grows past a full tile; after the 409 the log retries from 301 and both witnesses co-sign
+OK   Go check at size 561: OK log.pwx.example/test: size 561, log signature and 2 witness co-signatures verified, 561 entries proven from tiles
+OK   PWX reader over HTTP: entry 400 proven against the witnessed checkpoint (2 witnesses)
+OK   entries backdated by a day: both witnesses refuse
+OK   entries dated a day ahead: both witnesses refuse
+OK   rewritten history: witnesses refuse (422) and keep the conflicting checkpoint as evidence
+OK   Go also refuses the rewritten log's checkpoint (no witness co-signatures)
+static log: PASS

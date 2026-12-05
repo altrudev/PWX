@@ -1,0 +1,73 @@
+##### chromium signer
+OK   a short passphrase is refused  passphrase must be at least 8 characters
+OK   each device has its own key
+OK   only an encrypted key is stored  alg,iter,iv,kind,locked,name,pub,salt,v
+OK   key survives a browser restart
+OK   pairing code carries the phone key and its kind
+OK   wrong passphrase can't sign  wrong passphrase
+OK   phone shows what is being published  Publish Notes 1.0.0
+OK   phone: wrong passphrase keeps asking
+OK   laptop + phone approvals accepted  Approved on 2 devices
+OK   one device alone is rejected
+OK   the same device twice is rejected
+OK   a key that isn't one of the author's devices is rejected
+OK   approvals for one release don't work for another
+OK   approvals for one author don't work for another
+OK   an approval claiming another algorithm is rejected
+OK   laptop + hardware device accepted and labelled  Approved on 2 devices (1 hardware-protected)
+OK   a browser key can't claim to be hardware  Approved on 2 devices
+OK   phone shows the real package and highlights new access  talks to http://127.0.0.1:8199; talks to ws://127.0.0.1:8199
+OK   Deny gives no approval
+OK   tampered package refused on the approving device  signature: invalid signature
+chromium 159.0.8154.6: PASS (20/20)
+exit 0
+chromium: copied profile cannot sign without the passphrase (copy holds the same device: True; with the passphrase: signed)
+##### firefox signer
+OK   a short passphrase is refused  passphrase must be at least 8 characters
+OK   each device has its own key
+OK   only an encrypted key is stored  alg,iter,iv,kind,locked,name,pub,salt,v
+OK   key survives a browser restart
+OK   pairing code carries the phone key and its kind
+OK   wrong passphrase can't sign  wrong passphrase
+OK   phone shows what is being published  Publish Notes 1.0.0
+OK   phone: wrong passphrase keeps asking
+OK   laptop + phone approvals accepted  Approved on 2 devices
+OK   one device alone is rejected
+OK   the same device twice is rejected
+OK   a key that isn't one of the author's devices is rejected
+OK   approvals for one release don't work for another
+OK   approvals for one author don't work for another
+OK   an approval claiming another algorithm is rejected
+OK   laptop + hardware device accepted and labelled  Approved on 2 devices (1 hardware-protected)
+OK   a browser key can't claim to be hardware  Approved on 2 devices
+OK   phone shows the real package and highlights new access  talks to http://127.0.0.1:8199; talks to ws://127.0.0.1:8199
+OK   Deny gives no approval
+OK   tampered package refused on the approving device  signature: invalid signature
+firefox 159.0: PASS (20/20)
+exit 0
+firefox: copied profile cannot sign without the passphrase (copy holds the same device: True; with the passphrase: signed)
+##### webkit signer
+OK   a short passphrase is refused  passphrase must be at least 8 characters
+OK   each device has its own key
+OK   only an encrypted key is stored  alg,iter,iv,kind,locked,name,pub,salt,v
+OK   key survives a browser restart
+OK   pairing code carries the phone key and its kind
+OK   wrong passphrase can't sign  wrong passphrase
+OK   phone shows what is being published  Publish Notes 1.0.0
+OK   phone: wrong passphrase keeps asking
+OK   laptop + phone approvals accepted  Approved on 2 devices
+OK   one device alone is rejected
+OK   the same device twice is rejected
+OK   a key that isn't one of the author's devices is rejected
+OK   approvals for one release don't work for another
+OK   approvals for one author don't work for another
+OK   an approval claiming another algorithm is rejected
+OK   laptop + hardware device accepted and labelled  Approved on 2 devices (1 hardware-protected)
+OK   a browser key can't claim to be hardware  Approved on 2 devices
+OK   phone shows the real package and highlights new access  talks to http://127.0.0.1:8199; talks to ws://127.0.0.1:8199
+OK   Deny gives no approval
+OK   tampered package refused on the approving device  signature: invalid signature
+webkit 27.2: PASS (20/20)
+exit 0
+webkit: copied profile cannot sign without the passphrase (copy holds the same device: True; with the passphrase: signed)
+ALLDONE
