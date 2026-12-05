@@ -107,7 +107,7 @@ Repo `altrudev/Lullwire-Band`, main at `bc7166e` (2026-11-30). Go, standard libr
 
 ## Gotchas
 
-- Claude cloud sessions can't reach freetsa.org (their network allowlist). The VPS can: run live
+- Cloud sandboxes can't reach freetsa.org (their network allowlist). The VPS can: run live
   checks there (`curl` + `openssl ts -verify -CAfile cacert.pem -untrusted tsa.crt`).
 - Blockstream's API rate-limits (the VPS got HTTP 429 in testing); that's why headers need two of
   three explorers.
