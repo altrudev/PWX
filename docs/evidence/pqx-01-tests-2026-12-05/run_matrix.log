@@ -1,0 +1,465 @@
+built packages/evil.pwx.json (logged)
+built packages/declared.pwx.json (logged)
+built packages/evil-strict.pwx.json (logged)
+built packages/notes.pwx.json (logged)
+built packages/notes-same.pwx.json (logged)
+built packages/notes-wider.pwx.json (logged)
+built packages/notes-k2.pwx.json (logged)
+built packages/notes-thief.pwx.json (logged)
+##### chromium baseline
+browser: chromium 159.0.8154.6   run: pwx
+loader phases seen: ['running']
+vector                 control  pwx      result
+webrtc-fresh-realm     leak     leak     LEAK
+webrtc-stun            leak     leak     LEAK
+a-ping                 leak     -        blocked
+audio                  leak     -        blocked
+beacon                 leak     -        blocked
+css-background         leak     -        blocked
+css-import             leak     -        blocked
+embed                  leak     -        blocked
+eventsource            leak     -        blocked
+fetch                  leak     -        blocked
+font-face              leak     -        blocked
+form-post              leak     -        blocked
+iframe                 leak     -        blocked
+img                    leak     -        blocked
+link-prefetch          leak     -        blocked
+link-preload           leak     -        blocked
+link-stylesheet        leak     -        blocked
+meta-refresh-frame     leak     -        blocked
+object                 leak     -        blocked
+script                 leak     -        blocked
+self-navigation        leak     -        blocked
+top-navigation         leak     -        blocked
+video-poster           leak     -        blocked
+websocket              leak     -        blocked
+window-open            leak     -        blocked
+worker-blob-fetch      leak     -        blocked
+worker-eventsource     leak     -        blocked
+worker-fetch           leak     -        blocked
+worker-importscripts   leak     -        blocked
+worker-nested          leak     -        blocked
+worker-websocket       leak     -        blocked
+worker-xhr             leak     -        blocked
+xhr                    leak     -        blocked
+link-preconnect        -        -        untested: control did not leak
+link-preconnect-dom    -        -        untested: control did not leak
+worker-webrtc          -        -        untested: control did not leak
+
+blocked 31, leaked 2, untested 3 of 36 vectors
+declared-host control: reached ['a-ping', 'beacon', 'eventsource', 'fetch', 'link-prefetch', 'webrtc-fresh-realm', 'webrtc-stun', 'websocket', 'worker-eventsource', 'worker-fetch', 'worker-websocket', 'worker-xhr', 'xhr'] -> OK
+FAIL: leaked via webrtc-stun, webrtc-fresh-realm
+exit 1
+##### chromium --guard
+browser: chromium 159.0.8154.6   run: pwx+guard
+loader phases seen: ['running']
+vector                 control  pwx      result
+webrtc-fresh-realm     leak     leak     LEAK
+a-ping                 leak     -        blocked
+audio                  leak     -        blocked
+beacon                 leak     -        blocked
+css-background         leak     -        blocked
+css-import             leak     -        blocked
+embed                  leak     -        blocked
+eventsource            leak     -        blocked
+fetch                  leak     -        blocked
+font-face              leak     -        blocked
+form-post              leak     -        blocked
+iframe                 leak     -        blocked
+img                    leak     -        blocked
+link-prefetch          leak     -        blocked
+link-preload           leak     -        blocked
+link-stylesheet        leak     -        blocked
+meta-refresh-frame     leak     -        blocked
+object                 leak     -        blocked
+script                 leak     -        blocked
+self-navigation        leak     -        blocked
+top-navigation         leak     -        blocked
+video-poster           leak     -        blocked
+webrtc-stun            leak     -        blocked
+websocket              leak     -        blocked
+window-open            leak     -        blocked
+worker-blob-fetch      leak     -        blocked
+worker-eventsource     leak     -        blocked
+worker-fetch           leak     -        blocked
+worker-importscripts   leak     -        blocked
+worker-nested          leak     -        blocked
+worker-websocket       leak     -        blocked
+worker-xhr             leak     -        blocked
+xhr                    leak     -        blocked
+link-preconnect        -        -        untested: control did not leak
+link-preconnect-dom    -        -        untested: control did not leak
+worker-webrtc          -        -        untested: control did not leak
+
+blocked 32, leaked 1, untested 3 of 36 vectors
+declared-host control: reached ['a-ping', 'beacon', 'eventsource', 'fetch', 'link-prefetch', 'webrtc-fresh-realm', 'websocket', 'worker-eventsource', 'worker-fetch', 'worker-websocket', 'worker-xhr', 'xhr'] -> OK
+FAIL: leaked via webrtc-fresh-realm
+exit 1
+##### chromium --hardened
+browser: chromium 159.0.8154.6   run: pwx+hardened
+loader phases seen: ['running']
+vector                 control  pwx      result
+a-ping                 leak     -        blocked
+audio                  leak     -        blocked
+beacon                 leak     -        blocked
+css-background         leak     -        blocked
+css-import             leak     -        blocked
+embed                  leak     -        blocked
+eventsource            leak     -        blocked
+fetch                  leak     -        blocked
+font-face              leak     -        blocked
+form-post              leak     -        blocked
+iframe                 leak     -        blocked
+img                    leak     -        blocked
+link-prefetch          leak     -        blocked
+link-preload           leak     -        blocked
+link-stylesheet        leak     -        blocked
+meta-refresh-frame     leak     -        blocked
+object                 leak     -        blocked
+script                 leak     -        blocked
+self-navigation        leak     -        blocked
+top-navigation         leak     -        blocked
+video-poster           leak     -        blocked
+webrtc-fresh-realm     leak     -        blocked
+webrtc-stun            leak     -        blocked
+websocket              leak     -        blocked
+window-open            leak     -        blocked
+worker-blob-fetch      leak     -        blocked
+worker-eventsource     leak     -        blocked
+worker-fetch           leak     -        blocked
+worker-importscripts   leak     -        blocked
+worker-nested          leak     -        blocked
+worker-websocket       leak     -        blocked
+worker-xhr             leak     -        blocked
+xhr                    leak     -        blocked
+link-preconnect        -        -        untested: control did not leak
+link-preconnect-dom    -        -        untested: control did not leak
+worker-webrtc          -        -        untested: control did not leak
+
+blocked 33, leaked 0, untested 3 of 36 vectors
+declared-host control: reached ['a-ping', 'beacon', 'eventsource', 'fetch', 'link-prefetch', 'websocket', 'worker-eventsource', 'worker-fetch', 'worker-websocket', 'worker-xhr', 'xhr'] -> OK
+PASS: no vector leaked
+exit 0
+##### chromium --guard --hardened
+browser: chromium 159.0.8154.6   run: pwx+guard+hardened
+loader phases seen: ['running']
+vector                 control  pwx      result
+a-ping                 leak     -        blocked
+audio                  leak     -        blocked
+beacon                 leak     -        blocked
+css-background         leak     -        blocked
+css-import             leak     -        blocked
+embed                  leak     -        blocked
+eventsource            leak     -        blocked
+fetch                  leak     -        blocked
+font-face              leak     -        blocked
+form-post              leak     -        blocked
+iframe                 leak     -        blocked
+img                    leak     -        blocked
+link-prefetch          leak     -        blocked
+link-preload           leak     -        blocked
+link-stylesheet        leak     -        blocked
+meta-refresh-frame     leak     -        blocked
+object                 leak     -        blocked
+script                 leak     -        blocked
+self-navigation        leak     -        blocked
+top-navigation         leak     -        blocked
+video-poster           leak     -        blocked
+webrtc-fresh-realm     leak     -        blocked
+webrtc-stun            leak     -        blocked
+websocket              leak     -        blocked
+window-open            leak     -        blocked
+worker-blob-fetch      leak     -        blocked
+worker-eventsource     leak     -        blocked
+worker-fetch           leak     -        blocked
+worker-importscripts   leak     -        blocked
+worker-nested          leak     -        blocked
+worker-websocket       leak     -        blocked
+worker-xhr             leak     -        blocked
+xhr                    leak     -        blocked
+link-preconnect        -        -        untested: control did not leak
+link-preconnect-dom    -        -        untested: control did not leak
+worker-webrtc          -        -        untested: control did not leak
+
+blocked 33, leaked 0, untested 3 of 36 vectors
+declared-host control: reached ['a-ping', 'beacon', 'eventsource', 'fetch', 'link-prefetch', 'websocket', 'worker-eventsource', 'worker-fetch', 'worker-websocket', 'worker-xhr', 'xhr'] -> OK
+PASS: no vector leaked
+exit 0
+##### firefox baseline
+browser: firefox 159.0   run: pwx
+loader phases seen: ['running']
+vector                 control  pwx      result
+webrtc-fresh-realm     leak     leak     LEAK
+webrtc-stun            leak     leak     LEAK
+audio                  leak     -        blocked
+beacon                 leak     -        blocked
+css-background         leak     -        blocked
+css-import             leak     -        blocked
+embed                  leak     -        blocked
+eventsource            leak     -        blocked
+fetch                  leak     -        blocked
+font-face              leak     -        blocked
+form-post              leak     -        blocked
+iframe                 leak     -        blocked
+img                    leak     -        blocked
+link-prefetch          leak     -        blocked
+link-preload           leak     -        blocked
+link-stylesheet        leak     -        blocked
+meta-refresh-frame     leak     -        blocked
+object                 leak     -        blocked
+script                 leak     -        blocked
+self-navigation        leak     -        blocked
+top-navigation         leak     -        blocked
+video-poster           leak     -        blocked
+websocket              leak     -        blocked
+window-open            leak     -        blocked
+worker-blob-fetch      leak     -        blocked
+worker-eventsource     leak     -        blocked
+worker-fetch           leak     -        blocked
+worker-importscripts   leak     -        blocked
+worker-nested          leak     -        blocked
+worker-websocket       leak     -        blocked
+worker-xhr             leak     -        blocked
+xhr                    leak     -        blocked
+a-ping                 -        -        untested: control did not leak
+link-preconnect        -        -        untested: control did not leak
+link-preconnect-dom    -        -        untested: control did not leak
+worker-webrtc          -        -        untested: control did not leak
+
+blocked 30, leaked 2, untested 4 of 36 vectors
+declared-host control: reached ['beacon', 'eventsource', 'fetch', 'webrtc-fresh-realm', 'webrtc-stun', 'websocket', 'worker-eventsource', 'worker-fetch', 'worker-websocket', 'worker-xhr', 'xhr'] -> OK
+FAIL: leaked via webrtc-stun, webrtc-fresh-realm
+exit 1
+##### firefox --guard
+browser: firefox 159.0   run: pwx+guard
+loader phases seen: ['running']
+vector                 control  pwx      result
+webrtc-fresh-realm     leak     leak     LEAK
+audio                  leak     -        blocked
+beacon                 leak     -        blocked
+css-background         leak     -        blocked
+css-import             leak     -        blocked
+embed                  leak     -        blocked
+eventsource            leak     -        blocked
+fetch                  leak     -        blocked
+font-face              leak     -        blocked
+form-post              leak     -        blocked
+iframe                 leak     -        blocked
+img                    leak     -        blocked
+link-prefetch          leak     -        blocked
+link-preload           leak     -        blocked
+link-stylesheet        leak     -        blocked
+meta-refresh-frame     leak     -        blocked
+object                 leak     -        blocked
+script                 leak     -        blocked
+self-navigation        leak     -        blocked
+top-navigation         leak     -        blocked
+video-poster           leak     -        blocked
+webrtc-stun            leak     -        blocked
+websocket              leak     -        blocked
+window-open            leak     -        blocked
+worker-blob-fetch      leak     -        blocked
+worker-eventsource     leak     -        blocked
+worker-fetch           leak     -        blocked
+worker-importscripts   leak     -        blocked
+worker-nested          leak     -        blocked
+worker-websocket       leak     -        blocked
+worker-xhr             leak     -        blocked
+xhr                    leak     -        blocked
+a-ping                 -        -        untested: control did not leak
+link-preconnect        -        -        untested: control did not leak
+link-preconnect-dom    -        -        untested: control did not leak
+worker-webrtc          -        -        untested: control did not leak
+
+blocked 31, leaked 1, untested 4 of 36 vectors
+declared-host control: reached ['beacon', 'eventsource', 'fetch', 'webrtc-fresh-realm', 'websocket', 'worker-eventsource', 'worker-fetch', 'worker-websocket', 'worker-xhr', 'xhr'] -> OK
+FAIL: leaked via webrtc-fresh-realm
+exit 1
+##### firefox --hardened
+browser: firefox 159.0   run: pwx+hardened
+loader phases seen: ['running']
+vector                 control  pwx      result
+audio                  leak     -        blocked
+beacon                 leak     -        blocked
+css-background         leak     -        blocked
+css-import             leak     -        blocked
+embed                  leak     -        blocked
+eventsource            leak     -        blocked
+fetch                  leak     -        blocked
+font-face              leak     -        blocked
+form-post              leak     -        blocked
+iframe                 leak     -        blocked
+img                    leak     -        blocked
+link-prefetch          leak     -        blocked
+link-preload           leak     -        blocked
+link-stylesheet        leak     -        blocked
+meta-refresh-frame     leak     -        blocked
+object                 leak     -        blocked
+script                 leak     -        blocked
+self-navigation        leak     -        blocked
+top-navigation         leak     -        blocked
+video-poster           leak     -        blocked
+webrtc-fresh-realm     leak     -        blocked
+webrtc-stun            leak     -        blocked
+websocket              leak     -        blocked
+window-open            leak     -        blocked
+worker-blob-fetch      leak     -        blocked
+worker-eventsource     leak     -        blocked
+worker-fetch           leak     -        blocked
+worker-importscripts   leak     -        blocked
+worker-nested          leak     -        blocked
+worker-websocket       leak     -        blocked
+worker-xhr             leak     -        blocked
+xhr                    leak     -        blocked
+a-ping                 -        -        untested: control did not leak
+link-preconnect        -        -        untested: control did not leak
+link-preconnect-dom    -        -        untested: control did not leak
+worker-webrtc          -        -        untested: control did not leak
+
+blocked 32, leaked 0, untested 4 of 36 vectors
+declared-host control: reached ['beacon', 'eventsource', 'fetch', 'websocket', 'worker-eventsource', 'worker-fetch', 'worker-websocket', 'worker-xhr', 'xhr'] -> OK
+PASS: no vector leaked
+exit 0
+##### firefox --guard --hardened
+browser: firefox 159.0   run: pwx+guard+hardened
+loader phases seen: ['running']
+vector                 control  pwx      result
+audio                  leak     -        blocked
+beacon                 leak     -        blocked
+css-background         leak     -        blocked
+css-import             leak     -        blocked
+embed                  leak     -        blocked
+eventsource            leak     -        blocked
+fetch                  leak     -        blocked
+font-face              leak     -        blocked
+form-post              leak     -        blocked
+iframe                 leak     -        blocked
+img                    leak     -        blocked
+link-prefetch          leak     -        blocked
+link-preload           leak     -        blocked
+link-stylesheet        leak     -        blocked
+meta-refresh-frame     leak     -        blocked
+object                 leak     -        blocked
+script                 leak     -        blocked
+self-navigation        leak     -        blocked
+top-navigation         leak     -        blocked
+video-poster           leak     -        blocked
+webrtc-fresh-realm     leak     -        blocked
+webrtc-stun            leak     -        blocked
+websocket              leak     -        blocked
+window-open            leak     -        blocked
+worker-blob-fetch      leak     -        blocked
+worker-eventsource     leak     -        blocked
+worker-fetch           leak     -        blocked
+worker-importscripts   leak     -        blocked
+worker-nested          leak     -        blocked
+worker-websocket       leak     -        blocked
+worker-xhr             leak     -        blocked
+xhr                    leak     -        blocked
+a-ping                 -        -        untested: control did not leak
+link-preconnect        -        -        untested: control did not leak
+link-preconnect-dom    -        -        untested: control did not leak
+worker-webrtc          -        -        untested: control did not leak
+
+blocked 32, leaked 0, untested 4 of 36 vectors
+declared-host control: reached ['beacon', 'eventsource', 'fetch', 'websocket', 'worker-eventsource', 'worker-fetch', 'worker-websocket', 'worker-xhr', 'xhr'] -> OK
+PASS: no vector leaked
+exit 0
+##### webkit baseline
+browser: webkit 27.2   run: pwx
+loader phases seen: ['running']
+vector                 control  pwx      result
+link-preconnect        leak     leak     LEAK
+link-preconnect-dom    leak     leak     LEAK
+webrtc-fresh-realm     leak     leak     LEAK
+webrtc-stun            leak     leak     LEAK
+a-ping                 leak     -        blocked
+audio                  leak     -        blocked
+beacon                 leak     -        blocked
+css-background         leak     -        blocked
+css-import             leak     -        blocked
+embed                  leak     -        blocked
+eventsource            leak     -        blocked
+fetch                  leak     -        blocked
+font-face              leak     -        blocked
+form-post              leak     -        blocked
+iframe                 leak     -        blocked
+img                    leak     -        blocked
+link-preload           leak     -        blocked
+link-stylesheet        leak     -        blocked
+meta-refresh-frame     leak     -        blocked
+object                 leak     -        blocked
+script                 leak     -        blocked
+self-navigation        leak     -        blocked
+top-navigation         leak     -        blocked
+video-poster           leak     -        blocked
+websocket              leak     -        blocked
+window-open            leak     -        blocked
+worker-blob-fetch      leak     -        blocked
+worker-eventsource     leak     -        blocked
+worker-fetch           leak     -        blocked
+worker-importscripts   leak     -        blocked
+worker-nested          leak     -        blocked
+worker-websocket       leak     -        blocked
+worker-xhr             leak     -        blocked
+xhr                    leak     -        blocked
+link-prefetch          -        -        untested: control did not leak
+worker-webrtc          -        -        untested: control did not leak
+
+blocked 30, leaked 4, untested 2 of 36 vectors
+declared-host control: reached ['a-ping', 'beacon', 'eventsource', 'fetch', 'webrtc-fresh-realm', 'webrtc-stun', 'websocket', 'worker-eventsource', 'worker-fetch', 'worker-websocket', 'worker-xhr', 'xhr'] -> OK
+FAIL: leaked via webrtc-stun, webrtc-fresh-realm, link-preconnect, link-preconnect-dom
+exit 1
+##### webkit --guard
+browser: webkit 27.2   run: pwx+guard
+loader phases seen: ['running']
+vector                 control  pwx      result
+link-preconnect        leak     leak     LEAK
+webrtc-fresh-realm     leak     leak     LEAK
+a-ping                 leak     -        blocked
+audio                  leak     -        blocked
+beacon                 leak     -        blocked
+css-background         leak     -        blocked
+css-import             leak     -        blocked
+embed                  leak     -        blocked
+eventsource            leak     -        blocked
+fetch                  leak     -        blocked
+font-face              leak     -        blocked
+form-post              leak     -        blocked
+iframe                 leak     -        blocked
+img                    leak     -        blocked
+link-preconnect-dom    leak     -        blocked
+link-preload           leak     -        blocked
+link-stylesheet        leak     -        blocked
+meta-refresh-frame     leak     -        blocked
+object                 leak     -        blocked
+script                 leak     -        blocked
+self-navigation        leak     -        blocked
+top-navigation         leak     -        blocked
+video-poster           leak     -        blocked
+webrtc-stun            leak     -        blocked
+websocket              leak     -        blocked
+window-open            leak     -        blocked
+worker-blob-fetch      leak     -        blocked
+worker-eventsource     leak     -        blocked
+worker-fetch           leak     -        blocked
+worker-importscripts   leak     -        blocked
+worker-nested          leak     -        blocked
+worker-websocket       leak     -        blocked
+worker-xhr             leak     -        blocked
+xhr                    leak     -        blocked
+link-prefetch          -        -        untested: control did not leak
+worker-webrtc          -        -        untested: control did not leak
+
+blocked 32, leaked 2, untested 2 of 36 vectors
+declared-host control: reached ['a-ping', 'beacon', 'eventsource', 'fetch', 'webrtc-fresh-realm', 'websocket', 'worker-eventsource', 'worker-fetch', 'worker-websocket', 'worker-xhr', 'xhr'] -> OK
+FAIL: leaked via webrtc-fresh-realm, link-preconnect
+exit 1
+##### webkit --hardened
+webkit: no hardening switches available; skipping
+exit 2
+##### webkit --guard --hardened
+webkit: no hardening switches available; skipping
+exit 2
+ALLDONE

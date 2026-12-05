@@ -1,0 +1,37 @@
+##### chromium bootstrap trust
+OK   genuine package installed through the app origin's own verification  {'type': 'installed'}
+OK   refused: raw files and headers (the old protocol)  {'type': 'install-failed', 'error': 'expected a signed package'}
+OK   refused: package signed with another key  {'type': 'install-failed', 'error': 'publisher changed'}
+OK   refused: genuine package with a changed file  {'type': 'install-failed', 'error': 'files: hash mismatch app/main.js'}
+OK   refused: older genuine version (rollback)  {'type': 'install-failed', 'error': '0.0.1 is older than installed 1.0.0'}
+OK   refused: same version, different contents  {'type': 'install-failed', 'error': 'version 1.0.0 was already installed with different co
+OK   refused: another app's genuine package  {'type': 'install-failed', 'error': 'this origin belongs to org.example.notes, not org.exa
+OK   wipe request without the user's click erases nothing  {'type': 'timeout'}
+OK   accepted: newer genuine version from the same publisher  {'type': 'installed'}
+chromium 159.0.8154.6: PASS (9/9)
+exit 0
+##### firefox bootstrap trust
+OK   genuine package installed through the app origin's own verification  {'type': 'installed'}
+OK   refused: raw files and headers (the old protocol)  {'type': 'install-failed', 'error': 'expected a signed package'}
+OK   refused: package signed with another key  {'type': 'install-failed', 'error': 'publisher changed'}
+OK   refused: genuine package with a changed file  {'type': 'install-failed', 'error': 'files: hash mismatch app/main.js'}
+OK   refused: older genuine version (rollback)  {'type': 'install-failed', 'error': '0.0.1 is older than installed 1.0.0'}
+OK   refused: same version, different contents  {'type': 'install-failed', 'error': 'version 1.0.0 was already installed with different co
+OK   refused: another app's genuine package  {'type': 'install-failed', 'error': 'this origin belongs to org.example.notes, not org.exa
+OK   wipe request without the user's click erases nothing  {'type': 'timeout'}
+OK   accepted: newer genuine version from the same publisher  {'type': 'installed'}
+firefox 159.0: PASS (9/9)
+exit 0
+##### webkit bootstrap trust
+OK   genuine package installed through the app origin's own verification  {'type': 'installed'}
+OK   refused: raw files and headers (the old protocol)  {'type': 'install-failed', 'error': 'expected a signed package'}
+OK   refused: package signed with another key  {'type': 'install-failed', 'error': 'publisher changed'}
+OK   refused: genuine package with a changed file  {'type': 'install-failed', 'error': 'files: hash mismatch app/main.js'}
+OK   refused: older genuine version (rollback)  {'type': 'install-failed', 'error': '0.0.1 is older than installed 1.0.0'}
+OK   refused: same version, different contents  {'type': 'install-failed', 'error': 'version 1.0.0 was already installed with different co
+OK   refused: another app's genuine package  {'type': 'install-failed', 'error': 'this origin belongs to org.example.notes, not org.exa
+OK   wipe request without the user's click erases nothing  {'type': 'timeout'}
+OK   accepted: newer genuine version from the same publisher  {'type': 'installed'}
+webkit 27.2: PASS (9/9)
+exit 0
+ALLDONE

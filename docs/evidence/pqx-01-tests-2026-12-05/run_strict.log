@@ -1,0 +1,60 @@
+built packages/evil.pwx.json (logged)
+built packages/declared.pwx.json (logged)
+built packages/evil-strict.pwx.json (logged)
+built packages/notes.pwx.json (logged)
+built packages/notes-same.pwx.json (logged)
+built packages/notes-wider.pwx.json (logged)
+built packages/notes-k2.pwx.json (logged)
+built packages/notes-thief.pwx.json (logged)
+##### chromium strict
+browser: chromium 159.0.8154.6   run: strict runtime
+WebRTC available in worker: ['False']
+strict-fetch             leak     -        blocked
+strict-iframe            leak     -        blocked
+strict-img               leak     -        blocked
+strict-link-stylesheet   leak     -        blocked
+strict-object            leak     -        blocked
+strict-script            leak     -        blocked
+strict-style-attr        leak     -        blocked
+strict-style-import      leak     -        blocked
+strict-video-poster      leak     -        blocked
+strict-link-preconnect   -        -        untested: control did not leak
+renderer rejected: ['attr:attr:src', 'attr:attr:style', 'create:tag:iframe', 'create:tag:link', 'create:tag:object', 'create:tag:script', 'create:tag:style', 'create:tag:video']
+undeclared storage: refused
+PASS: no vector leaked
+exit 0
+##### firefox strict
+browser: firefox 159.0   run: strict runtime
+WebRTC available in worker: ['False']
+strict-fetch             leak     -        blocked
+strict-iframe            leak     -        blocked
+strict-img               leak     -        blocked
+strict-link-stylesheet   leak     -        blocked
+strict-object            leak     -        blocked
+strict-script            leak     -        blocked
+strict-style-attr        leak     -        blocked
+strict-style-import      leak     -        blocked
+strict-video-poster      leak     -        blocked
+strict-link-preconnect   -        -        untested: control did not leak
+renderer rejected: ['attr:attr:src', 'attr:attr:style', 'create:tag:iframe', 'create:tag:link', 'create:tag:object', 'create:tag:script', 'create:tag:style', 'create:tag:video']
+undeclared storage: refused
+PASS: no vector leaked
+exit 0
+##### webkit strict
+browser: webkit 27.2   run: strict runtime
+WebRTC available in worker: ['False']
+strict-fetch             leak     -        blocked
+strict-iframe            leak     -        blocked
+strict-img               leak     -        blocked
+strict-link-preconnect   leak     -        blocked
+strict-link-stylesheet   leak     -        blocked
+strict-object            leak     -        blocked
+strict-script            leak     -        blocked
+strict-style-attr        leak     -        blocked
+strict-style-import      leak     -        blocked
+strict-video-poster      leak     -        blocked
+renderer rejected: ['attr:attr:src', 'attr:attr:style', 'create:tag:iframe', 'create:tag:link', 'create:tag:object', 'create:tag:script', 'create:tag:style', 'create:tag:video']
+undeclared storage: refused
+PASS: no vector leaked
+exit 0
+ALLDONE

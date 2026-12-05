@@ -1,0 +1,19 @@
+unit	exit=0	seconds=0
+run_strict	exit=0	seconds=94
+run_notes	exit=0	seconds=51
+run_app_install	exit=0	seconds=25
+run_offline	exit=0	seconds=24
+run_local	exit=0	seconds=14
+run_loader_update	exit=0	seconds=32
+run_a2hs	exit=0	seconds=21
+run_trust	exit=0	seconds=56
+run_receipt	exit=0	seconds=18
+run_release_status	exit=0	seconds=61
+run_log	exit=0	seconds=79
+run_static_log	exit=0	seconds=7
+run_signer	exit=0	seconds=47
+run_upgrades	exit=0	seconds=104
+run_matrix	exit=0	seconds=1200
+guard_ext	exit=0	seconds=10
+audit	exit=0	seconds=233
+DONE

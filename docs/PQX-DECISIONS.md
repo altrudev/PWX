@@ -1,0 +1,159 @@
+# PQX decision register
+
+**Project owner:** Valentyn Rukhaylo  
+**Status:** draft for owner approval, 2026-12-05. Nothing here is decided until it's marked
+**Approved**. Closing PQX-01 needs these approved ([`PQX-MIGRATION.md`](PQX-MIGRATION.md),
+section 13).  
+**Baseline:** `spike` at `5dc8f21` (0.5.7).
+
+Each item has options, a recommendation and the reason. Approve, change or reject each one.
+
+## Measured on 2026-12-05 (VPS, Playwright, localhost page)
+
+| Engine | Native WebCrypto ML-DSA-44/65/87 | `SubtleCrypto.supports` | Ed25519 |
+| --- | --- | --- | --- |
+| Chromium 159.0.8154.6 | yes: sign and verify work; ML-DSA-65 signature 3,309 bytes; `context` accepted | yes | yes |
+| Firefox 159.0 | no (`NotSupportedError`) | no | yes |
+| WebKit 27.2 | no (`NotSupportedError`) | no | yes |
+
+So PWX can't rely on native ML-DSA yet; it needs a portable implementation in every engine. In
+Chromium, the native implementation is a free, independent second verifier for tests.
+
+## D1. Canonical bytes
+
+- **Recommendation: keep `canonicalize` in `lib/pwx-verify.mjs` and name it an RFC 8785 (JCS)
+  subset.** It already accepts only strings, safe integers, booleans and null, sorts keys by
+  UTF-16 code units and escapes strings like `JSON.stringify`, which is what JCS specifies for
+  those types. Duplicate keys are already rejected by the strict parser.
+- Add for v1: a written rule set (no floats, NFC not applied: strings are signed as given, paths
+  ASCII only as today), and vectors proving byte equality with an independent JCS implementation.
+- Alternative: a new binary format. Rejected: more code, no gain.
+
+## D2. Domain separation
+
+- **ML-DSA:** the domain tag is the FIPS 204 `context` (Chromium accepts it natively, tested above).
+  The message is the canonical statement bytes.
+- **Ed25519 and P-256:** they have no context parameter, so the signed message is
+  `len(tag) as one byte || tag || canonical bytes`, the same length-prefixed header Chrome's
+  WebCrypto guidance uses for classical fallbacks.
+- One construction per algorithm, never both. Tags as in PQX-MIGRATION.md section 3.2.
+- **v0 stays as it is** (no tag). Tags apply from v1 statements only.
+
+## D3. Key identifiers
+
+- **Recommendation:** v1 keys use the migration plan's derivation,
+  `<alg>:<base64url(SHA-256(utf8(algId) || 0x00 || rawPublicKey))>`. v0 key IDs
+  (`lib/pwx-keys.mjs`: SHA-256 of the canonical key object) stay valid for v0 data.
+- Vectors give both IDs for the same Ed25519 key, so the mapping is checkable.
+
+## D4. Hybrid signature binding
+
+- **Recommendation:** both signatures cover the **same** statement, and the statement itself lists
+  the policy (`v1-hybrid`), the algorithms and the key IDs. Removing either signature, or
+  changing the list, breaks the other. An unsigned envelope field never chooses the policy.
+- Envelope: `"sigs": [{ "alg": "ed25519", "kid": "…", "sig": "…" }, { "alg": "ml-dsa-65", … }]`,
+  exactly one per required algorithm, duplicates rejected.
+- Reason: published analysis argues an Ed25519 + ML-DSA double signature stays far safer than
+  ML-DSA alone for years, since implementation flaws in new ML-DSA code are the likelier failure.
+
+## D5. ML-DSA implementation
+
+- **Recommendation: `@noble/post-quantum`**, a small, auditable pure-JS library (ML-DSA, SLH-DSA),
+  vendored as one pinned file with its hash, no npm at runtime, matching PWX's no-build rule.
+- Use native WebCrypto ML-DSA only where `SubtleCrypto.supports` says yes **and** the vectors
+  pass; otherwise the vendored file. Both paths must produce identical verify results.
+- PQX-02 must record the exact version, source commit, any independent audit and its scope, and
+  run FIPS 204 test vectors, malformed-input tests and the Chromium native cross-check.
+  Recent research found specification bugs in other ML-DSA libraries, so KATs plus
+  cross-implementation checks are required, not optional.
+- Alternative: a WASM build of PQClean or liboqs. Heavier and adds a build step; keep as fallback.
+
+## D6. v0 → hybrid upgrade event
+
+There's no old ML-DSA key to sign the switch. **Recommendation:** reuse M4's rules.
+
+1. The current Ed25519 key signs the `v0-to-hybrid-upgrade` event, which carries the new ML-DSA
+   public key.
+2. The new ML-DSA key signs the same event (proof of possession).
+3. The event is logged and witnessed, and takes effect after M4's **7-day wait**, during which the
+   committed recovery key can cancel it.
+4. After it takes effect, v0 packages from that publisher are refused.
+
+A stolen Ed25519 key can try to upgrade, but the 7-day wait and the recovery key stop it, as for
+rotations today.
+
+## D7. Recovery and release root keys
+
+- **Option A:** ML-DSA-65 for everything.
+- **Option B (recommended): SLH-DSA for the few root keys** (recovery key, loader release key),
+  ML-DSA-65 for everyday signing. SLH-DSA relies only on hash functions, the most conservative
+  choice; its larger, slower signatures don't matter for keys used a few times a year. Needs the
+  size check in D10 and a QR test for the printed recovery key.
+
+## D8. First install with no history (offline)
+
+- **Recommendation:** a first install pins the publisher's policy from the package's bundled
+  receipt and checkpoint, and the install screen says plainly when it couldn't check the public
+  log ("first time on this device; not checked against the public log").
+- It never claims the package is the latest release or that no upgrade happened.
+
+## D9. Freshness of offline proofs
+
+- **Recommendation:** reuse the existing 30-day rule (0.4.12's "last checked" prompt). Keep the
+  highest checkpoint seen; never accept an older one. Show "known good as of <date>" for
+  offline checks, never "not revoked".
+
+## D10. Size and work limits
+
+Proposed caps, all checked before any signature work:
+
+| Item | Cap |
+| --- | --- |
+| ML-DSA-65 public key / signature | exactly 1,952 / 3,309 bytes |
+| Ed25519 public key / signature | exactly 32 / 64 bytes |
+| Signatures per statement | 4 |
+| Key events per publisher held offline | 256 |
+| Proof bundle in a package | 256 KiB |
+| Witness cosignatures per checkpoint | 16 |
+
+## D11. Witnesses
+
+- **Recommendation:** required PQX policy (`v1-pqc` required anywhere) waits for at least two
+  witnesses, one run by someone other than ALTRU. Until then the loader keeps saying "one witness".
+
+## D12. Receipt enforcement
+
+- **Recommendation:** receipts stay in soft mode through PQX-03. Required mode follows M4's rollout
+  and isn't flipped by PQX work.
+
+## D13. Time evidence
+
+- **FreeTSA tokens** are RSA-signed: legacy evidence, never shown as quantum-safe.
+- **OpenTimestamps** anchors are hash-based: record them as **durable** time evidence. A release
+  logged and anchored before large quantum computers exist stays provably existing at that time.
+
+## D14. Passphrase key derivation
+
+- **Recommendation:** keep PBKDF2-SHA-256 at 600,000 iterations (already stored per record, so it
+  can be raised). Argon2id isn't in WebCrypto in any of the three engines; revisit when it is.
+
+## D15. Loader trust anchor
+
+- **Recommendation:** `pwx-local` (and later ALTRU OS) is the independent anchor. The hosted tier
+  is documented as **not** independently anchored, and the loader's PQ check isn't claimed as
+  end-to-end loader integrity there.
+
+## Test-vector plan (after approval)
+
+For each signed object type (package release, publisher key event, device approval, log
+checkpoint, witness receipt, loader release):
+
+1. Statement JSON and its canonical bytes (hex), SHA-256.
+2. Domain-tagged message bytes for Ed25519 and P-256; the ML-DSA context.
+3. Signatures with fixed test keys: Ed25519 from RFC 8032; ML-DSA-65 from a fixed seed with
+   deterministic signing; P-256 as verify-only vectors (WebCrypto ECDSA signatures are random).
+4. v0 and v1 key IDs for each test key.
+5. Negative vectors: every rejection in PQX-MIGRATION.md section 11, each with its expected
+   `PQX_ERR_*` code.
+
+Vectors live in `spike/tests/vectors/pqx/` and are checked in all three engines and in Node.

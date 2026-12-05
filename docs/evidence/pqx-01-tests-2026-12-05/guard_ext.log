@@ -1,0 +1,11 @@
+OK   control (no extension): unsigned sw.js gets installed
+OK   extension verifies the signed sw.js  {'ok': True, 'version': '0.5.7', 'at': 1796462442267}
+OK   signed worker installs with the extension on
+OK   extension rejects the unsigned sw.js  {'ok': False, 'error': "sw.js doesn't match the signed release", 'at': 1796462443246}
+OK   browser's update fetch is blocked  failed: Failed to update a ServiceWorker for scope ('http://127.0.0.1:8100/') with script ('http://127.0.0.1:8
+OK   no new worker installed; loader not locked
+OK   old verified worker still serves the loader
+OK   extension verifies a newer signed sw.js  {'ok': True, 'version': '0.5.8', 'at': 1796462448230}
+OK   signed new worker is let through, and the kernel page locks  updated
+OK   extension refuses to go back to an older release  {'ok': False, 'error': 'release 0.5.7 is older than 0.5.8', 'at': 1796462448276}
+chromium 159.0.8154.6 + PWX Guard: PASS (10/10)
