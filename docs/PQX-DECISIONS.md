@@ -58,6 +58,10 @@ Chromium, the native implementation is a free, independent second verifier for t
 
 ## D5. ML-DSA implementation
 
+**Approved by Valentyn Rukhaylo, 2026-12-05:** `@noble/post-quantum` 0.7.1 under the conditions in
+[`audits/noble-post-quantum-0.7.1.md`](audits/noble-post-quantum-0.7.1.md).
+
+
 - **Audited 2026-12-05:** [`audits/noble-post-quantum-0.7.1.md`](audits/noble-post-quantum-0.7.1.md) — fit for
   PWX's use under the conditions listed there (pure mode only, fixed context tags, 13 pinned
   files, wrapped calls, signing rules, permanent cross-checks, deliberate updates).
@@ -87,6 +91,11 @@ rotations today.
 
 ## D7. Recovery and release root keys
 
+**Approved by Valentyn Rukhaylo, 2026-12-05:** Option B with **SLH-DSA-SHA2-128s** for the root keys
+(recovery key, loader release key) and ML-DSA-65 for everyday signing. The SHA2 set is chosen over
+SHAKE for speed in browsers (audit section 6); the QR test for the printed recovery key is still due.
+
+
 - **Option A:** ML-DSA-65 for everything.
 - **Option B (recommended): SLH-DSA for the few root keys** (recovery key, loader release key),
   ML-DSA-65 for everyday signing. SLH-DSA relies only on hash functions, the most conservative
@@ -114,7 +123,7 @@ Proposed caps, all checked before any signature work:
 | --- | --- |
 | ML-DSA-65 public key / signature | exactly 1,952 / 3,309 bytes |
 | Ed25519 public key / signature | exactly 32 / 64 bytes |
-| SLH-DSA-SHA2-128s public key / signature (if chosen in D7) | exactly 32 / 7,856 bytes |
+| SLH-DSA-SHA2-128s public key / signature (D7) | exactly 32 / 7,856 bytes |
 | Signatures per statement | 4 |
 | Key events per publisher held offline | 256 |
 | Proof bundle in a package | 256 KiB |
