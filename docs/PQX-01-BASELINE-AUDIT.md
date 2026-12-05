@@ -7,7 +7,7 @@
 **Tree:** `ff1b3b9541b8211ed876bc2f4aaf177030bf2379`  
 **Review date:** 2026-12-04  
 **Review type:** GitHub source/tree inspection; not a local checkout or execution of the test suite  
-**Gate status:** **OPEN — PQX-01 is not complete; PQC implementation is not authorized yet.**
+**Gate status:** **CLOSED 2026-12-05** — every checklist item below is done and signed off by the project owner. PQX-02 is authorized.
 
 ## 1. Executive result
 
@@ -154,7 +154,7 @@ All paths below are from branch `spike` at reviewed commit `83fd1930fa3f5ad18b92
 - [x] Verify the exact local checkout and working-tree cleanliness at the same commit. (2026-12-05: VPS checkout at `5dc8f21`, 0 tracked changes; see [`PQX-01-EVIDENCE-2026-12-05.md`](PQX-01-EVIDENCE-2026-12-05.md).)
 - [x] Reconcile version/path discrepancies in the authoritative project documentation. (Done in [`PQX-01-FOLLOWUP-2026-12-04.md`](PQX-01-FOLLOWUP-2026-12-04.md).)
 - [x] Execute the required baseline tests in the documented project environment and retain logs. (2026-12-05: every suite, all three engines; see [`PQX-01-EVIDENCE-2026-12-05.md`](PQX-01-EVIDENCE-2026-12-05.md).)
-- [ ] Finalize and approve the PQX protocol decision register and byte-for-byte test-vector plan. (Draft: [`PQX-DECISIONS.md`](PQX-DECISIONS.md); awaiting owner approval.)
-- [ ] Project-owner sign-off that all existing enforcement gaps are mapped.
+- [x] Finalize and approve the PQX protocol decision register and byte-for-byte test-vector plan. ([`PQX-DECISIONS.md`](PQX-DECISIONS.md), approved 2026-12-05.)
+- [x] Project-owner sign-off that all existing enforcement gaps are mapped. (Valentyn Rukhaylo, 2026-12-05.)
 
 **Decision:** PQX-01 source inspection has produced a concrete baseline map, but the milestone remains open. No PQC provider, package format, key format, loader policy, live demo, or production behavior has been changed. PQX-02 is blocked until the unchecked items above have evidence and approval.
