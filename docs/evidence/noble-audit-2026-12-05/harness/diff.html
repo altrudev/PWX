@@ -1,0 +1,116 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>noble vs native ML-DSA</title>
+<script type="importmap">
+{ "imports": {
+  "@noble/post-quantum/": "/node_modules/@noble/post-quantum/",
+  "@noble/hashes/": "/node_modules/@noble/hashes/",
+  "@noble/curves/": "/node_modules/@noble/curves/",
+  "@noble/ciphers/": "/node_modules/@noble/ciphers/"
+} }
+</script>
+<script type="module">
+import { ml_dsa44, ml_dsa65, ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
+import { slh_dsa_sha2_128s, slh_dsa_shake_128s } from '@noble/post-quantum/slh-dsa.js';
+const ALG = { 'ML-DSA-44': ml_dsa44, 'ML-DSA-65': ml_dsa65, 'ML-DSA-87': ml_dsa87 };
+const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
+const ri = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+const hex = (u) => Array.from(u, (b) => b.toString(16).padStart(2, '0')).join('');
+
+async function nativeVerify(name, pkBytes, sig, msg, ctx) {
+  try {
+    const pk = await crypto.subtle.importKey('raw-public', pkBytes, { name }, false, ['verify']);
+    return await crypto.subtle.verify({ name, context: ctx }, pk, sig, msg);
+  } catch (e) { return 'throw:' + e.name; }
+}
+function nobleVerify(name, pk, sig, msg, ctx) {
+  try { return ALG[name].verify(sig, msg, pk, { context: ctx }); } catch (e) { return 'throw:' + (e.constructor?.name ?? 'Error'); }
+}
+const asBool = (v) => v === true;   // any throw counts as "rejected"
+
+// Mutations of a valid signature. ML-DSA sig = c~ || z (packed) || hints (omega + K bytes).
+function mutate(sig, lens, kind) {
+  const s = sig.slice();
+  const hintStart = s.length - (lens.omega + lens.K);
+  switch (kind) {
+    case 'bitflip': { const i = ri(s.length); s[i] ^= 1 << ri(8); return s; }
+    case 'ctilde': { s[ri(lens.ctilde)] ^= 0xff; return s; }
+    case 'z-byte': { const i = lens.ctilde + ri(hintStart - lens.ctilde); s[i] = ri(256); return s; }
+    case 'z-max': { const i = lens.ctilde + ri(hintStart - lens.ctilde); s[i] = 0xff; s[i + 1 < hintStart ? i + 1 : i] = 0xff; return s; }
+    case 'hint-count': { s[hintStart + lens.omega + ri(lens.K)] = ri(256); return s; }
+    case 'hint-order': { const i = hintStart + ri(lens.omega - 1); [s[i], s[i + 1]] = [s[i + 1], s[i]]; return s; }
+    case 'hint-pad': { s[hintStart + lens.omega - 1] = 1 + ri(255); return s; }
+    case 'hint-dup': { const i = hintStart + ri(lens.omega - 1); s[i + 1] = s[i]; return s; }
+    case 'truncate': return s.subarray(0, s.length - 1 - ri(16));
+    case 'extend': { const t = new Uint8Array(s.length + 1 + ri(4)); t.set(s); return t; }
+    case 'zero': return new Uint8Array(s.length);
+    default: throw new Error(kind);
+  }
+}
+const KINDS = ['bitflip', 'ctilde', 'z-byte', 'z-max', 'hint-count', 'hint-order', 'hint-pad', 'hint-dup', 'truncate', 'extend', 'zero'];
+const PARAMS = { 'ML-DSA-44': { omega: 80, K: 4, ctilde: 32 }, 'ML-DSA-65': { omega: 55, K: 6, ctilde: 48 }, 'ML-DSA-87': { omega: 75, K: 8, ctilde: 64 } };
+
+window.runDiff = async (name, keys, mutsPerKey) => {
+  const alg = ALG[name], lens = PARAMS[name];
+  const r = { name, keys, seedKeygenMatch: 0, nativeSig_nobleOk: 0, nobleSig_nativeOk: 0, detSigMatch: 0,
+    mutations: 0, agree: 0, bothReject: 0, bothAcceptUnchanged: 0, bothAcceptChanged: [], disagreements: [], ctx256: null };
+  for (let k = 0; k < keys; k++) {
+    // 1) Same seed -> same public key in both implementations.
+    const seed = rnd(32);
+    const nk = await crypto.subtle.importKey('raw-seed', seed, { name }, true, ['sign']);
+    const npub = await crypto.subtle.getPublicKey(nk, ['verify']);
+    const npubRaw = new Uint8Array(await crypto.subtle.exportKey('raw-public', npub));
+    const { publicKey, secretKey } = alg.keygen(seed);
+    if (hex(npubRaw) === hex(publicKey)) r.seedKeygenMatch++;
+    const msg = rnd(ri(300)), ctx = rnd(ri(256));
+    // 2) Native signs -> noble verifies; noble signs -> native verifies.
+    const nsig = new Uint8Array(await crypto.subtle.sign({ name, context: ctx }, nk, msg));
+    if (nobleVerify(name, publicKey, nsig, msg, ctx) === true) r.nativeSig_nobleOk++;
+    const bsig = alg.sign(msg, secretKey, { context: ctx });
+    if ((await nativeVerify(name, publicKey, bsig, msg, ctx)) === true) r.nobleSig_nativeOk++;
+    // 3) Deterministic noble signature verifies natively too.
+    const dsig = alg.sign(msg, secretKey, { context: ctx, extraEntropy: false });
+    if ((await nativeVerify(name, publicKey, dsig, msg, ctx)) === true) r.detSigMatch++;
+    // 4) Mutated signatures, messages, contexts and keys: both must give the same answer.
+    for (let m = 0; m < mutsPerKey; m++) {
+      const kind = KINDS[m % KINDS.length];
+      const base = m % 2 ? nsig : bsig;
+      let s = mutate(base, lens, kind), mm = msg, cc = ctx, pk = publicKey;
+      if (m % 13 === 5) { mm = msg.slice(); if (mm.length) mm[ri(mm.length)] ^= 1; else mm = Uint8Array.of(0); s = base; }
+      if (m % 17 === 7) { cc = ctx.slice(); if (cc.length) cc[ri(cc.length)] ^= 1; else cc = Uint8Array.of(0); s = base; }
+      if (m % 19 === 11) { pk = publicKey.slice(); pk[32 + ri(pk.length - 32)] ^= 1 << ri(8); s = base; }
+      const a = await nativeVerify(name, pk, s, mm, cc), b = nobleVerify(name, pk, s, mm, cc);
+      r.mutations++;
+      if (asBool(a) === asBool(b)) { r.agree++; if (!asBool(a)) r.bothReject++; else { const same = hex(s) === hex(base) && mm === msg && cc === ctx && pk === publicKey; if (same) r.bothAcceptUnchanged++; else if (r.bothAcceptChanged.length < 20) r.bothAcceptChanged.push({ kind, sig: hex(s), base: hex(base) }); } }
+      else if (r.disagreements.length < 20) r.disagreements.push({ kind, native: a, noble: b, sig: hex(s), msg: hex(mm), ctx: hex(cc), pk: hex(pk) });
+    }
+  }
+  // 5) A 256-byte context must be refused by both.
+  const { publicKey, secretKey } = alg.keygen(rnd(32));
+  let nobleCtx; try { alg.sign(Uint8Array.of(1), secretKey, { context: new Uint8Array(256) }); nobleCtx = 'accepted'; } catch { nobleCtx = 'refused'; }
+  const nk2 = await crypto.subtle.importKey('raw-seed', rnd(32), { name }, false, ['sign']);
+  let nativeCtx; try { await crypto.subtle.sign({ name, context: new Uint8Array(256) }, nk2, Uint8Array.of(1)); nativeCtx = 'accepted'; } catch { nativeCtx = 'refused'; }
+  r.ctx256 = { noble: nobleCtx, native: nativeCtx };
+  return r;
+};
+
+window.bench = async () => {
+  const out = {};
+  const msg = rnd(1024);
+  for (const [name, alg] of Object.entries(ALG)) {
+    const { publicKey, secretKey } = alg.keygen(rnd(32));
+    let t = performance.now(); let sig; for (let i = 0; i < 20; i++) sig = alg.sign(msg, secretKey);
+    const sign = (performance.now() - t) / 20;
+    t = performance.now(); for (let i = 0; i < 50; i++) alg.verify(sig, msg, publicKey);
+    out[name] = { signMs: +sign.toFixed(2), verifyMs: +((performance.now() - t) / 50).toFixed(2) };
+  }
+  for (const [name, alg] of [['SLH-DSA-SHA2-128s', slh_dsa_sha2_128s], ['SLH-DSA-SHAKE-128s', slh_dsa_shake_128s]]) {
+    const { publicKey, secretKey } = alg.keygen();
+    let t = performance.now(); const sig = alg.sign(msg, secretKey); const sign = performance.now() - t;
+    t = performance.now(); for (let i = 0; i < 5; i++) alg.verify(sig, msg, publicKey);
+    out[name] = { signMs: +sign.toFixed(0), verifyMs: +((performance.now() - t) / 5).toFixed(2), sigBytes: sig.length };
+  }
+  return out;
+};
+window.ready = true;
+</script>

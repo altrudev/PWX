@@ -1,0 +1,14 @@
+{
+ "alg": "SLH-DSA-SHA2-128f",
+ "openssl": "OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)",
+ "keys": 100,
+ "seedSameKey": 100,
+ "nobleAcceptsOpenssl": 100,
+ "deterministicBytesEqual": 100,
+ "opensslAcceptsNoble": 100,
+ "opensslSelfCheck": 100,
+ "mutations": 4000,
+ "agree": 4000,
+ "bothAcceptChanged": 0,
+ "disagreements": []
+}

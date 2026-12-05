@@ -1,0 +1,44 @@
+{
+ "ml-dsa-65": {
+  "inputsUnchangedByVerify": true,
+  "offsetViewVerify": true,
+  "validSig": "returned true",
+  "wrongCtx": "returned false",
+  "noCtxWhenSignedWithCtx": "returned false",
+  "sigTooShort": "returned false",
+  "sigTooLong": "returned false",
+  "sigNotBytes": "threw TypeError: \"signature\" expected Uint8Array, got type=object",
+  "pkTooShort": "threw RangeError: \"publicKey\" expected Uint8Array of length 1952, got length=1951",
+  "pkAllZero": "returned false",
+  "ctx256": "threw RangeError: context should be 255 bytes or less",
+  "unknownOption": "threw TypeError: unexpected option \"hedged\"; expected one of: context",
+  "emptyMessage": "returned true",
+  "skWrongLength": "threw RangeError: \"secretKey\" expected Uint8Array of length 4032, got length=4031",
+  "tenMiBMessage": "true in 1217 ms",
+  "deterministicRepeatable": true,
+  "hedgedDiffers": true,
+  "lengths": {
+   "secretKey": 4032,
+   "publicKey": 1952,
+   "seed": 32,
+   "signature": 3309,
+   "signRand": 32
+  }
+ },
+ "slh-dsa-sha2-128s": {
+  "inputsUnchangedByVerify": true,
+  "offsetViewVerify": true,
+  "validSig": "returned true",
+  "wrongCtx": "returned false",
+  "noCtxWhenSignedWithCtx": "returned false",
+  "sigTooShort": "returned false",
+  "sigTooLong": "returned false",
+  "sigNotBytes": "threw TypeError: \"signature\" expected Uint8Array, got type=object",
+  "pkTooShort": "threw RangeError: \"publicKey\" expected Uint8Array of length 32, got length=31",
+  "pkAllZero": "returned false",
+  "ctx256": "threw RangeError: context should be 255 bytes or less",
+  "unknownOption": "threw TypeError: unexpected option \"hedged\"; expected one of: context",
+  "emptyMessage": "returned true",
+  "skWrongLength": "threw RangeError: \"secretKey\" expected Uint8Array of length 64, got length=63"
+ }
+}
