@@ -1,6 +1,6 @@
 # PWX handover
 
-For the next person (or chat) picking up PWX. Last updated 2026-12-02, at spike release **0.5.7** (key history, public mirror).
+For the next person (or chat) picking up PWX. Last updated 2026-12-05, at spike release **0.5.8** (How it works page; PQX-01 closed).
 Read [`../README.md`](../README.md) for what PWX is, [`SPEC.md`](SPEC.md) for how it works and
 [`AUDIT.md`](AUDIT.md) for the security record, [`VISION.md`](VISION.md) for where PWX is going,
 [`M4.md`](M4.md) for the approved signing and log design, [`SIGNER-SPIKE.md`](SIGNER-SPIKE.md) for
@@ -45,8 +45,8 @@ Phones on 0.4.x move their Notes data in from the app origin after a click in th
 frame (`tests/run_upgrades.sh`). Step B (decided 2026-11-30): Standard apps stay on app origins
 for now.
 
-**Live demo:** [pwx.altru.dev](https://pwx.altru.dev), release **0.5.7** (since 2026-12-02; live
-demo test 13/13 in all three engines). Publisher key history is checked on the device (0.5.6), and the
+**Live demo:** [pwx.altru.dev](https://pwx.altru.dev), release **0.5.8** (since 2026-12-05: the updated How it works page, with
+what PWX replaces, sealed and encrypted apps, the public record and the roadmap; live demo test 13/13 in all three engines). 0.5.7 (since 2026-12-02) added the mirror below. Publisher key history is checked on the device (0.5.6), and the
 status list is cross-checked against its public mirror, `github.com/altrudev/pwx-log-mirror` (0.5.7;
 `deploy-demo.sh` pushes it from `~/pwx-log-mirror`). Updates that ask for more access show only what's new and
 need their own yes (0.5.5). The public log's checkpoint is time-stamped by FreeTSA
@@ -54,7 +54,7 @@ need their own yes (0.5.5). The public log's checkpoint is time-stamped by FreeT
 timer finishes pending proofs, remove with `systemctl --user disable --now pwx-anchor.timer`), and Notes shows "Existed by …, by an outside clock". Notes runs sealed and its data is encrypted on the device. It shows Notes as "In the public log": the **public log**
 is served at <https://pwx.altru.dev/log/> (origin `pwx.altru.dev/log`) and co-signed by ALTRU's
 witness `witness-1.altru.dev`. Deploy with `bash tools/deploy-demo.sh`. Earlier sites are backed
-up on WHC as `~/pwx-backup-0.4.7.tgz`, `~/pwx-backup-0.4.9.tgz` and `~/pwx-backup-0.4.12.tgz` `~/pwx-backup-0.5.2.tgz`, `~/pwx-backup-0.5.3.tgz` to `~/pwx-backup-0.5.6.tgz` (rollback to 0.5.6: `ssh whc 'cd ~ && rm -rf pwx.altru.dev pwx-apps.altru.dev && tar xzf pwx-backup-0.5.6.tgz'`). Installable since 0.4.5: the library at `/library/`, and each app
+up on WHC as `~/pwx-backup-0.4.7.tgz`, `~/pwx-backup-0.4.9.tgz` and `~/pwx-backup-0.4.12.tgz` `~/pwx-backup-0.5.2.tgz`, `~/pwx-backup-0.5.3.tgz` to `~/pwx-backup-0.5.7.tgz` (rollback to 0.5.7: `ssh whc 'cd ~ && rm -rf pwx.altru.dev pwx-apps.altru.dev && tar xzf pwx-backup-0.5.7.tgz'`). Installable since 0.4.5: the library at `/library/`, and each app
 at its own home address `/app/<id>/`.
 
 ## Where everything lives

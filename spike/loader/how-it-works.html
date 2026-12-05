@@ -1,24 +1,26 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How PWX works</title>
-<meta name="description" content="What PWX is for, what's inside a PWX app, how it's checked, why each app gets its own private storage, and how to try it.">
+<meta name="description" content="What PWX is for and what it replaces, what's inside a PWX app, how it's checked, how apps are sealed and their data encrypted, the roadmap, and how to try it.">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="theme-color" content="#1E1A2E"><meta name="apple-mobile-web-app-title" content="PWX">
 <link rel="stylesheet" href="/loader.css"></head>
 <body class="doc">
 <header class="bar">
   <a class="mark" href="/">PWX</a>
-  <nav><a href="/">Demo</a><a href="https://github.com/altrudev/PWX">GitHub</a></nav>
+  <nav><a href="/">Demo</a><a href="https://altru.dev/pwx">About</a><a href="https://github.com/altrudev/PWX">GitHub</a></nav>
 </header>
 
 <main>
 <section class="doc-head">
   <h1>How PWX works</h1>
-  <p class="lede">The short version: an app is a signed package. Your device checks it before it runs,
-  and the browser holds it to what it declared. Here's the longer version, with pictures.</p>
+  <p class="lede">The short version: an app is a signed package. Your device checks it every time it opens,
+  the browser holds it to what it declared, and its data stays on your device, encrypted. Here's the
+  longer version, with pictures.</p>
   <nav class="toc" aria-label="On this page">
-    <a href="#vision">Why PWX</a><a href="#inside">What's inside</a><a href="#open">Opening an app</a>
-    <a href="#rooms">Private storage</a><a href="#use">Using the demo</a><a href="#make">Making an app</a>
-    <a href="#limits">Limits today</a><a href="#join">Get involved</a>
+    <a href="#vision">Why PWX</a><a href="#replace">What it replaces</a><a href="#inside">What's inside</a>
+    <a href="#open">Opening an app</a><a href="#sealed">Sealed and encrypted</a><a href="#record">The public record</a>
+    <a href="#use">Using the demo</a><a href="#make">Making an app</a><a href="#limits">Limits today</a>
+    <a href="#roadmap">Roadmap</a><a href="#join">Get involved</a>
   </nav>
 </section>
 
@@ -46,8 +48,29 @@
     <li><strong>Safe for AI-made software.</strong> An app an AI wrote can still only do what its signed
     manifest says.</li>
   </ul>
-  <p class="fine">Most of this is designed and partly built; see <a href="#limits">limits today</a>. The full
-  plan is in <a href="https://github.com/altrudev/PWX/blob/spike/docs/VISION.md">VISION.md</a>.</p>
+  <p class="fine">Some of this is built and in the demo, some is designed; see the <a href="#roadmap">roadmap</a>.
+  The full plan is in <a href="https://github.com/altrudev/PWX/blob/spike/docs/VISION.md">VISION.md</a>.</p>
+</section>
+
+<section id="replace" class="doc-sec">
+  <h2>What PWX is meant to replace</h2>
+  <p>PWX doesn't replace the web or your device. It replaces the middlemen and the guesswork around apps.</p>
+  <ul class="checks">
+    <li><strong>App stores as gatekeepers.</strong> A PWX app installs from a link or a file on any device,
+    and the checks happen on your device, not in a review queue.</li>
+    <li><strong>Installers that can do anything.</strong> An <code>.exe</code>, <code>.apk</code> or
+    <code>.dmg</code> gets near-full access once opened. A PWX app gets only what its signed manifest says.</li>
+    <li><strong>Privacy policies.</strong> "We don't share your data" becomes "this app can't contact any
+    host but these", enforced by the browser.</li>
+    <li><strong>Accounts and cloud lock-in.</strong> No sign-up, no server holding your data. It stays on
+    your device, encrypted, and the app keeps working offline.</li>
+    <li><strong>Platform-bound app builders.</strong> Whatever made the app, by hand or with AI, it's one
+    file you own.</li>
+    <li><strong>Static documents</strong> <em>(planned)</em>. Invitations, menus, receipts and forms that
+    actually do something, offline and signed.</li>
+    <li><strong>Unfair platform deals</strong> <em>(planned)</em>. Musicians, artists and authors selling
+    direct, with licenses you can check offline.</li>
+  </ul>
 </section>
 
 <section id="inside" class="doc-sec">
@@ -82,6 +105,8 @@
       <text x="372" y="226" class="d-small">every file must match</text>
     </svg>
   </figure>
+  <p class="fine">Packages also carry a receipt that proves the release is in the public log, with an outside
+  time stamp (see <a href="#record">the public record</a>).</p>
 </section>
 
 <section id="open" class="doc-sec">
@@ -112,53 +137,74 @@
       </g>
     </svg>
   </figure>
+  <p>Your device also checks, offline:</p>
+  <ul class="checks">
+    <li><strong>The publisher's key history.</strong> A key the publisher rotated away or reported stolen
+    can't sign a new release.</li>
+    <li><strong>Withdrawn or revoked releases.</strong> A withdrawn version shows the publisher's message; a
+    revoked one won't start, and its data is kept.</li>
+    <li><strong>Updates that want more.</strong> If a new version asks for more access than the one you have,
+    it stops and shows only what's new. Saying no keeps the version you have.</li>
+  </ul>
 </section>
 
-<section id="rooms" class="doc-sec">
-  <h2>Each app gets its own private storage</h2>
-  <p>Browsers keep each web address's data in its own locked drawer. So the demo gives every app its own
-  address: <strong>app1</strong> to <strong>app4.pwx.altru.dev</strong>. You never visit those
-  directly; this page opens apps there, inside a sealed frame. One app can't read another's notes, and
-  app code can't touch the PWX runtime.</p>
+<section id="sealed" class="doc-sec">
+  <h2>Sealed apps, encrypted data</h2>
+  <p>Strict apps, like Notes, run inside a sealed box that the loader builds from the checked files. The box
+  can't reach the page, the loader or any other app. Their data is stored by the loader, encrypted, and
+  unlocked by your passphrase or, if your device supports it, your fingerprint, face or PIN.</p>
   <figure class="diagram">
-    <svg viewBox="0 0 760 270" role="img" aria-labelledby="rooms-t">
-      <title id="rooms-t">The loader at pwx.altru.dev opens each app in a sealed frame on its own address, app1 to app4, each with its own storage. Walls between apps block access.</title>
-      <rect x="10" y="10" width="740" height="250" rx="16" class="d-box"/>
+    <svg viewBox="0 0 760 290" role="img" aria-labelledby="sealed-t">
+      <title id="sealed-t">The loader at pwx.altru.dev runs each Strict app in its own sealed box and keeps each app's data in an encrypted vault unlocked by you. Walls between the boxes block access. Ordinary web-page apps still use their own addresses, app1 to app4.</title>
+      <rect x="10" y="10" width="740" height="270" rx="16" class="d-box"/>
       <text x="30" y="42" class="d-title">pwx.altru.dev, the loader you see</text>
       <text x="30" y="66" class="d-text">checks apps, keeps your library, asks before installing</text>
-      <g>
-        <rect x="30" y="92" width="160" height="148" rx="12" class="d-card"/><text x="110" y="120" class="d-c b">Notes</text><text x="110" y="142" class="d-c d-mono-s">app3.pwx.altru.dev</text>
-        <rect x="56" y="162" width="108" height="56" rx="8" class="d-store"/><text x="110" y="195" class="d-c">its data</text>
-        <rect x="210" y="92" width="160" height="148" rx="12" class="d-card"/><text x="290" y="120" class="d-c b">Another app</text><text x="290" y="142" class="d-c d-mono-s">app1.pwx.altru.dev</text>
-        <rect x="236" y="162" width="108" height="56" rx="8" class="d-store"/><text x="290" y="195" class="d-c">its data</text>
-        <rect x="390" y="92" width="160" height="148" rx="12" class="d-card dash"/><text x="470" y="166" class="d-c">free</text>
-        <rect x="570" y="92" width="160" height="148" rx="12" class="d-card dash"/><text x="650" y="166" class="d-c">free</text>
-        <line x1="200" y1="100" x2="200" y2="232" class="d-wall"/><line x1="380" y1="100" x2="380" y2="232" class="d-wall"/>
-        <line x1="560" y1="100" x2="560" y2="232" class="d-wall"/>
-      </g>
+      <rect x="30" y="88" width="170" height="104" rx="12" class="d-card"/><text x="115" y="118" class="d-c b">Notes</text><text x="115" y="142" class="d-c">sealed box</text>
+      <rect x="230" y="88" width="170" height="104" rx="12" class="d-card dash"/><text x="315" y="118" class="d-c b">Next Strict app</text><text x="315" y="142" class="d-c">its own sealed box</text>
+      <line x1="215" y1="96" x2="215" y2="186" class="d-wall"/>
+      <rect x="30" y="206" width="370" height="58" rx="10" class="d-store"/><text x="215" y="232" class="d-c b">Encrypted vault, one space per app</text><text x="215" y="252" class="d-c">unlocked by your passphrase or device unlock</text>
+      <line x1="430" y1="96" x2="430" y2="264" class="d-wall"/>
+      <rect x="460" y="88" width="270" height="176" rx="12" class="d-card"/>
+      <text x="595" y="118" class="d-c b">Ordinary web-page apps</text>
+      <text x="595" y="146" class="d-c">each on its own address,</text>
+      <text x="595" y="168" class="d-c d-mono-s">app1 … app4.pwx.altru.dev</text>
+      <text x="595" y="196" class="d-c">with its own private storage</text>
     </svg>
   </figure>
-  <p class="fine">Four addresses is the smallest setup that works today. A planned change runs every app in
-  a sealed box on one address, after which these extra addresses go away.</p>
+  <p>The loader's core never changes after it's installed. If a web host ever swapped it, the loader would
+  notice, lock itself and tell you; your apps and their data stay on the device.</p>
+</section>
+
+<section id="record" class="doc-sec">
+  <h2>A public record, with an outside clock</h2>
+  <p>Every release goes into a public, append-only <a href="/log/">log</a> in open, standard formats. A
+  witness co-signs it, a public mirror on GitHub keeps a second copy that your device compares, and its
+  checkpoints are time-stamped by FreeTSA and anchored in Bitcoin through OpenTimestamps. That's why Notes
+  can show "Existed by …, by an outside clock": a time ALTRU doesn't control. A release published in secret
+  would stand out.</p>
 </section>
 
 <section id="offline" class="doc-sec">
   <h2>On your device, even offline</h2>
   <p>Installed apps and their data live on your device. Opening an app sends nothing to any server, and
   works with no connection at all. The loader itself is a signed release: your browser keeps a verified
-  copy and checks it again every time it's used.</p>
+  copy and checks it again every time it's used. At most once a day the loader fetches the public release
+  list, from this site and from its mirror, to learn about withdrawn or revoked releases.</p>
 </section>
 
 <section id="use" class="doc-sec">
   <h2>Using the demo</h2>
   <ol class="howto">
     <li><strong>Open <a href="/">pwx.altru.dev</a></strong> and choose <em>Try the Notes app</em>.</li>
-    <li><strong>Read what it can do</strong> and who made it, then choose <em>Install</em>. Nothing installs
-    until you do.</li>
-    <li><strong>Write a note.</strong> It's saved on this device only.</li>
+    <li><strong>Read what it can do</strong>, who made it and that it's in the public log, then choose
+    <em>Install</em>. Nothing installs until you do.</li>
+    <li><strong>Choose a passphrase.</strong> It protects Notes' data. The demo then offers to use your
+    fingerprint, face or PIN next time, where your device supports it.</li>
+    <li><strong>Write a note.</strong> It's saved on this device only, encrypted.</li>
     <li><strong>Come back any time:</strong> Notes is in <em>Your apps</em>, and opens offline.</li>
-    <li><strong>On a phone:</strong> use your browser's <em>Add to Home Screen</em> to keep PWX like an
-    app. On iPhone that's Share, then Add to Home Screen.</li>
+    <li><strong>On a phone:</strong> add Notes to your home screen from a running Notes page, and it opens
+    full screen as the app alone. On iPhone that's Share, then Add to Home Screen.</li>
+    <li><strong>What it can do</strong> shows the app's limits and when its status was last checked.</li>
     <li><strong>Remove</strong> erases the app and everything it stored, after you confirm.</li>
     <li><strong>Have a .pwx file?</strong> <em>Install from a .pwx file</em> runs the same checks.</li>
   </ol>
@@ -169,30 +215,58 @@
   <p>Any web app works as a starting point. Write a manifest that says what it may do, then pack and
   sign it. The tools are in the <a href="https://github.com/altrudev/PWX/tree/spike/spike">spike folder
   on GitHub</a> (<code>tools/pack.mjs</code>); the format is in
-  <a href="https://github.com/altrudev/PWX/blob/spike/docs/SPEC.md">SPEC.md</a>. A simpler packer for
-  everyone, and signing with two of your devices, are in progress.</p>
+  <a href="https://github.com/altrudev/PWX/blob/spike/docs/SPEC.md">SPEC.md</a>. A packer web page for
+  everyone, and signing with two of your devices, are on the roadmap.</p>
 </section>
 
 <section id="limits" class="doc-sec">
   <h2>Limits today, plainly</h2>
   <ul class="checks">
     <li><strong>This is an early demo.</strong> Don't keep important data here yet.</li>
-    <li><strong>The hosted demo trusts its web host for the page itself.</strong> App files are checked on
-    your device, and the loader locks itself if its host swaps it, but a host can still change what this
-    page is. The local version, <code>pwx-local</code>, doesn't have this gap.</li>
-    <li><strong>Some browsers leak a little for standard apps.</strong> WebRTC in every browser, and link
-    preconnect in Safari, can't be fully blocked for apps that use the page directly. Strict apps, like
-    Notes, avoid both.</li>
-    <li><strong>A stolen maker key can't be stopped yet.</strong> The public log, revocation and two-device
-    signing that fix this are designed and prototyped, not yet in the demo.</li>
+    <li><strong>A stolen maker key isn't fully stopped yet.</strong> Releases are logged and your device
+    checks the maker's key history, but a release missing from the log is shown, not refused; there's one
+    witness (ALTRU's); and two-device signing isn't built yet.</li>
+    <li><strong>The hosted demo trusts its web host for the page itself.</strong> The loader's core never
+    changes and locks itself if swapped, and sealed apps' data is encrypted, but ordinary web-page apps keep
+    data on their own address, which a host that controls the server could reach. The local version,
+    <code>pwx-local</code>, doesn't have this gap.</li>
+    <li><strong>Some browsers leak a little for ordinary web-page apps.</strong> WebRTC in every browser, and
+    link preconnect in Safari, can't be fully blocked for apps that use the page directly. Sealed apps,
+    like Notes, avoid both.</li>
+    <li><strong>Today's signatures aren't quantum-safe.</strong> PWX signs with Ed25519; post-quantum
+    signatures are being added now. The log's Bitcoin-anchored history keeps proving what existed when.</li>
   </ul>
   <p class="fine">Every claim here is tested: see the <a href="https://github.com/altrudev/PWX/blob/spike/docs/AUDIT.md">security audit</a>.</p>
+</section>
+
+<section id="roadmap" class="doc-sec">
+  <h2>Roadmap: where we are</h2>
+  <p>6 stages done, 1 in progress, 4 to go. Updated December 5, 2026.</p>
+  <ol class="howto">
+    <li><strong>Done: signed apps, checked every launch.</strong> 0 of 10 audit attacks work in any engine.</li>
+    <li><strong>Done: installable on every device</strong>, each app on its own home-screen icon.</li>
+    <li><strong>Done: a public record of every release</strong>, with receipts, withdrawn and revoked releases.</li>
+    <li><strong>Done: sealed apps</strong> with encrypted data and a loader core that never changes.</li>
+    <li><strong>Done: an outside clock</strong>, FreeTSA time stamps and Bitcoin anchors.</li>
+    <li><strong>Done: stolen-key groundwork</strong>: updates that want more show what's new, key history and a
+    public mirror, checked on your device.</li>
+    <li><strong>In progress, you are here: post-quantum signatures.</strong> Classical and post-quantum
+    signatures together. Step 1 of 6 (audit, decisions, library audit, test vectors) is done.</li>
+    <li><strong>Next: stolen-key protection, finished</strong>: two-device signing, a second independent
+    witness, then refusing anything that isn't logged.</li>
+    <li><strong>Then: hardware keys and the Signer app.</strong></li>
+    <li><strong>Then: permissions you control</strong>, including a safe mode for AI agents.</li>
+    <li><strong>Then: for everyone</strong>: a packer web page, branches with a family tree, licenses and the
+    stable v1 format.</li>
+  </ol>
+  <p class="fine">More detail on <a href="https://altru.dev/pwx#roadmap">altru.dev/pwx</a>.</p>
 </section>
 
 <section id="join" class="doc-sec">
   <h2>Get involved</h2>
   <p>PWX is open source (Apache-2.0) and looking for people who want apps without gatekeepers:
-  builders, designers, security researchers, and anyone who'd try to break it.</p>
+  builders, designers, security researchers, people willing to run a witness for the public log, and anyone
+  who'd try to break it.</p>
   <p class="actions"><a class="btn primary" href="https://github.com/altrudev/PWX">See the code on GitHub</a>
     <a class="btn quiet" href="https://github.com/altrudev/PWX/security/advisories/new">Report a security problem privately</a></p>
 </section>
