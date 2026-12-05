@@ -1,0 +1,50 @@
+ok   ed25519 public key from RFC 8032 seed
+ok   ml-dsa-65 public key from seed
+ok   slh-dsa-sha2-128s public key from seed
+ok   ecdsa-p256 public key from d
+ok   key ID v1 ed25519
+ok   key ID v1 ml-dsa-65
+ok   key ID v1 slh-dsa-sha2-128s
+ok   key ID v1 ecdsa-p256
+ok   pwx:pqx:v1:package-release: classical message
+ok   pwx:pqx:v1:package-release: ed25519 signature re-made
+ok   pwx:pqx:v1:package-release: ml-dsa-65 deterministic signature re-made
+ok   pwx:pqx:v1:package-release: slh-dsa deterministic signature re-made
+ok   pwx:pqx:v1:package-release: ecdsa-p256 signature verifies
+ok   pwx:pqx:v1:publisher-key-event: classical message
+ok   pwx:pqx:v1:publisher-key-event: ed25519 signature re-made
+ok   pwx:pqx:v1:publisher-key-event: ml-dsa-65 deterministic signature re-made
+ok   pwx:pqx:v1:publisher-key-event: slh-dsa deterministic signature re-made
+ok   pwx:pqx:v1:publisher-key-event: ecdsa-p256 signature verifies
+ok   pwx:pqx:v1:device-approval: classical message
+ok   pwx:pqx:v1:device-approval: ed25519 signature re-made
+ok   pwx:pqx:v1:device-approval: ml-dsa-65 deterministic signature re-made
+ok   pwx:pqx:v1:device-approval: slh-dsa deterministic signature re-made
+ok   pwx:pqx:v1:device-approval: ecdsa-p256 signature verifies
+ok   pwx:pqx:v1:log-checkpoint: classical message
+ok   pwx:pqx:v1:log-checkpoint: ed25519 signature re-made
+ok   pwx:pqx:v1:log-checkpoint: ml-dsa-65 deterministic signature re-made
+ok   pwx:pqx:v1:log-checkpoint: slh-dsa deterministic signature re-made
+ok   pwx:pqx:v1:log-checkpoint: ecdsa-p256 signature verifies
+ok   pwx:pqx:v1:witness-receipt: classical message
+ok   pwx:pqx:v1:witness-receipt: ed25519 signature re-made
+ok   pwx:pqx:v1:witness-receipt: ml-dsa-65 deterministic signature re-made
+ok   pwx:pqx:v1:witness-receipt: slh-dsa deterministic signature re-made
+ok   pwx:pqx:v1:witness-receipt: ecdsa-p256 signature verifies
+ok   pwx:pqx:v1:loader-release: classical message
+ok   pwx:pqx:v1:loader-release: ed25519 signature re-made
+ok   pwx:pqx:v1:loader-release: ml-dsa-65 deterministic signature re-made
+ok   pwx:pqx:v1:loader-release: slh-dsa deterministic signature re-made
+ok   pwx:pqx:v1:loader-release: ecdsa-p256 signature verifies
+ok   reject: Ed25519 signature checked under another domain
+ok   reject: ML-DSA-65 signature checked with another context
+ok   reject: SLH-DSA signature checked with another context
+ok   reject: ML-DSA-65 signature checked without a context
+ok   reject: Ed25519 signature over the statement without the domain prefix
+ok   reject: Ed25519 signature with one bit flipped
+ok   reject: ML-DSA-65 signature with one bit flipped
+ok   reject: SLH-DSA signature with one bit flipped
+ok   reject: ML-DSA-65 signature one byte short
+ok   reject: SLH-DSA signature one byte long
+ok   reject: Ed25519 signature placed where ML-DSA-65 is required
+ALL 49 CHECKS PASS
