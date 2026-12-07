@@ -143,6 +143,7 @@ Proposed caps, all checked before any signature work:
 | Key events per publisher held offline | 256 |
 | Proof bundle in a package | 256 KiB |
 | Witness cosignatures per checkpoint | 16 |
+| Statement text and canonical bytes (`LIMITS.statementBytes`) | 1 MiB (amendment approved 2026-12-07) |
 
 ## D11. Witnesses
 
