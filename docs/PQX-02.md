@@ -47,11 +47,12 @@ into package verification in PQX-03.
 - **Capabilities report, never decide.** `capabilities()` says what this realm can do; it never
   lowers what a statement requires.
 
-### Proposed D10 amendment (needs owner confirmation)
+### D10 amendment (approved by the project owner, 2026-12-07)
 
 `LIMITS.statementBytes` = 1 MiB caps statement text (`parseV1`), canonical bytes and what `verify()`
 and `sign()` will process. D10 doesn't name this limit; it's a protective default (about 10,000 file
-entries, far above any real statement) and can be changed.
+entries, far above any real statement) and can be raised in a later policy version. Approved 2026-12-07 and
+added to the D10 table in [`PQX-DECISIONS.md`](PQX-DECISIONS.md).
 
 ### Deferred
 
