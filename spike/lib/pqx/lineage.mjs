@@ -196,6 +196,22 @@ async function applyEvent(st, ev, t, v0Events, now) {
   st.chain.push(rec);
 }
 
+// Cheap first look at an entry, before any key decoding or signature work: whose history it's in,
+// which op and seq, and whether its log signer is the one that op needs (where the history says).
+async function peek(entry, publisher) {
+  if (!isObj(entry) || entry.type !== ENTRY_TYPE || typeof entry.statement !== "string" || entry.statement.length > LIMITS.statementBytes) return null;
+  let s;
+  try { s = parseV1(entry.statement); } catch { return null; }
+  if (!isObj(s) || !Number.isSafeInteger(s.seq)) return null;
+  const name = s.op === "genesis" ? `pwx1:${b64url(await sha(te.encode(entry.statement)))}` : s.publisher;
+  return name === publisher ? { op: s.op, seq: s.seq, v0Key: isObj(s.v0) ? s.v0.key : undefined, signer: isObj(entry.signer) ? entry.signer.key : undefined } : null;
+}
+const expectedSignerOk = (pk, st, t) => {
+  if (pk.op === "v0-to-hybrid-upgrade") return pk.signer === pk.v0Key;
+  if (pk.op === "hybrid-rotation") { const a = st && activeAt(st, t); return Boolean(a) && pk.signer === b64enc(a.keys[0].raw); }
+  return true;
+};
+
 async function outerSigOk(entry, raw, sig) {
   try {
     if (typeof sig !== "string") return false;
@@ -236,16 +252,21 @@ export function buildLineage({ publisher, events, v0Events = [], now } = {}) {
     if (typeof publisher !== "string" || !PUBLISHER_RE.test(publisher)) fail(M, "bad publisher");
     if (!Array.isArray(events) || !Array.isArray(v0Events) || !Number.isSafeInteger(now)) fail(M, "bad history input");
     let st = emptyState(publisher), snaps = [], lastT = -Infinity;
+    const candidates = [];   // possible forks, judged once the whole history is known
     for (const item of events) {
       if (!isObj(item) || !Number.isSafeInteger(item.loggedAt) || item.loggedAt < lastT || item.loggedAt > now) { st.dropped++; continue; }
       lastT = item.loggedAt;
+      const t = item.loggedAt;
+      const pk = await peek(item.entry, publisher);
+      if (!pk) continue;                                            // another publisher's, or not a key event at all
+      // The wrong log signer for this op: dropped before any key decoding or signature work.
+      if (!expectedSignerOk(pk, pk.seq < st.chain.length ? snaps[pk.seq] : st, t)) { st.dropped++; continue; }
       let ev;
       try { ev = await parseKeyEvent(item.entry); } catch { st.dropped++; continue; }
       if (ev.name !== publisher) continue;
-      // The log's own entry signature, by the event's log signer (cheap; the rules above say which
-      // key that must be, so a stranger's entries stop here).
+      // The log's own entry signature, by the event's log signer.
       if (!(await outerSigOk(item.entry, ev.signerRaw, item.sig))) { st.dropped++; continue; }
-      const t = item.loggedAt, seq = ev.s.seq;
+      const seq = ev.s.seq;
       // An upgrade that never took effect: the history may start again.
       if (seq === 0 && st.chain.length && st.chain.every((e) => e.cancelled)) {
         const fresh = emptyState(publisher);
@@ -256,8 +277,9 @@ export function buildLineage({ publisher, events, v0Events = [], now } = {}) {
       if (seq < st.chain.length) {
         if (st.chain[seq].head === ev.head) continue;               // the same event logged again
         // A recovery outranks events at its seq that are still waiting (a thief's rotation the
-        // owner's recovery races): they're cancelled and the recovery takes their place.
-        if (ev.s.op === "recovery" && st.chain.slice(seq).every((e) => e.cancelled || e.effectiveAt > t)) {
+        // owner's recovery races): they're cancelled and the recovery takes their place. It must
+        // still name the event before them.
+        if (ev.s.op === "recovery" && ev.s.prev === st.chain[seq - 1]?.head && st.chain.slice(seq).every((e) => e.cancelled || e.effectiveAt > t)) {
           const cut = copyState(st), gone = cut.chain.splice(seq);
           cut.cuts = cut.cuts.filter((c) => c.seq < seq);
           const before = copyState(cut);
@@ -266,13 +288,19 @@ export function buildLineage({ publisher, events, v0Events = [], now } = {}) {
           snaps = snaps.slice(0, seq); snaps[seq] = before; st = cut;
           continue;
         }
-        if (await isFork(st, snaps[seq], ev, t, v0Events, now)) st.broken = true; else st.dropped++;
+        candidates.push({ ev, t, snap: snaps[seq] && copyState(snaps[seq]) });
         continue;
       }
       if (seq !== st.chain.length || ev.s.prev !== (st.chain.at(-1)?.head ?? null)) { st.dropped++; continue; }
       const before = copyState(st);
       try { await applyEvent(st, ev, t, v0Events, now); snaps[seq] = before; }
       catch { st = before; st.dropped++; }
+    }
+    // Forks, judged against the final history: a later recovery that cut the signers off from
+    // before the candidate was logged means it was a thief's, not a fork (independent review).
+    for (const c of candidates) {
+      if (c.ev.s.seq < st.chain.length && st.chain[c.ev.s.seq].head === c.ev.head) continue;
+      if (await isFork(st, c.snap, c.ev, c.t, v0Events, now)) st.broken = true; else st.dropped++;
     }
     return st;
   });

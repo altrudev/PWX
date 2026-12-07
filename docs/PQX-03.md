@@ -277,6 +277,17 @@ rotation came out as a fork; a stranger's 256 junk events could break any publis
 `run_all.sh` truncated a test file on every run; error codes, future v0 events, test gaps, seeds not
 wiped, identity written before logging.
 
+Second round (same reviewer): no false accept. Fixed: a thief's own fork (two rotations with the
+stolen pair) stayed "broken" even after the owner's recovery cut the thief off, because forks were
+judged as events arrived; they're now judged once the whole history is known. A recovery outranking
+waiting events must name the event before them. Junk events are dropped by a cheap first look
+(publisher, op, expected log signer) before any key decoding: 2,000 in under 3 seconds.
+
+**Known limit (D6):** a v0 publisher with no v0 key history has no v0 recovery key. If someone else
+holds the v0 key and logs a second upgrade during the owner's 7-day wait, the history is marked
+forked and stays so; nothing can cancel either upgrade. Publishers should start a v0 key history
+(with its recovery key) before upgrading.
+
 **Carried to 3c:** a package's lineage bundle is chosen by its author and can leave out a later
 rotation or recovery, so the loader keeps the highest seq/head it has seen per publisher, never goes
 below it, and shows how fresh its view is (D9).

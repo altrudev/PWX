@@ -425,3 +425,32 @@ test("lineage: equal times and compromisedSince after the recovery is logged", a
   assert.equal(await code(async () => resolveFrom(st2, q(st2, K1, 0), T0 + 5 * DAY, T0 + 10 * DAY)), "PQX_ERR_REVOKED_OR_UNTRUSTED");
 });
 
+
+test("re-review N1: a thief's own fork is healed by the owner's recovery that cuts the thief off", async () => {
+  const TH2 = await keySet();
+  const a = await rotation(NAME, 1, G.head, K1, THIEF, R1), b = await rotation(NAME, 1, G.head, K1, TH2, R1);   // thief has K1
+  const C = await recovery(NAME, 1, G.head, R1, K3, R2, T0 + DAY);
+  const now = T0 + 30 * DAY;
+  const st = await buildLineage({ publisher: NAME, events: [at(G, T0), at(a, T0 + 2 * DAY), at(b, T0 + 3 * DAY), at(C, T0 + 4 * DAY)], now });
+  assert.equal(st.broken, false); assert.equal(st.chain[1].head, C.head);
+  assert.ok(resolveFrom(st, q(st, K3, 1), T0 + 4 * DAY, now));
+  // Without the recovery, it is a fork (the pair in effect signed two different rotations).
+  const st2 = await buildLineage({ publisher: NAME, events: [at(G, T0), at(a, T0 + 2 * DAY), at(b, T0 + 3 * DAY)], now });
+  assert.equal(st2.broken, true);
+});
+
+test("re-review N2: a recovery outranking waiting events must still name the event before them", async () => {
+  const a = await rotation(NAME, 1, G.head, K1, THIEF, R1);
+  const bogus = await recovery(NAME, 1, "Q".repeat(43), R1, K3, R2, T0 + DAY);
+  const st = await buildLineage({ publisher: NAME, events: [at(G, T0), at(a, T0 + 2 * DAY), at(bogus, T0 + 3 * DAY)], now: T0 + 30 * DAY });
+  assert.equal(st.chain[1].head, a.head); assert.equal(st.abandoned.length, 0);
+});
+
+test("re-review: 2,000 junk events naming a publisher are cheap to drop", async () => {
+  const junk = await rotation(NAME, 1, G.head, THIEF, THIEF, R1), events = [at(G, T0)];
+  for (let i = 0; i < 2000; i++) events.push(at(junk, T0 + 1 + i));
+  const t = Date.now();
+  const st = await buildLineage({ publisher: NAME, events, now: T0 + 30 * DAY });
+  assert.equal(st.chain.length, 1); assert.equal(st.broken, false);
+  assert.ok(Date.now() - t < 3000, `took ${Date.now() - t} ms`);
+});
