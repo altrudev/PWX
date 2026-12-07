@@ -213,6 +213,12 @@ a malformed installed version switching the rollback check off, `pack-v1` packin
 symlinked files placed in the app, the lineage cap, resolver errors, non-canonical base64url names,
 loose v1 capabilities and spoofable names, key-file handling, test gaps, and a double read of the key.
 
+Evidence (2026-12-07, VPS, Node v24, Chromium 159, Firefox 159, WebKit 27.2; logs in
+[`evidence/pqx03a-2026-12-07/`](evidence/pqx03a-2026-12-07/)): `npm test` 97 of 97; package vectors
+1 valid and 57 rejections, exact codes in Node and all three engines; `tests/run_all.sh` exit 0 (the
+matrix's baseline WebRTC leaks without Guard or hardening are the known ones in AUDIT.md, same as
+PQX-01); `audit/run.sh` exploited 0 of 10 in each engine; `safeaudit.sh` on a clean export HIGH=0, MED=0.
+
 **Carried to 3b:** the 3a test resolver checks only the publisher. 3b's resolver must answer for the
 exact `seq`/`head`, with a vector where a key retired at a later key event is refused for a release
 bound to that later point.
