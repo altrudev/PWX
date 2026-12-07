@@ -1,0 +1,170 @@
+# PQX-03: hybrid package and publisher lineage
+
+**Project owner:** Valentyn Rukhaylo  
+**Date:** 2026-12-07  
+**Status:** **draft, waiting on the owner's two choices below** (Q1 slicing, Q2 identity form). Nothing is built yet.  
+**Scope (PQX-MIGRATION.md section 10):** a versioned hybrid package envelope, dual-signature
+verification over one canonical statement, the signed policy binding, and publisher key events
+(genesis, v0-to-hybrid upgrade, hybrid rotation, recovery), wired into the packer and the loader.
+**Builds on:** the PQX-02 provider (`spike/lib/pqx/`), decisions D1-D4, D6-D10, D12 in
+[`PQX-DECISIONS.md`](PQX-DECISIONS.md), and M4's key history ([`M4.md`](M4.md) section 4,
+`spike/lib/pwx-keys.mjs`).
+
+## Goal
+
+A publisher can sign a release with Ed25519 **and** ML-DSA-65 over the same statement, move an
+existing v0 key history to hybrid without losing it, rotate and recover hybrid keys, and a loader
+that has seen a hybrid release (or upgrade) from a publisher refuses anything weaker from them
+again: online, offline, and on first install, with honest wording when it couldn't check the log.
+
+## What the person sees
+
+- **Installing a hybrid app:** App facts say "Signed with Ed25519 + ML-DSA-65 (post-quantum
+  hybrid)". First install with no log check keeps D8's wording: "first time on this device; not
+  checked against the public log".
+- **An older-style package from a publisher that has moved to hybrid:** refused, with "This
+  publisher now signs with post-quantum keys; this package uses the older format, so PWX won't
+  open it."
+- **v0 apps from publishers that haven't moved:** keep working, shown as "Classical signature
+  (Ed25519)". Nothing about them changes in PQX-03.
+- **During a v0-to-hybrid upgrade's 7-day wait:** the publisher's monitor and App facts show the
+  pending upgrade; v0 releases still install until it takes effect (D6).
+
+## Design
+
+### Package statement (signed) and envelope (transport)
+
+The signed **statement** is v1 canonical JSON (`lib/pqx/canonical.mjs`, D1 + the 1 MiB limit):
+
+```json
+{
+  "v": 1,
+  "type": "package-release",
+  "policy": "v1-hybrid",
+  "publisher": "<publisher identity, see Q2>",
+  "lineage": { "seq": 3, "head": "<base64url SHA-256 of key event 3's canonical bytes>" },
+  "keys": [ { "alg": "ed25519", "kid": "ed25519:…" }, { "alg": "ml-dsa-65", "kid": "ml-dsa-65:…" } ],
+  "app": { "id": "…", "name": "…", "version": "…", "entry": "…", "capabilities": { … } },
+  "files": { "app/main.js": "<sha256>", … }
+}
+```
+
+- Domain `pwx:pqx:v1:package-release` (D2). Both signatures cover these exact bytes; the statement
+  names the policy, algorithms and key IDs, so dropping or swapping either signature breaks the
+  other (D4).
+- `lineage` binds the release to the key-history state the signer used: a release can't be
+  replayed into a different or forked history.
+
+The **envelope** carries unsigned transport only; nothing in it selects a policy:
+
+```json
+{
+  "format": "pwx/1",
+  "statement": "<statement text>",
+  "sigs": [ { "alg": "ed25519", "kid": "…", "sig": "…" }, { "alg": "ml-dsa-65", "kid": "…", "sig": "…" } ],
+  "files": { "app/main.js": "<base64>" },
+  "lineage": [ <key events with their receipts, ≤ 256 KiB (D10)> ],
+  "receipt": { … }
+}
+```
+
+Public keys come from the key events in `lineage` (checked on their own), never from the
+envelope's `sigs`. Exactly one signature per algorithm in `keys`; duplicates, extras and unknown
+algorithms are refused (D4, D10: at most 4).
+
+### Publisher key events (v1)
+
+Domain `pwx:pqx:v1:publisher-key-event`. Every event is a v1 statement with `publisher`, `seq`
+(0, 1, 2 … no gaps), `prev` (hash of the previous event, `null` for seq 0), `op`, the new key set,
+`recovery` (key ID of the committed **SLH-DSA-SHA2-128s** recovery key, D7) and `policy`. They're
+logged like today's key events and reach the loader the same two ways: in the release status list
+online, in the package's `lineage` bundle offline.
+
+| Op | Signed by | Takes effect |
+| --- | --- | --- |
+| `genesis` | the new Ed25519 and ML-DSA-65 keys (both) | when logged |
+| `v0-to-hybrid-upgrade` | an active v0 Ed25519 key of the existing history **and** the new ML-DSA-65 key (proof of possession) (D6) | 7 days after logging; the v0 history's committed recovery key can cancel it during the wait |
+| `hybrid-rotation` | the active Ed25519 + ML-DSA-65 pair, and the new keys (proof of possession) | 7 days after logging; recovery can cancel |
+| `recovery` | the committed SLH-DSA recovery key | at once; cancels pending events, cuts keys off from `compromisedSince`, commits a new recovery key |
+
+- A key cut off by recovery can't sign any later event, including an upgrade (section 11).
+- `keyState` keeps M4's rules (7-day wait, the review rule that a retired key can't publish
+  later); v1 events extend the same history rather than starting a second one.
+- **Gotcha:** a v0 history's recovery key is an Ed25519 key. It stays the canceller during the
+  upgrade's wait; the upgrade commits the new SLH-DSA recovery key, which takes over when the
+  upgrade takes effect.
+
+### Policy on the device: highest seen, never lower
+
+The loader keeps, per publisher, the highest policy it has seen proven (`v0` < `v1-hybrid` <
+`v1-pqc`) and the highest key-event `seq`/`head`. It rises from an installed hybrid release, a
+verified key event in the status list, or a package's `lineage` bundle; it never falls.
+Capabilities never lower it: no ML-DSA verifier means **refuse**, not "classical only".
+`v1-pqc` (ML-DSA alone) is recognised and refused as unsupported in PQX-03; enabling it waits
+for D11's two witnesses.
+
+### Compatibility
+
+v0 packages, signatures and key events stay byte-for-byte as they are (section 12). `verifyPackage`
+dispatches on the envelope: no `format` → v0 path unchanged; `"pwx/1"` → v1 path; anything else →
+`PQX_ERR_MALFORMED_PAYLOAD`, unknown policies too (the ten PQX-02 codes stay as they are). Receipts stay in soft mode (D12).
+
+## Owner choices
+
+### Q1. How to slice the work
+
+- **A. One piece.** Envelope, lineage and loader in one branch and one review. Fewest PRs; the
+  longest wait before anything is checkable, and one very large crypto diff to review.
+- **B. Three slices, each reviewed and merged on its own (recommended).**
+  - **3a Package envelope:** `lib/pqx/package.mjs` (build and check statements against given
+    keys), `tools/pack.mjs pack-v1`, statement vectors and every package rejection in section 11.
+    The loader is untouched.
+  - **3b Lineage:** v1 key events in `lib/pqx/lineage.mjs`, joined to the v0 history in
+    `pwx-keys.mjs`; the log tools accept them; upgrade, rotation, recovery, wait and cancel tests.
+  - **3c Loader:** dispatch, the highest-policy pin, App facts and refusal wording, a hybrid
+    Notes test package, all suites and the audit in three engines, release 0.6.0 signed. Deploy
+    to the demo only on your go.
+  Each slice is small enough for an independent review, and 3a's vectors pin the format before
+  the loader depends on it.
+- **C. Lineage first (3b, 3a, 3c).** Settles the trust model before the format. Same total work as
+  B; nothing visible until the end.
+
+### Q2. Publisher identity for new hybrid publishers
+
+Existing v0 publishers keep their `ed25519:<key>` identity through the upgrade either way (installed
+apps are keyed by it).
+
+- **A. Keep the Ed25519 form** for new publishers too: `ed25519:<key of the genesis Ed25519 key>`.
+  No new identity format; but a post-quantum publisher is named by a classical key forever, and
+  that name means nothing once the key rotates.
+- **B. Name the history, not a key (recommended):** `pwx1:<base64url SHA-256 of the genesis event's
+  canonical bytes>`. Self-certifying (the genesis event proves the name), independent of any one
+  algorithm or key, survives every rotation. Costs one more identity form in the loader and UI.
+
+## Acceptance checks
+
+Run from `spike/` on the VPS; each must pass in Node and in Chromium, Firefox and WebKit.
+
+- [ ] `npm test` green, including new `pqx-package`, `pqx-lineage` tests.
+- [ ] Statement vectors (`tests/vectors/pqx/package/`, `…/key-event/`): canonical bytes, hashes,
+      domain-tagged messages and signatures agree byte for byte between Node and all three engines.
+- [ ] Rejections, each with its exact `PQX_ERR_*` code (section 11): Ed25519-only and ML-DSA-only
+      where hybrid is required; valid + invalid signature pairs both ways; signatures over another
+      statement, publisher, domain or app; algorithm substitution; duplicate signatures or key IDs;
+      unknown algorithm or policy; v0 after hybrid; recovered or retired key authorising an upgrade;
+      replay across app ID, version, publisher or lineage head; broken `seq`/`prev`; oversized
+      lineage bundle; missing ML-DSA capability.
+- [ ] Lineage: v0 → upgrade → (wait) → hybrid release accepted; v0 release after that refused;
+      upgrade cancelled by the recovery key; rotation with wait; recovery cutting keys off.
+- [ ] First install offline from the `lineage` bundle shows D8's wording and pins the policy.
+- [ ] Every existing suite (`tests/run_all.sh`) exits 0: v0 behaviour unchanged.
+- [ ] `audit/run.sh`: exploited 0 in each engine, with new hosted attacks for downgrade and
+      signature stripping.
+- [ ] `safeaudit.sh` on a clean export: HIGH=0.
+- [ ] Independent review of each slice's diff against this spec, findings fixed.
+
+## Out of scope
+
+Device approvals and quorum (PQX-04); hybrid log checkpoints and witness receipts (PQX-05);
+turning on `v1-pqc`; required receipts (D12); changing the live demo or `main` without the owner's
+go; loader self-verification (D15).
