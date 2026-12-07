@@ -1,6 +1,6 @@
 # PWX handover
 
-For the next person (or chat) picking up PWX. Last updated 2026-12-05, at spike release **0.5.8** (How it works page; PQX-01 closed).
+For the next person (or chat) picking up PWX. Last updated 2026-12-05, at spike release **0.5.9** (PQX-02 crypto provider, signed, not deployed; the live demo is 0.5.8).
 Read [`../README.md`](../README.md) for what PWX is, [`SPEC.md`](SPEC.md) for how it works and
 [`AUDIT.md`](AUDIT.md) for the security record, [`VISION.md`](VISION.md) for where PWX is going,
 [`M4.md`](M4.md) for the approved signing and log design, [`SIGNER-SPIKE.md`](SIGNER-SPIKE.md) for
@@ -207,7 +207,7 @@ is on.
 
 ## What's next
 
-**Priority (Valentyn Rukhaylo, 2026-12-05): PQX first.** See [`PQX-MIGRATION.md`](PQX-MIGRATION.md). **PQX-01 closed on 2026-12-05**: evidence in [`PQX-01-EVIDENCE-2026-12-05.md`](PQX-01-EVIDENCE-2026-12-05.md), all decisions approved in [`PQX-DECISIONS.md`](PQX-DECISIONS.md), library audited in [`audits/noble-post-quantum-0.7.1.md`](audits/noble-post-quantum-0.7.1.md). Primitive test vectors done (`spike/tests/vectors/pqx/`, in the unit tests). Next: PQX-02, the crypto provider with the 13 vendored, pinned noble files (audit conditions), v1 parsing that rejects lone surrogates, and the noble vector cross-check as a repository test.
+**Priority (Valentyn Rukhaylo, 2026-12-05): PQX first.** See [`PQX-MIGRATION.md`](PQX-MIGRATION.md). **PQX-01 closed on 2026-12-05**: evidence in [`PQX-01-EVIDENCE-2026-12-05.md`](PQX-01-EVIDENCE-2026-12-05.md), all decisions approved in [`PQX-DECISIONS.md`](PQX-DECISIONS.md), library audited in [`audits/noble-post-quantum-0.7.1.md`](audits/noble-post-quantum-0.7.1.md). Primitive test vectors done (`spike/tests/vectors/pqx/`, in the unit tests). **PQX-02 done on 2026-12-05** ([`PQX-02.md`](PQX-02.md)): `spike/lib/pqx/` (provider, v1 canonical bytes, registries, error codes) over the 13 vendored, audited noble files (`spike/lib/vendor/noble/`, `tools/vendor-noble.mjs`), independently reviewed; release 0.5.9 is signed but not deployed (the loader doesn't use the provider yet). Owner to confirm: the 1 MiB statement size limit (proposed D10 amendment). Next: PQX-03, hybrid package envelope, signed policy binding and publisher key events, wiring the provider into package verification.
 
 Decided on 2026-11-16: the vision ([`VISION.md`](VISION.md)), the M4 design with its decisions
 ([`M4.md`](M4.md), end of file), and option 3 for signing keys ([`SIGNER-SPIKE.md`](SIGNER-SPIKE.md)).

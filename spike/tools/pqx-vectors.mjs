@@ -195,6 +195,13 @@ const signatureReject = [
   { name: "SLH-DSA signature one byte long", alg: "slh-dsa-sha2-128s", domain: s0.domain, statementOf: s0.domain, signature: s0.signatures["slh-dsa-sha2-128s"] + "00", error: "PQX_ERR_MALFORMED_PAYLOAD", note: "fails the D10 size check" },
   { name: "Ed25519 signature placed where ML-DSA-65 is required", alg: "ml-dsa-65", domain: s0.domain, statementOf: s0.domain, signature: s0.signatures.ed25519, error: "PQX_ERR_MALFORMED_PAYLOAD", note: "wrong size for ML-DSA-65" },
 ];
+// providerError: what lib/pqx/provider.mjs's verify() reports. It sees one domain at a time, so a
+// signature made for another domain is just an invalid signature there; telling "wrong domain" from
+// "bad signature" (error) is the protocol layer's job (PQX-03), from the statement's own type.
+for (const r of signatureReject) {
+  const kind = r.alg === "ed25519" || r.alg === "ecdsa-p256" ? "PQX_ERR_CLASSICAL_SIG_INVALID" : "PQX_ERR_PQC_SIG_INVALID";
+  r.providerError = r.error === "PQX_ERR_MALFORMED_PAYLOAD" ? r.error : r.domain === "" ? "PQX_ERR_DOMAIN_MISMATCH" : kind;
+}
 const kid = keys.ed25519.keyIdV1, kidBody = kid.split(":")[1];
 const keyIdReject = [
   { name: "padding added", keyId: kid + "=", error: "PQX_ERR_MALFORMED_PAYLOAD" },

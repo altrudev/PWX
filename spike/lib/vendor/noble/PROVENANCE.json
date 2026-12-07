@@ -1,0 +1,147 @@
+{
+ "description": "Vendored, audited noble files for PQX (docs/audits/noble-post-quantum-0.7.1.md). Regenerate with tools/vendor-noble.mjs.",
+ "packages": {
+  "@noble/post-quantum": {
+   "version": "0.7.1",
+   "integrity": "sha512-+P9981IiAnVh+rmcubozzVwrEy3XsN/tMhTnvsjV9VDaYpOnNCqWqKo2FLWxbu92YHfjGIlE5XnW175UK+ln+Q==",
+   "gitHead": "a23736036d4d5b34dd3a9e0ee312fd43d00154ac"
+  },
+  "@noble/hashes": {
+   "version": "2.4.0",
+   "integrity": "sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==",
+   "gitHead": "663c2aeeffc308ac0cded59bd32f7c212adacfc2"
+  },
+  "@noble/curves": {
+   "version": "2.4.0",
+   "integrity": "sha512-P4/62zrgfH33CneE3Dn4WhJVA22YUU0eR51wKIan4NVRvwsA0YnPTwWGpNbpuacSujmSFLvyzpyuR30+fbq2Ew==",
+   "gitHead": "656c4364dffa44c64aa0c49914b8000b278b67a9"
+  }
+ },
+ "files": {
+  "post-quantum/ml-dsa.js": {
+   "sha256Published": "7c64e733930b115b72bd0585731d8202f1caa819e081cc1e682a19d1fcbcfbda",
+   "sha256Vendored": "2765f2c3a29739883dcf1f010d95d3da58cc5ecab659866f7fb91ee48444fc0b",
+   "rewrites": [
+    {
+     "at": 481,
+     "from": "@noble/curves/utils.js",
+     "to": "../curves/utils.js"
+    },
+    {
+     "at": 528,
+     "from": "@noble/hashes/sha3.js",
+     "to": "../hashes/sha3.js"
+    }
+   ]
+  },
+  "post-quantum/slh-dsa.js": {
+   "sha256Published": "95c9292df4c2b371f6547d63ebe933d50c058f8068543285c665f4b54e14abe5",
+   "sha256Vendored": "807cac651bfd432f9d3b7cbf0aed45a40c823ed029595f14eabda8b0d6c01a63",
+   "rewrites": [
+    {
+     "at": 1462,
+     "from": "@noble/hashes/hmac.js",
+     "to": "../hashes/hmac.js"
+    },
+    {
+     "at": 1532,
+     "from": "@noble/curves/utils.js",
+     "to": "../curves/utils.js"
+    },
+    {
+     "at": 1585,
+     "from": "@noble/hashes/sha2.js",
+     "to": "../hashes/sha2.js"
+    },
+    {
+     "at": 1631,
+     "from": "@noble/hashes/sha3.js",
+     "to": "../hashes/sha3.js"
+    },
+    {
+     "at": 1692,
+     "from": "@noble/hashes/utils.js",
+     "to": "../hashes/utils.js"
+    }
+   ]
+  },
+  "post-quantum/_crystals.js": {
+   "sha256Published": "f8a50221e4d2e7e849e8e4f7443ecff2f722581aef592c907ed57a5480c72885",
+   "sha256Vendored": "0ebd9e698272ad6ff2f05479570f3440c36d96e6ac633c107627fa2ee71ec86a",
+   "rewrites": [
+    {
+     "at": 191,
+     "from": "@noble/curves/abstract/fft.js",
+     "to": "../curves/abstract/fft.js"
+    },
+    {
+     "at": 255,
+     "from": "@noble/hashes/sha3.js",
+     "to": "../hashes/sha3.js"
+    }
+   ]
+  },
+  "post-quantum/utils.js": {
+   "sha256Published": "01e9046ea3e45fe7569d3ae2881515d0a9446882d602255ab7627915aa0fd2af",
+   "sha256Vendored": "081d259b2f9d77537d098e11d13ccad035723f0129651b130e8ecc3031ad9caf",
+   "rewrites": [
+    {
+     "at": 281,
+     "from": "@noble/hashes/utils.js",
+     "to": "../hashes/utils.js"
+    }
+   ]
+  },
+  "hashes/sha3.js": {
+   "sha256Published": "9a81e1edb24eae27b335533220167609cfb58008c5690e140ce478acdc669f32",
+   "sha256Vendored": "9a81e1edb24eae27b335533220167609cfb58008c5690e140ce478acdc669f32",
+   "rewrites": []
+  },
+  "hashes/sha2.js": {
+   "sha256Published": "471746bba6ec4c6238ca41358d1d3b40b6ff31cf3363f0b4d550c649c1a8e83b",
+   "sha256Vendored": "471746bba6ec4c6238ca41358d1d3b40b6ff31cf3363f0b4d550c649c1a8e83b",
+   "rewrites": []
+  },
+  "hashes/hmac.js": {
+   "sha256Published": "fec9f8f3aeda785ea2de91cc4c059d54ef98196261c026c43f48341007ae52c9",
+   "sha256Vendored": "fec9f8f3aeda785ea2de91cc4c059d54ef98196261c026c43f48341007ae52c9",
+   "rewrites": []
+  },
+  "hashes/_md.js": {
+   "sha256Published": "60cf3010fda89e3e4d3f0e7ff1ce249e9c467f34b4fd41b6fd6101d9f69be763",
+   "sha256Vendored": "60cf3010fda89e3e4d3f0e7ff1ce249e9c467f34b4fd41b6fd6101d9f69be763",
+   "rewrites": []
+  },
+  "hashes/_u64.js": {
+   "sha256Published": "b09da8c07fe8187c07649494cdb7cd0bcf13df90b506a9473d19e4d5f8c2e102",
+   "sha256Vendored": "b09da8c07fe8187c07649494cdb7cd0bcf13df90b506a9473d19e4d5f8c2e102",
+   "rewrites": []
+  },
+  "hashes/utils.js": {
+   "sha256Published": "037ad49adb78168b6b699598fd33f85f7877456b1d28b4d032e2a1a16807947c",
+   "sha256Vendored": "037ad49adb78168b6b699598fd33f85f7877456b1d28b4d032e2a1a16807947c",
+   "rewrites": []
+  },
+  "curves/utils.js": {
+   "sha256Published": "be9ff86aef76419376e4d66cf01a134f3117f1f8dd62d81f1b79100145503367",
+   "sha256Vendored": "721216668546d48385b5bca2f28b235ac21186cf12084f63e62e8411aa13ab7e",
+   "rewrites": [
+    {
+     "at": 316,
+     "from": "@noble/hashes/utils.js",
+     "to": "../hashes/utils.js"
+    }
+   ]
+  },
+  "curves/abstract/fft.js": {
+   "sha256Published": "a4b2ff7ca33f4acc85d61f0e83ec3303c3f6b38ecc19b20d0f6462d820e518cf",
+   "sha256Vendored": "a4b2ff7ca33f4acc85d61f0e83ec3303c3f6b38ecc19b20d0f6462d820e518cf",
+   "rewrites": []
+  },
+  "curves/abstract/modular.js": {
+   "sha256Published": "9ced3aa10598277a735e54f7b61d88e929d565da884ba5385f9006ebb3b6aab2",
+   "sha256Vendored": "9ced3aa10598277a735e54f7b61d88e929d565da884ba5385f9006ebb3b6aab2",
+   "rewrites": []
+  }
+ }
+}

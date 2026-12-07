@@ -1,0 +1,9 @@
+##### chromium upgrade from 0.5.1
+migrated: True | plaintext copy left: False | plaintext in vault: False
+chromium UPGRADE PASS
+##### firefox upgrade from 0.5.1
+migrated: True | plaintext copy left: False | plaintext in vault: False
+firefox UPGRADE PASS
+##### webkit upgrade from 0.5.1
+##### chromium move from an app origin (0.4.12)
+ALLDONE
