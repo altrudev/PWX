@@ -7,6 +7,7 @@ import * as P from "/lib/pqx/provider.mjs";
 import { parseV1, canonicalBytesV1 } from "/lib/pqx/canonical.mjs";
 import { keyIdV1 } from "/lib/pqx/registry.mjs";
 import { verifyPackageV1, signPackage } from "/lib/pqx/package.mjs";
+import { buildLineage, parseKeyEvent, resolveFrom, policyAt } from "/lib/pqx/lineage.mjs";
 import { ml_dsa65 } from "/lib/vendor/noble/post-quantum/ml-dsa.js";
 import { slh_dsa_sha2_128s } from "/lib/vendor/noble/post-quantum/slh-dsa.js";
 
@@ -102,9 +103,20 @@ window.runPqx = async () => {
     const env = await signPackage({ statement: S, files, keys: { ed25519: ed, "ml-dsa-65": seed } });
     const keys = { [S.keys[0].kid]: edRaw, [S.keys[1].kid]: mlRaw };
     ok("package: sign in this engine, then verify", (await verifyPackageV1(env, { resolveKey: async ({ kid }) => keys[kid] ?? null }).catch(() => null))?.policy === "v1-hybrid"); }
+  // PQX-03 slice 3b: key events (tests/vectors/pqx/key-events.json), the same answers as in Node.
+  const KE = await (await fetch("/tests/vectors/pqx/key-events.json")).json();
+  const kev = KE.events.map((e) => ({ entry: e.entry, loggedAt: e.loggedAt }));
+  for (const e of KE.events) { const p = await parseKeyEvent(e.entry).catch(() => null); ok("lineage: event bytes and head", !!p && hex(p.bytes) === e.canonicalHex && p.head === e.head); }
+  { const st = await buildLineage({ publisher: KE.publisher, events: kev, now: KE.now });
+    for (const l of KE.lookups) { let got; try { resolveFrom(st, l.query, l.t, KE.now); got = "ok"; } catch (e) { got = e.code; } ok("lineage: lookups", got === l.expect); } }
+  for (const r of KE.reject) ok("lineage: rejections, exact code", await parseKeyEvent(r.entry).then(() => "ACCEPTED", (e) => e.code) === r.error);
+  for (const h of KE.histories) {
+    const s = await buildLineage({ publisher: KE.publisher, events: h.events.map((x) => typeof x === "number" ? kev[x] : x), now: h.now }).catch(() => null);
+    ok("lineage: histories", !!s && JSON.stringify({ length: s.chain.length, cancelled: s.chain.map((c) => c.cancelled), broken: s.broken, dropped: s.dropped, policyAtNow: policyAt(s, h.now) }) === JSON.stringify(h.expect));
+  }
   // Minimum counts, so a missing or empty vector file can't pass.
   const MIN = { "vector signatures verify": 24, "vector rejections, exact code": 11, "canonical v1 reject": 11, "ACVP ML-DSA-65 keyGen": 25, "ACVP ML-DSA-65 sigGen": 30,
-    "ACVP ML-DSA-65 sigVer": 15, "ACVP SLH-DSA-SHA2-128s sigVer": 14, "Wycheproof ML-DSA-65 verify": 210, "in a module worker": 25, "package: rejections, exact code": 57 };
+    "ACVP ML-DSA-65 sigVer": 15, "ACVP SLH-DSA-SHA2-128s sigVer": 14, "Wycheproof ML-DSA-65 verify": 210, "in a module worker": 25, "package: rejections, exact code": 57, "lineage: event bytes and head": 3, "lineage: lookups": 10, "lineage: rejections, exact code": 7, "lineage: histories": 4 };
   for (const [k, n] of Object.entries(MIN)) if (!R[k] || R[k].pass + R[k].fail < n) (R[`too few cases: ${k}`] = { pass: 0, fail: 1 });
   return R;
 };
