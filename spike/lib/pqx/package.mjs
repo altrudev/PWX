@@ -35,8 +35,9 @@ const KID_RE = new RegExp(`^[a-z0-9-]+:${D32}$`);
 const VERSION_RE = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
 // v1 is stricter than v0 about capabilities: only the ones the loader implements, with exact shapes.
 const V1_CAPS = ["network", "storage", "camera", "microphone", "location", "notifications"];
-// Names shown in App facts: no control characters and no bidirectional overrides (name spoofing).
-const BAD_NAME_RE = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
+// Names shown in App facts: no control, format (zero-width, bidirectional) or line/paragraph
+// separator characters, which could spoof or hide part of the name.
+const BAD_NAME_RE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 const B64_RE = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 const STATEMENT_KEYS = ["v", "type", "policy", "publisher", "lineage", "keys", "app", "files"];
 const APP_KEYS = ["id", "name", "version", "entry", "capabilities", "runtime"];
@@ -205,7 +206,7 @@ export function verifyPackageV1(text, opts = {}) {
       let got;
       try { got = await o.resolveKey({ kid, alg, publisher: s.publisher, seq: s.lineage.seq, head: s.lineage.head }); }
       catch (e) { if (e instanceof PqxError) throw e; fail(PQX_ERR.REVOKED_OR_UNTRUSTED, "the publisher's key history couldn't be read"); }
-      if (!(got instanceof Uint8Array)) fail(PQX_ERR.REVOKED_OR_UNTRUSTED, `${alg} key isn't trusted for this publisher`);
+      if (!(got instanceof Uint8Array) || got.length !== ALGS[alg].publicKey) fail(PQX_ERR.REVOKED_OR_UNTRUSTED, `${alg} key isn't trusted for this publisher`);
       const pub = copyBytes(got, ALGS[alg].publicKey, "public key");   // copied once: the bytes checked are the bytes used
       if (!(await keyIdMatches(kid, alg, pub))) fail(PQX_ERR.REVOKED_OR_UNTRUSTED, `${alg} key doesn't match its key ID`);
       await provider.verify({ alg, publicKey: pub, signature: sig, domain: DOMAIN, message: bytes });

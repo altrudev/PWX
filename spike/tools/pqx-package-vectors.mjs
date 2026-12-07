@@ -141,6 +141,9 @@ add("signature key IDs swapped between algorithms", envelope({ statement: canoni
 add("publisher name in non-canonical base64url", envelope({ statement: canonicalText(withStmt((s) => { s.publisher = "pwx1:" + "A".repeat(42) + "B"; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
 add("capability v1 doesn't define (clipboard)", envelope({ statement: canonicalText(withStmt((s) => { s.app.capabilities.clipboard = true; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
 add("network capability with an unknown field", envelope({ statement: canonicalText(withStmt((s) => { s.app.capabilities.network.any = true; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
+add("app name with a zero-width joiner", envelope({ statement: canonicalText(withStmt((s) => { s.app.name = "No\u200dtes"; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
+add("app name with a line separator", envelope({ statement: canonicalText(withStmt((s) => { s.app.name = "Notes\u2028"; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
+{ const e = JSON.parse(good); e.lineage = ["A".repeat(270000)]; add("lineage over 256 KiB written with escapes", JSON.stringify(e).replace("A".repeat(270000), "\\u0041".repeat(270000)), "PQX_ERR_MALFORMED_PAYLOAD"); }
 add("app name with a bidirectional override", envelope({ statement: canonicalText(withStmt((s) => { s.app.name = "Notes\u202e"; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
 add("installed version not a version (must not switch the rollback check off)", good, "PQX_ERR_MALFORMED_PAYLOAD", { installedVersion: "1.0" });
 add("policy floor null (must not be read as v0)", good, "PQX_ERR_MALFORMED_PAYLOAD", { policyFloor: null });

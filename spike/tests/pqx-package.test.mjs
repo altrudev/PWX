@@ -52,7 +52,7 @@ test("pqx package: the valid vector verifies and its bytes match", async () => {
 });
 
 test("pqx package: every rejection vector gives its exact code", async () => {
-  assert.ok(V.reject.length >= 54, "too few rejection vectors");
+  assert.ok(V.reject.length >= 57, "too few rejection vectors");
   for (const r of V.reject) assert.equal(await code(() => verifyPackageV1(r.envelope, optsFor(r.opts))), r.error, r.name);
 });
 

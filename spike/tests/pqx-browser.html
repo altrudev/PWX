@@ -104,7 +104,7 @@ window.runPqx = async () => {
     ok("package: sign in this engine, then verify", (await verifyPackageV1(env, { resolveKey: async ({ kid }) => keys[kid] ?? null }).catch(() => null))?.policy === "v1-hybrid"); }
   // Minimum counts, so a missing or empty vector file can't pass.
   const MIN = { "vector signatures verify": 24, "vector rejections, exact code": 11, "canonical v1 reject": 11, "ACVP ML-DSA-65 keyGen": 25, "ACVP ML-DSA-65 sigGen": 30,
-    "ACVP ML-DSA-65 sigVer": 15, "ACVP SLH-DSA-SHA2-128s sigVer": 14, "Wycheproof ML-DSA-65 verify": 210, "in a module worker": 25, "package: rejections, exact code": 54 };
+    "ACVP ML-DSA-65 sigVer": 15, "ACVP SLH-DSA-SHA2-128s sigVer": 14, "Wycheproof ML-DSA-65 verify": 210, "in a module worker": 25, "package: rejections, exact code": 57 };
   for (const [k, n] of Object.entries(MIN)) if (!R[k] || R[k].pass + R[k].fail < n) (R[`too few cases: ${k}`] = { pass: 0, fail: 1 });
   return R;
 };
