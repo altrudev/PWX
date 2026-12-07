@@ -2,7 +2,7 @@
 
 **Project owner:** Valentyn Rukhaylo  
 **Date:** 2026-12-07  
-**Status:** **draft, waiting on the owner's two choices below** (Q1 slicing, Q2 identity form). Nothing is built yet.  
+**Status:** **approved 2026-12-07**: Q1 = B (three slices), Q2 = B (`pwx1:` history names). Slice 3a in progress.  
 **Scope (PQX-MIGRATION.md section 10):** a versioned hybrid package envelope, dual-signature
 verification over one canonical statement, the signed policy binding, and publisher key events
 (genesis, v0-to-hybrid upgrade, hybrid rotation, recovery), wired into the packer and the loader.
@@ -41,7 +41,7 @@ The signed **statement** is v1 canonical JSON (`lib/pqx/canonical.mjs`, D1 + the
   "v": 1,
   "type": "package-release",
   "policy": "v1-hybrid",
-  "publisher": "<publisher identity, see Q2>",
+  "publisher": "pwx1:… (new publishers) or ed25519:… (upgraded v0 histories)",
   "lineage": { "seq": 3, "head": "<base64url SHA-256 of key event 3's canonical bytes>" },
   "keys": [ { "alg": "ed25519", "kid": "ed25519:…" }, { "alg": "ml-dsa-65", "kid": "ml-dsa-65:…" } ],
   "app": { "id": "…", "name": "…", "version": "…", "entry": "…", "capabilities": { … } },
@@ -111,7 +111,7 @@ dispatches on the envelope: no `format` → v0 path unchanged; `"pwx/1"` → v1 
 
 ## Owner choices
 
-### Q1. How to slice the work
+### Q1. How to slice the work: **B, approved 2026-12-07**
 
 - **A. One piece.** Envelope, lineage and loader in one branch and one review. Fewest PRs; the
   longest wait before anything is checkable, and one very large crypto diff to review.
@@ -129,7 +129,7 @@ dispatches on the envelope: no `format` → v0 path unchanged; `"pwx/1"` → v1 
 - **C. Lineage first (3b, 3a, 3c).** Settles the trust model before the format. Same total work as
   B; nothing visible until the end.
 
-### Q2. Publisher identity for new hybrid publishers
+### Q2. Publisher identity for new hybrid publishers: **B, approved 2026-12-07**
 
 Existing v0 publishers keep their `ed25519:<key>` identity through the upgrade either way (installed
 apps are keyed by it).

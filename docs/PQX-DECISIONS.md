@@ -203,3 +203,10 @@ checkpoint, witness receipt, loader release):
    `PQX_ERR_*` code.
 
 Vectors live in `spike/tests/vectors/pqx/` and are checked in all three engines and in Node.
+
+## D16. PQX-03 delivery and publisher names
+
+**Approved by Valentyn Rukhaylo, 2026-12-07** ([`PQX-03.md`](PQX-03.md)).
+
+- PQX-03 ships as three slices, each reviewed and merged on its own: 3a package envelope, 3b lineage, 3c loader.
+- New hybrid publishers are named by their history: `pwx1:<base64url SHA-256 of the genesis event's canonical bytes>`. Existing v0 publishers keep their `ed25519:` name through the upgrade.
