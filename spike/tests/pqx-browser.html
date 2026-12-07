@@ -6,6 +6,7 @@
 import * as P from "/lib/pqx/provider.mjs";
 import { parseV1, canonicalBytesV1 } from "/lib/pqx/canonical.mjs";
 import { keyIdV1 } from "/lib/pqx/registry.mjs";
+import { verifyPackageV1, signPackage } from "/lib/pqx/package.mjs";
 import { ml_dsa65 } from "/lib/vendor/noble/post-quantum/ml-dsa.js";
 import { slh_dsa_sha2_128s } from "/lib/vendor/noble/post-quantum/slh-dsa.js";
 
@@ -82,9 +83,27 @@ window.runPqx = async () => {
   const W = await gz("/tests/vectors/pqx/kat/wycheproof-ml-dsa-65.json.gz");
   for (const g of W.verify.testGroups) for (const t of g.tests)
     ok("Wycheproof ML-DSA-65 verify", verdict(() => ml_dsa65.verify(H(t.sig), H(t.msg), H(g.publicKey), t.ctx !== undefined ? { context: H(t.ctx) } : {})) === (t.result === "valid"));
+  // PQX-03 slice 3a: v1 package releases (tests/vectors/pqx/package.json), the same answers as in Node.
+  const PK = await (await fetch("/tests/vectors/pqx/package.json")).json();
+  const resolver = (mode = "") => async (kid, alg) => {
+    const [what, which] = mode.split(":"), k = PK.keys[kid];
+    if (!k || k.alg !== alg || (what === "unknown" && which === alg)) return null;
+    const raw = H(k.publicKeyHex); if (what === "wrong" && which === alg) raw[raw.length - 1] ^= 1; return raw;
+  };
+  const pOpts = (o = {}) => { const { resolve, ...rest } = o; return { ...rest, resolveKey: resolver(resolve) }; };
+  { const r = await verifyPackageV1(PK.valid.envelope, pOpts()).catch((e) => e.code);
+    ok("package: valid vector verifies", r?.policy === "v1-hybrid" && hex(canonicalBytesV1(r.statement)) === PK.valid.canonicalHex); }
+  for (const r of PK.reject) ok("package: rejections, exact code", await verifyPackageV1(r.envelope, pOpts(r.opts)).then(() => "ACCEPTED", (e) => e.code) === r.error);
+  { const S = JSON.parse(PK.valid.statementText), ed = await crypto.subtle.generateKey({ name: "Ed25519" }, false, ["sign", "verify"]), seed = crypto.getRandomValues(new Uint8Array(32));
+    const edRaw = new Uint8Array(await crypto.subtle.exportKey("raw", ed.publicKey)), mlRaw = P.publicKeyFromSeed("ml-dsa-65", seed);
+    S.keys = [{ alg: "ed25519", kid: await keyIdV1("ed25519", edRaw) }, { alg: "ml-dsa-65", kid: await keyIdV1("ml-dsa-65", mlRaw) }];
+    const files = Object.fromEntries(Object.entries(JSON.parse(PK.valid.envelope).files).map(([p, b]) => [p, Uint8Array.from(atob(b), (c) => c.charCodeAt(0))]));
+    const env = await signPackage({ statement: S, files, keys: { ed25519: ed, "ml-dsa-65": seed } });
+    const keys = { [S.keys[0].kid]: edRaw, [S.keys[1].kid]: mlRaw };
+    ok("package: sign in this engine, then verify", (await verifyPackageV1(env, { resolveKey: async (kid) => keys[kid] ?? null }).catch(() => null))?.policy === "v1-hybrid"); }
   // Minimum counts, so a missing or empty vector file can't pass.
   const MIN = { "vector signatures verify": 24, "vector rejections, exact code": 11, "canonical v1 reject": 11, "ACVP ML-DSA-65 keyGen": 25, "ACVP ML-DSA-65 sigGen": 30,
-    "ACVP ML-DSA-65 sigVer": 15, "ACVP SLH-DSA-SHA2-128s sigVer": 14, "Wycheproof ML-DSA-65 verify": 210, "in a module worker": 25 };
+    "ACVP ML-DSA-65 sigVer": 15, "ACVP SLH-DSA-SHA2-128s sigVer": 14, "Wycheproof ML-DSA-65 verify": 210, "in a module worker": 25, "package: rejections, exact code": 40 };
   for (const [k, n] of Object.entries(MIN)) if (!R[k] || R[k].pass + R[k].fail < n) (R[`too few cases: ${k}`] = { pass: 0, fail: 1 });
   return R;
 };
