@@ -57,12 +57,18 @@ Three independent paths agree on every vector:
      byte for byte**, P-256 verified, every rejection refused: 49 of 49 checks
      (`docs/evidence/pqx-vectors-2026-12-05/`).
 
-When PQX-02 vendors the audited noble files, the noble re-derivation becomes a repository test.
+Since PQX-02 the noble re-derivation is a repository test (`tests/pqx-kat.test.mjs`), and each
+rejection also records `providerError`, the exact code `lib/pqx/provider.mjs` gives (it sees one
+domain at a time, so a signature made for another domain is reported as an invalid signature).
+
+The `keyIdReject` entries carry an `error` code for the protocol layer; `keyIdMatches()` in
+`lib/pqx/registry.mjs` only answers yes or no, so the tests check that each one is refused.
 
 ## Known gap the vectors record
 
 PWX's v0 `strictParse` **accepts lone UTF-16 surrogates** (for example `"\ud800"`). UTF-8 can't
 encode them, so `TextEncoder` turns them into U+FFFD, and `"\ud800"` and `"�"` would sign the
 same bytes. The three lone-surrogate rejections are marked `v0Accepts: true`; the repository test
-asserts today's behavior so the gap stays visible, and **v1 parsing must reject them** (then that
-test branch flips to expect a rejection).
+asserts today's behavior so the gap stays visible. **v1 parsing rejects them** since PQX-02
+(`lib/pqx/canonical.mjs`, checked in `tests/pqx-provider.test.mjs`); v0 parsing is left as it is so
+existing packages keep verifying the same way.

@@ -1,0 +1,92 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>PQX provider in this engine</title>
+<script type="module">
+// Served from spike/ by tests/pqx_browser_test.py. Runs lib/pqx in this browser engine.
+import * as P from "/lib/pqx/provider.mjs";
+import { parseV1, canonicalBytesV1 } from "/lib/pqx/canonical.mjs";
+import { keyIdV1 } from "/lib/pqx/registry.mjs";
+import { ml_dsa65 } from "/lib/vendor/noble/post-quantum/ml-dsa.js";
+import { slh_dsa_sha2_128s } from "/lib/vendor/noble/post-quantum/slh-dsa.js";
+
+const H = (h) => Uint8Array.from((h ?? "").match(/../g) ?? [], (b) => parseInt(b, 16));
+const hex = (u) => Array.from(u, (b) => b.toString(16).padStart(2, "0")).join("");
+const te = new TextEncoder();
+const gz = async (url) => JSON.parse(await new Response((await fetch(url)).body.pipeThrough(new DecompressionStream("gzip"))).text());
+const verdict = (f) => { try { return f() === true; } catch { return false; } };
+
+window.runPqx = async () => {
+  const R = {}; const ok = (k, cond) => { (R[k] ??= { pass: 0, fail: 0 }); cond ? R[k].pass++ : R[k].fail++; };
+  const V = await (await fetch("/tests/vectors/pqx/primitives.json")).json();
+  R.capabilities = await P.capabilities();
+  for (const s of V.statements) for (const [alg, sig] of Object.entries(s.signatures))
+    ok("vector signatures verify", await P.verify({ alg, publicKey: H(V.keys[alg].publicKeyHex), signature: H(sig), domain: s.domain, message: H(s.canonicalHex) }).catch(() => false) === true);
+  for (const r of V.signatureReject) {
+    const m = H(V.statements.find((s) => s.domain === r.statementOf).canonicalHex);
+    const got = await P.verify({ alg: r.alg, publicKey: H(V.keys[r.alg].publicKeyHex), signature: H(r.signature), domain: r.domain, message: m }).then(() => "ACCEPTED", (e) => e.code);
+    ok("vector rejections, exact code", got === r.providerError);
+  }
+  for (const [alg, k] of Object.entries(V.keys)) ok("key IDs", await keyIdV1(alg, H(k.publicKeyHex)) === k.keyIdV1);
+  for (const c of V.canonical) ok("canonical v1 accept", hex(canonicalBytesV1(parseV1(c.input))) === c.canonicalHex);
+  for (const c of V.canonicalReject) ok("canonical v1 reject", (() => { try { parseV1(c.input); return false; } catch (e) { return e.code === c.error; } })());
+  for (const alg of ["ml-dsa-65", "slh-dsa-sha2-128s"]) {
+    ok("public key from seed", hex(P.publicKeyFromSeed(alg, H(V.keys[alg].seed.hex))) === V.keys[alg].publicKeyHex);
+    const seed = crypto.getRandomValues(new Uint8Array(alg === "ml-dsa-65" ? 32 : 48)), msg = te.encode('{"engine":"test"}'), domain = V.statements[2].domain;
+    const t0 = performance.now(); const r = await P.sign({ alg, key: seed, domain, message: msg }); R[`${alg} sign ms`] = Math.round(performance.now() - t0);
+    ok("sign and verify", await P.verify({ alg, publicKey: r.publicKey, signature: r.signature, domain, message: msg }) === true);
+  }
+  for (const [alg, params] of [["ed25519", { name: "Ed25519" }], ["ecdsa-p256", { name: "ECDSA", namedCurve: "P-256" }]]) {
+    const kp = await crypto.subtle.generateKey(params, false, ["sign", "verify"]); const msg = te.encode("{}");
+    const r = await P.sign({ alg, key: kp, domain: V.statements[1].domain, message: msg });
+    ok("sign and verify", await P.verify({ alg, publicKey: r.publicKey, signature: r.signature, domain: V.statements[1].domain, message: msg }) === true);
+  }
+  // Canonical encodings: the provider must give the same answer in every engine (it checks these itself).
+  const d = V.statements[0].domain, m0 = H(V.statements[0].canonicalHex), esig = H(V.statements[0].signatures.ed25519);
+  const refused = async (o) => P.verify(o).then(() => false, (e) => e.code === "PQX_ERR_MALFORMED_PAYLOAD");
+  for (const prefix of [6, 7, 2, 3, 0]) { const q = H(V.keys["ecdsa-p256"].publicKeyHex); q[0] = prefix; ok("P-256 non-0x04 keys refused", await refused({ alg: "ecdsa-p256", publicKey: q, signature: H(V.statements[0].signatures["ecdsa-p256"]), domain: d, message: m0 })); }
+  const bad = ["0100000000000000000000000000000000000000000000000000000000000000", "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f", "0000000000000000000000000000000000000000000000000000000000000000",
+    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05", "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a", "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"];
+  for (const k of bad) {
+    ok("Ed25519 small-order/non-canonical keys refused", await refused({ alg: "ed25519", publicKey: H(k), signature: esig, domain: d, message: m0 }));
+    const s2 = esig.slice(); s2.set(H(k), 0); ok("Ed25519 small-order/non-canonical R refused", await refused({ alg: "ed25519", publicKey: H(V.keys.ed25519.publicKeyHex), signature: s2, domain: d, message: m0 }));
+  }
+  { const L = (1n << 252n) + 27742317777372353535851937790883648493n; let n = 0n; for (let i = 63; i >= 32; i--) n = (n << 8n) | BigInt(esig[i]); n += L;
+    const s3 = esig.slice(); for (let i = 32; i < 64; i++) { s3[i] = Number(n & 255n); n >>= 8n; } ok("Ed25519 S >= L refused", await refused({ alg: "ed25519", publicKey: H(V.keys.ed25519.publicKeyHex), signature: s3, domain: d, message: m0 })); }
+  // Native ML-DSA-65, where the engine has it: the self-check must accept it, and native and portable cross-verify.
+  const SC = globalThis.SubtleCrypto;
+  const nativeClaimed = typeof SC?.supports === "function" && SC.supports("sign", { name: "ML-DSA-65", context: new Uint8Array(1) });
+  ok("native ML-DSA availability matches the self-check", R.capabilities["ml-dsa-65"].nativeSigning === !!nativeClaimed);
+  if (nativeClaimed) for (let i = 0; i < 20; i++) {
+    const seed = crypto.getRandomValues(new Uint8Array(32)), msg = crypto.getRandomValues(new Uint8Array(1 + 13 * i)), ctx = te.encode(V.statements[i % 6].domain);
+    const priv = await crypto.subtle.importKey("raw-seed", seed, { name: "ML-DSA-65" }, false, ["sign"]);
+    const { publicKey, secretKey } = ml_dsa65.keygen(seed.slice());
+    const pub = await crypto.subtle.importKey("raw-public", publicKey, { name: "ML-DSA-65" }, false, ["verify"]);
+    const nsig = new Uint8Array(await crypto.subtle.sign({ name: "ML-DSA-65", context: ctx }, priv, msg));
+    const psig = ml_dsa65.sign(msg, secretKey, { context: ctx });
+    ok("native signs, noble verifies", ml_dsa65.verify(nsig, msg, publicKey, { context: ctx }) === true);
+    ok("noble signs, native verifies", (await crypto.subtle.verify({ name: "ML-DSA-65", context: ctx }, pub, psig, msg)) === true);
+  }
+  // The same provider inside a module worker (no page), as the loader's worker will use it.
+  const w = new Worker("/tests/pqx-worker.mjs", { type: "module" });
+  const wr = await new Promise((res, rej) => { w.onmessage = (e) => res(e.data); w.onerror = (e) => rej(new Error(e.message || "worker error")); w.postMessage(V); });
+  w.terminate();
+  for (let i = 0; i < wr.ok; i++) ok("in a module worker", true);
+  for (let i = 0; i < wr.bad; i++) ok("in a module worker", false);
+  // Official vectors (verification everywhere; ML-DSA-65 signing too; SLH-DSA signing runs in Node only, it's slow).
+  const A = await gz("/tests/vectors/pqx/kat/acvp-ml-dsa-65.json.gz");
+  for (const g of A.keyGen) for (const t of g.tests) { const k = ml_dsa65.keygen(H(t.seed)); ok("ACVP ML-DSA-65 keyGen", hex(k.publicKey) === t.pk.toLowerCase() && hex(k.secretKey) === t.sk.toLowerCase()); }
+  for (const g of A.sigGen) for (const t of g.tests) ok("ACVP ML-DSA-65 sigGen", hex(ml_dsa65.sign(H(t.message), H(t.sk), { context: H(t.context), extraEntropy: g.deterministic ? false : H(t.rnd) })) === t.signature.toLowerCase());
+  for (const g of A.sigVer) for (const t of g.tests) ok("ACVP ML-DSA-65 sigVer", verdict(() => ml_dsa65.verify(H(t.signature), H(t.message), H(t.pk), { context: H(t.context) })) === t.testPassed);
+  const S = await gz("/tests/vectors/pqx/kat/acvp-slh-dsa-sha2-128s.json.gz");
+  for (const g of S.sigVer) for (const t of g.tests) ok("ACVP SLH-DSA-SHA2-128s sigVer", verdict(() => slh_dsa_sha2_128s.verify(H(t.signature), H(t.message), H(t.pk), { context: H(t.context) })) === t.testPassed);
+  const W = await gz("/tests/vectors/pqx/kat/wycheproof-ml-dsa-65.json.gz");
+  for (const g of W.verify.testGroups) for (const t of g.tests)
+    ok("Wycheproof ML-DSA-65 verify", verdict(() => ml_dsa65.verify(H(t.sig), H(t.msg), H(g.publicKey), t.ctx !== undefined ? { context: H(t.ctx) } : {})) === (t.result === "valid"));
+  // Minimum counts, so a missing or empty vector file can't pass.
+  const MIN = { "vector signatures verify": 24, "vector rejections, exact code": 11, "canonical v1 reject": 11, "ACVP ML-DSA-65 keyGen": 25, "ACVP ML-DSA-65 sigGen": 30,
+    "ACVP ML-DSA-65 sigVer": 15, "ACVP SLH-DSA-SHA2-128s sigVer": 14, "Wycheproof ML-DSA-65 verify": 210, "in a module worker": 25 };
+  for (const [k, n] of Object.entries(MIN)) if (!R[k] || R[k].pass + R[k].fail < n) (R[`too few cases: ${k}`] = { pass: 0, fail: 1 });
+  return R;
+};
+window.ready = true;
+</script>

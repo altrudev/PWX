@@ -1,0 +1,36 @@
+built packages/evil.pwx.json (logged)
+built packages/declared.pwx.json (logged)
+built packages/evil-strict.pwx.json (logged)
+built packages/notes.pwx.json (logged)
+built packages/notes-same.pwx.json (logged)
+built packages/notes-wider.pwx.json (logged)
+built packages/notes-k2.pwx.json (logged)
+built packages/notes-thief.pwx.json (logged)
+##### chromium offline
+OK   sideloaded a second app from a file
+OK   opening an installed app sent nothing to the host
+OK   library opens offline
+OK   Notes opens offline with its data
+OK   offline edits persist across reload
+OK   tampered local copy rejected offline  {'phase': 'rejected', 'error': 'signature'}
+chromium 159.0.8154.6: PASS (6/6)
+exit 0
+##### firefox offline
+OK   sideloaded a second app from a file
+OK   opening an installed app sent nothing to the host
+OK   library opens offline
+OK   Notes opens offline with its data
+OK   offline edits persist across reload
+OK   tampered local copy rejected offline  {'phase': 'rejected', 'error': 'signature'}
+firefox 159.0: PASS (6/6)
+exit 0
+##### webkit offline
+OK   sideloaded a second app from a file
+OK   opening an installed app sent nothing to the host
+OK   library opens offline
+OK   Notes opens offline with its data
+OK   offline edits persist across reload
+OK   tampered local copy rejected offline  {'phase': 'rejected', 'error': 'signature'}
+webkit 27.2: PASS (6/6)
+exit 0
+ALLDONE

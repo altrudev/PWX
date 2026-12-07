@@ -1,0 +1,18 @@
+unit	0
+pqx_browser	0
+run_strict	0
+run_notes	0
+run_app_install	0
+run_offline	0
+run_local	0
+run_loader_update	0
+run_a2hs	0
+run_trust	0
+run_receipt	0
+run_release_status	0
+run_log	0
+run_static_log	0
+run_signer	0
+run_upgrades	0
+audit	0
+DONE

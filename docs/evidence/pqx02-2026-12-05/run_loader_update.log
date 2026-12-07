@@ -1,0 +1,67 @@
+##### chromium loader update
+OK   loader runs from signed release  0.5.9
+OK   poisoned cache entry not run
+OK   poisoned cache entry repaired
+OK   tampered file refused (503), nothing ran  status 503, ran=False
+OK   recovers once the host serves the signed file
+OK   same release: up to date
+OK   older release refused
+OK   same-version swap refused
+OK   forged release refused
+OK   release listing a bad file path refused
+OK   release for another kernel refused
+OK   broken release not applied
+OK   signed newer release applied on click  0.5.10
+OK   runs on loader kernel 1
+OK   unsigned sw.js change: loader locks down  kernel, locked=True
+OK   runs on loader kernel 1
+OK   signed sw.js change: loader locks down  kernel, locked=True
+OK   runs on loader kernel 1
+OK   on-load sw.js change: loader locks down  kernel, locked=True
+chromium 159.0.8154.6: PASS (19/19)
+exit 0
+##### firefox loader update
+OK   loader runs from signed release  0.5.9
+OK   poisoned cache entry not run
+OK   poisoned cache entry repaired
+OK   tampered file refused (503), nothing ran  status 503, ran=False
+OK   recovers once the host serves the signed file
+OK   same release: up to date
+OK   older release refused
+OK   same-version swap refused
+OK   forged release refused
+OK   release listing a bad file path refused
+OK   release for another kernel refused
+OK   broken release not applied
+OK   signed newer release applied on click  0.5.10
+OK   runs on loader kernel 1
+OK   unsigned sw.js change: loader locks down  kernel, locked=True
+OK   runs on loader kernel 1
+OK   signed sw.js change: loader locks down  kernel, locked=True
+OK   runs on loader kernel 1
+OK   on-load sw.js change: loader locks down  kernel, locked=True
+firefox 159.0: PASS (19/19)
+exit 0
+##### webkit loader update
+OK   loader runs from signed release  0.5.9
+OK   poisoned cache entry not run
+OK   poisoned cache entry repaired
+OK   tampered file refused (503), nothing ran  status 503, ran=False
+OK   recovers once the host serves the signed file
+OK   same release: up to date
+OK   older release refused
+OK   same-version swap refused
+OK   forged release refused
+OK   release listing a bad file path refused
+OK   release for another kernel refused
+OK   broken release not applied
+OK   signed newer release applied on click  0.5.10
+OK   runs on loader kernel 1
+OK   unsigned sw.js change: loader locks down  kernel, locked=True
+OK   runs on loader kernel 1
+OK   signed sw.js change: loader locks down  kernel, locked=True
+OK   runs on loader kernel 1
+OK   on-load sw.js change: loader locks down  kernel, locked=True
+webkit 27.2: PASS (19/19)
+exit 0
+ALLDONE

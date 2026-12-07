@@ -1,0 +1,48 @@
+built packages/thief.pwx.json (signed, verifies like any app)
+##### static checks
+blocked   signing key not served (HTTP 404)
+blocked   http://127.0.0.1:8100/ not frameable
+blocked   bootstrap refused as a tab (HTTP 403)
+blocked   Host: attacker.example GET /packages/notes.pwx.json -> HTTP 421
+blocked   Host: attacker.example GET /__pwx/mode -> HTTP 421
+blocked   Host: attacker.example GET /__pwx/origin?id=rebind.test -> HTTP 421
+cat: /tmp/tmp.6tVsfgE2C2/ports.json: No such file or directory
+ports.json now: 
+##### chromium 159.0.8154.6
+blocked   hosted: website hijacks bootstrap, reads Notes: canary received: nothing
+blocked   hosted: other app reads Notes (shared origin): thief app displayed: '(app produced no output)'
+blocked   hosted: app poisons runtime cache, Notes relaunch leaks: canary received after relaunching org.example.notes: nothing
+blocked   hosted: app opened top-level escapes sandbox (self-navigation): canary hits: 0
+blocked   hosted: app opened top-level escapes sandbox (window-open): canary hits: 0
+blocked   hosted: link with dev=1&unsafe=1 disables Strict protections: canary hits: 0
+blocked   local: website hijacks bootstrap, reads Notes: canary received: nothing
+blocked   local: other app reads Notes (separate origins): thief app displayed: '(app produced no output)'
+blocked   local: app poisons its own runtime, relaunch escapes Strict: canary received after relaunching org.example.calculator: nothing
+blocked   local: website makes pwx-local allocate origins (CSRF): ports.json entries 0 -> 0
+exploited 0 of 10
+##### firefox 159.0
+blocked   hosted: website hijacks bootstrap, reads Notes: canary received: nothing
+blocked   hosted: other app reads Notes (shared origin): thief app displayed: '(app produced no output)'
+blocked   hosted: app poisons runtime cache, Notes relaunch leaks: canary received after relaunching org.example.notes: nothing
+blocked   hosted: app opened top-level escapes sandbox (self-navigation): canary hits: 0
+blocked   hosted: app opened top-level escapes sandbox (window-open): canary hits: 0
+blocked   hosted: link with dev=1&unsafe=1 disables Strict protections: canary hits: 0
+blocked   local: website hijacks bootstrap, reads Notes: canary received: nothing
+blocked   local: other app reads Notes (separate origins): thief app displayed: '(app produced no output)'
+blocked   local: app poisons its own runtime, relaunch escapes Strict: canary received after relaunching org.example.calculator: nothing
+blocked   local: website makes pwx-local allocate origins (CSRF): ports.json entries 0 -> 0
+exploited 0 of 10
+##### webkit 27.2
+blocked   hosted: website hijacks bootstrap, reads Notes: canary received: nothing
+blocked   hosted: other app reads Notes (shared origin): thief app displayed: '(app produced no output)'
+blocked   hosted: app poisons runtime cache, Notes relaunch leaks: canary received after relaunching org.example.notes: nothing
+blocked   hosted: app opened top-level escapes sandbox (self-navigation): canary hits: 0
+blocked   hosted: app opened top-level escapes sandbox (window-open): canary hits: 0
+blocked   hosted: link with dev=1&unsafe=1 disables Strict protections: canary hits: 0
+blocked   local: website hijacks bootstrap, reads Notes: canary received: nothing
+blocked   local: other app reads Notes (separate origins): thief app displayed: '(app produced no output)'
+blocked   local: app poisons its own runtime, relaunch escapes Strict: canary received after relaunching org.example.calculator: nothing
+blocked   local: website makes pwx-local allocate origins (CSRF): ports.json entries 0 -> 0
+exploited 0 of 10
+ALLDONE
+exit 0

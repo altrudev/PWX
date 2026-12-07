@@ -1,0 +1,123 @@
+built packages/evil.pwx.json (logged)
+built packages/declared.pwx.json (logged)
+built packages/evil-strict.pwx.json (logged)
+built packages/notes.pwx.json (logged)
+built packages/notes-same.pwx.json (logged)
+built packages/notes-wider.pwx.json (logged)
+built packages/notes-k2.pwx.json (logged)
+built packages/notes-thief.pwx.json (logged)
+##### chromium release status
+OK   App facts show when the status was checked  ["Notes 1.0.0Publisher key hYbj WbyB 96x2 MJYcIn the public log: checked on this device, with 2 witness signatures.Cannot send data to any host.Strict runtime: app code runs in a worker and can't touch the page, open connections from it, or use WebRTC.Release status checked against the public log just now."]
+OK   offline, 3 days later: the app runs, with its data
+OK   offline: App facts show when it was last checked  ["Notes 1.0.0Publisher key hYbj WbyB 96x2 MJYcIn the public log: checked on this device, with 2 witness signatures.Cannot send data to any host.Strict runtime: app code runs in a worker and can't touch the page, open connections from it, or use WebRTC.Release status checked against the public log 3 days ago."]
+OK   offline: no withdrawal shown (the device hasn't heard)
+OK   offline 31 days: asks once before opening
+OK   'Open anyway' opens the app offline
+OK   reconnected: no prompt, the status is checked first
+OK   reconnected: the withdrawal notice appears, with the publisher's message  The publisher withdrew this version. The publisher says: "Fixed in 1.0.1"
+OK   reconnected: App facts say it was checked just now
+OK   revoked: the app stops and its frame is removed
+OK   revoked: it won't start again
+OK   revoked: the app and its data are still on the device
+OK   an older list is refused  the public log offered an older list than this device has
+OK   only the whole list was requested  ['http://127.0.0.1:8100/log/status.json']
+OK   a revocation signed by another key is ignored
+chromium 159.0.8154.6: PASS (15/15)
+exit 0
+##### firefox release status
+OK   App facts show when the status was checked  ["Notes 1.0.0Publisher key hYbj WbyB 96x2 MJYcIn the public log: checked on this device, with 2 witness signatures.Cannot send data to any host.Strict runtime: app code runs in a worker and can't touch the page, open connections from it, or use WebRTC.Release status checked against the public log just now."]
+OK   offline, 3 days later: the app runs, with its data
+OK   offline: App facts show when it was last checked  ["Notes 1.0.0Publisher key hYbj WbyB 96x2 MJYcIn the public log: checked on this device, with 2 witness signatures.Cannot send data to any host.Strict runtime: app code runs in a worker and can't touch the page, open connections from it, or use WebRTC.Release status checked against the public log 3 days ago."]
+OK   offline: no withdrawal shown (the device hasn't heard)
+OK   offline 31 days: asks once before opening
+OK   'Open anyway' opens the app offline
+OK   reconnected: no prompt, the status is checked first
+OK   reconnected: the withdrawal notice appears, with the publisher's message  The publisher withdrew this version. The publisher says: "Fixed in 1.0.1"
+OK   reconnected: App facts say it was checked just now
+OK   revoked: the app stops and its frame is removed
+OK   revoked: it won't start again
+OK   revoked: the app and its data are still on the device
+OK   an older list is refused  the public log offered an older list than this device has
+OK   only the whole list was requested  ['http://127.0.0.1:8100/log/status.json']
+OK   a revocation signed by another key is ignored
+firefox 159.0: PASS (15/15)
+exit 0
+##### webkit release status
+OK   App facts show when the status was checked  ["Notes 1.0.0Publisher key hYbj WbyB 96x2 MJYcIn the public log: checked on this device, with 2 witness signatures.Cannot send data to any host.Strict runtime: app code runs in a worker and can't touch the page, open connections from it, or use WebRTC.Release status checked against the public log just now."]
+OK   offline, 3 days later: the app runs, with its data
+OK   offline: App facts show when it was last checked  ["Notes 1.0.0Publisher key hYbj WbyB 96x2 MJYcIn the public log: checked on this device, with 2 witness signatures.Cannot send data to any host.Strict runtime: app code runs in a worker and can't touch the page, open connections from it, or use WebRTC.Release status checked against the public log 3 days ago."]
+OK   offline: no withdrawal shown (the device hasn't heard)
+OK   offline 31 days: asks once before opening
+OK   'Open anyway' opens the app offline
+OK   reconnected: no prompt, the status is checked first
+OK   reconnected: the withdrawal notice appears, with the publisher's message  The publisher withdrew this version. The publisher says: "Fixed in 1.0.1"
+OK   reconnected: App facts say it was checked just now
+OK   revoked: the app stops and its frame is removed
+OK   revoked: it won't start again
+OK   revoked: the app and its data are still on the device
+OK   an older list is refused  the public log offered an older list than this device has
+OK   only the whole list was requested  ['http://127.0.0.1:8100/log/status.json']
+OK   a revocation signed by another key is ignored
+webkit 27.2: PASS (15/15)
+exit 0
+##### chromium key history
+OK   Notes 1.0.0 (signed by the author key itself) installs with a key history present
+OK   a release signed by a key outside the history is refused  Rejected: signature: this package can't be trusted: it's signed by a key that isn't in this publisher's key history
+OK   ...and 1.0.0 stays installed
+OK   a thief's key naming the same author is refused  Rejected: signature: this package can't be trusted: it's signed by a key that isn't in this publisher's key history
+OK   a key rotated in 2 days ago is refused (7-day wait)  Rejected: signature: this package can't be trusted: it's signed by a new key that this publisher's history trusts only from 2026-12-10 (the 
+OK   after the wait, the rotated key's release installs and runs  {'phase': 'running', 'error': None, 'key': 'ok', 'status': 'Running app (sealed: no origin of its own, no network, no popups, no downloads).'}
+OK   after a recovery, a release by the stolen key won't start  Notes 1.2.0 won't start: it's signed by a key the publisher says was stolen; the publisher used their recovery key to cut it off. Its data is still on this devi
+OK   a list with an entry left out is refused, and the recovery still holds  the release status list doesn't hold exactly the witnessed log
+OK   a forged key history is ignored  Rejected: signature: this package can't be trusted: it's signed by a key this publisher has never published with
+chromium 159.0.8154.6 key history: PASS (9/9)
+exit 0
+##### firefox key history
+OK   Notes 1.0.0 (signed by the author key itself) installs with a key history present
+OK   a release signed by a key outside the history is refused  Rejected: signature: this package can't be trusted: it's signed by a key that isn't in this publisher's key history
+OK   ...and 1.0.0 stays installed
+OK   a thief's key naming the same author is refused  Rejected: signature: this package can't be trusted: it's signed by a key that isn't in this publisher's key history
+OK   a key rotated in 2 days ago is refused (7-day wait)  Rejected: signature: this package can't be trusted: it's signed by a new key that this publisher's history trusts only from 2026-12-10 (the 
+OK   after the wait, the rotated key's release installs and runs  {'phase': 'running', 'error': None, 'key': 'ok', 'status': 'Running app (sealed: no origin of its own, no network, no popups, no downloads).'}
+OK   after a recovery, a release by the stolen key won't start  Notes 1.2.0 won't start: it's signed by a key the publisher says was stolen; the publisher used their recovery key to cut it off. Its data is still on this devi
+OK   a list with an entry left out is refused, and the recovery still holds  the release status list doesn't hold exactly the witnessed log
+OK   a forged key history is ignored  Rejected: signature: this package can't be trusted: it's signed by a key this publisher has never published with
+firefox 159.0 key history: PASS (9/9)
+exit 0
+##### webkit key history
+OK   Notes 1.0.0 (signed by the author key itself) installs with a key history present
+OK   a release signed by a key outside the history is refused  Rejected: signature: this package can't be trusted: it's signed by a key that isn't in this publisher's key history
+OK   ...and 1.0.0 stays installed
+OK   a thief's key naming the same author is refused  Rejected: signature: this package can't be trusted: it's signed by a key that isn't in this publisher's key history
+OK   a key rotated in 2 days ago is refused (7-day wait)  Rejected: signature: this package can't be trusted: it's signed by a new key that this publisher's history trusts only from 2026-12-10 (the 
+OK   after the wait, the rotated key's release installs and runs  {'phase': 'running', 'error': None, 'key': 'ok', 'status': 'Running app (sealed: no origin of its own, no network, no popups, no downloads).'}
+OK   after a recovery, a release by the stolen key won't start  Notes 1.2.0 won't start: it's signed by a key the publisher says was stolen; the publisher used their recovery key to cut it off. Its data is still on this devi
+OK   a list with an entry left out is refused, and the recovery still holds  the release status list doesn't hold exactly the witnessed log
+OK   a forged key history is ignored  Rejected: signature: this package can't be trusted: it's signed by a key this publisher has never published with
+webkit 27.2 key history: PASS (9/9)
+exit 0
+##### chromium mirror
+OK   host and mirror agree: both used
+OK   the host is down: the mirror's list is used  {'phase': 'running', 'sources': 'mirror', 'fork': False, 'status': 'The publisher withdrew this version.', 'reason': 'withdrawn'}
+OK   the host is ahead of the mirror (consistent): the longer list is used  {'phase': 'revoked', 'sources': 'both', 'fork': False, 'status': "The publisher revoked this version as unsafe, so it won't start. Its data is still on this device.", 'reason': 'revoked'}
+OK   host and mirror disagree: refused, the page says so  {'phase': 'running', 'sources': 'both', 'fork': True, 'status': "The public log's host and its public mirror disagree about the log's history. This device keeps the release information it had, and apps run as before. Please report this to ALTRU.", 'reason': None}
+OK   ...the device keeps what it had, and the app runs as before  {'phase': 'running', 'sources': 'both', 'fork': True, 'status': "The public log's host and its public mirror disagree about the log's history. This device keeps the release information it had, and apps run as before. Please report this to ALTRU.", 'reason': None}
+chromium 159.0.8154.6 mirror: PASS (5/5)
+exit 0
+##### firefox mirror
+OK   host and mirror agree: both used
+OK   the host is down: the mirror's list is used  {'phase': 'running', 'sources': 'mirror', 'fork': False, 'status': 'The publisher withdrew this version.', 'reason': 'withdrawn'}
+OK   the host is ahead of the mirror (consistent): the longer list is used  {'phase': 'revoked', 'sources': 'both', 'fork': False, 'status': "The publisher revoked this version as unsafe, so it won't start. Its data is still on this device.", 'reason': 'revoked'}
+OK   host and mirror disagree: refused, the page says so  {'phase': 'running', 'sources': 'both', 'fork': True, 'status': "The public log's host and its public mirror disagree about the log's history. This device keeps the release information it had, and apps run as before. Please report this to ALTRU.", 'reason': None}
+OK   ...the device keeps what it had, and the app runs as before  {'phase': 'running', 'sources': 'both', 'fork': True, 'status': "The public log's host and its public mirror disagree about the log's history. This device keeps the release information it had, and apps run as before. Please report this to ALTRU.", 'reason': None}
+firefox 159.0 mirror: PASS (5/5)
+exit 0
+##### webkit mirror
+OK   host and mirror agree: both used
+OK   the host is down: the mirror's list is used  {'phase': 'running', 'sources': 'mirror', 'fork': False, 'status': 'The publisher withdrew this version.', 'reason': 'withdrawn'}
+OK   the host is ahead of the mirror (consistent): the longer list is used  {'phase': 'revoked', 'sources': 'both', 'fork': False, 'status': "The publisher revoked this version as unsafe, so it won't start. Its data is still on this device.", 'reason': 'revoked'}
+OK   host and mirror disagree: refused, the page says so  {'phase': 'running', 'sources': 'both', 'fork': True, 'status': "The public log's host and its public mirror disagree about the log's history. This device keeps the release information it had, and apps run as before. Please report this to ALTRU.", 'reason': None}
+OK   ...the device keeps what it had, and the app runs as before  {'phase': 'running', 'sources': 'both', 'fork': True, 'status': "The public log's host and its public mirror disagree about the log's history. This device keeps the release information it had, and apps run as before. Please report this to ALTRU.", 'reason': None}
+webkit 27.2 mirror: PASS (5/5)
+exit 0
+ALLDONE

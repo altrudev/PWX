@@ -5,3 +5,9 @@ This product includes software developed by Valentyn Rukhaylo under the
 ALTRU.dev name (https://altru.dev).
 
 Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+Third-party code
+----------------
+spike/lib/vendor/noble/ contains files from @noble/post-quantum 0.7.1, @noble/hashes 2.4.0 and
+@noble/curves 2.4.0 by Paul Miller (https://paulmillr.com), under the MIT License; each package's
+license is in its folder. Only import paths were changed (see PROVENANCE.json there).
