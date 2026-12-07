@@ -71,7 +71,7 @@ export async function checkStatus(status, trusts, prev = null) {
       // PQX-03 v1 key events (lib/pqx/lineage.mjs checks them in full, signatures and history).
       // Here only the log's own entry signature, as for every entry.
       if (!(await verifySig(e.signer, e, leaf.sig))) { dropped++; continue; }
-      pqxKeyEvents.push({ index, entry: e, loggedAt: leaf.loggedAt });
+      pqxKeyEvents.push({ index, entry: e, sig: leaf.sig, loggedAt: leaf.loggedAt });
     }
   }
   return { origin: cp.origin, size: cp.size, root: cp.root, entries, keyEvents, pqxKeyEvents, dropped, hashes };

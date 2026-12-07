@@ -42,13 +42,13 @@ async function genesis(k, rec) {
 }
 async function rotation(name, seq, prev, from, to, rec, extra = {}) {
   return signKeyEvent({ statement: base({ publisher: name, seq, prev, op: "hybrid-rotation", keys: to.keys, recovery: rec.kid, ...extra }),
-    signers: [...from.signers(), ...to.signers()], submitter: to.ed });
+    signers: [...from.signers(), ...to.signers()], submitter: from.ed });
 }
 async function recovery(name, seq, prev, rec, to, nextRec, since) {
   return signKeyEvent({ statement: base({ publisher: name, seq, prev, op: "recovery", keys: to.keys, recovery: nextRec.kid, recoveryKey: b64(rec.raw), compromisedSince: since }),
     signers: [rec.signer(), ...to.signers()], submitter: to.ed });
 }
-const at = (r, loggedAt) => ({ entry: r.signed.entry, loggedAt });
+const at = (r, loggedAt) => ({ entry: r.signed.entry, sig: r.signed.sig, loggedAt });
 const q = (st, k, seq, alg = "ed25519") => ({ kid: k.kids[alg], alg, publisher: st.publisher, seq, head: st.chain[seq]?.head ?? "A".repeat(43) });
 
 // Shared fixture: one publisher's keys.
@@ -71,8 +71,9 @@ test("lineage: genesis names the publisher by its hash and is in effect when log
 
 test("lineage: a genesis signed by only one of its keys, or by a stranger too, is dropped", async () => {
   const st0 = base({ publisher: null, seq: 0, prev: null, op: "genesis", keys: K1.keys, recovery: R1.kid });
-  for (const signers of [[K1.signers()[0]], [K1.signers()[1], { alg: "ed25519", key: K1.ed }].slice(1), [...K1.signers(), THIEF.signers()[1]]]) {
-    const r = await signKeyEvent({ statement: st0, signers, submitter: K1.ed });
+  // Ed25519 only; ML-DSA-65 only (the log signer is a stranger's key that signs too); an extra signer.
+  for (const [signers, submitter] of [[[K1.signers()[0]], K1.ed], [[K1.signers()[1], { alg: "ed25519", key: THIEF.ed }], THIEF.ed], [[...K1.signers(), THIEF.signers()[1]], K1.ed]]) {
+    const r = await signKeyEvent({ statement: st0, signers, submitter });
     const st = await buildLineage({ publisher: r.name, events: [at(r, T0)], now: T0 });
     assert.equal(st.chain.length, 0); assert.equal(st.dropped, 1);
   }
@@ -104,7 +105,7 @@ test("lineage: a rotation must be signed by the pair in effect, and can't change
   st = await buildLineage({ publisher: NAME, events: [at(G, T0), at(newRec, T0 + DAY)], now: T0 + 30 * DAY });
   assert.equal(st.chain.length, 1, "rotation that swaps the recovery commitment is dropped");
   const halfSigned = await signKeyEvent({ statement: base({ publisher: NAME, seq: 1, prev: G.head, op: "hybrid-rotation", keys: K2.keys, recovery: R1.kid }),
-    signers: [K1.signers()[0], ...K2.signers()], submitter: K2.ed });
+    signers: [K1.signers()[0], ...K2.signers()], submitter: K1.ed });
   st = await buildLineage({ publisher: NAME, events: [at(G, T0), at(halfSigned, T0 + DAY)], now: T0 + 30 * DAY });
   assert.equal(st.chain.length, 1, "Ed25519 alone (no ML-DSA-65 from the old pair) can't rotate");
 });
@@ -205,7 +206,7 @@ const v0Pair = async (k) => { const raw = Buffer.from(k.key, "base64"); const jw
   return { privateKey: k.priv, publicKey: await crypto.subtle.importKey("jwk", jwkPub, { name: "Ed25519" }, true, ["verify"]) }; };
 async function upgrade(v0key, to, rec) {
   return signKeyEvent({ statement: base({ publisher: V0A, seq: 0, prev: null, op: "v0-to-hybrid-upgrade", keys: to.keys, recovery: rec.kid, v0: { key: v0key.key } }),
-    signers: [{ alg: "ed25519", key: await v0Pair(v0key) }, ...to.signers()], submitter: to.ed });
+    signers: [{ alg: "ed25519", key: await v0Pair(v0key) }, ...to.signers()], submitter: await v0Pair(v0key) });
 }
 
 test("lineage: v0 → hybrid upgrade takes effect after 7 days; then the policy is hybrid", async () => {
@@ -238,14 +239,21 @@ test("lineage: the v0 recovery key cancels an upgrade during the wait; a fresh u
   assert.equal(policyAt(st, T0 + 30 * DAY), "v1-hybrid");
 });
 
-test("lineage: a key the v0 history never trusted, or retired, can't upgrade", async () => {
+test("lineage: a key the v0 history never trusted, or retired, can't upgrade; nor without proof of possession", async () => {
   const v0 = [await v0create()];
   let st = await buildLineage({ publisher: V0A, events: [at(await upgrade(v0thief, K1, R1), T0)], v0Events: v0, now: T0 + 30 * DAY });
   assert.equal(st.chain.length, 0);
-  // Without the new ML-DSA key's signature (no proof of possession), refused when signing.
-  await assert.rejects(() => signKeyEvent({ statement: base({ publisher: V0A, seq: 0, prev: null, op: "v0-to-hybrid-upgrade", keys: K1.keys, recovery: R1.kid, v0: { key: v0k.key } }),
-    signers: [{ alg: "ed25519", key: K1.ed }], submitter: K1.ed }).then(async (r) => {
-      const s2 = await buildLineage({ publisher: V0A, events: [at(r, T0)], v0Events: v0, now: T0 + 30 * DAY }); if (!s2.chain.length) throw new Error("dropped"); }));
+  // Without the new ML-DSA-65 key's signature (no proof of possession): dropped.
+  const noPop = await signKeyEvent({ statement: base({ publisher: V0A, seq: 0, prev: null, op: "v0-to-hybrid-upgrade", keys: K1.keys, recovery: R1.kid, v0: { key: v0k.key } }),
+    signers: [{ alg: "ed25519", key: await v0Pair(v0k) }, K1.signers()[0]], submitter: await v0Pair(v0k) });
+  st = await buildLineage({ publisher: V0A, events: [at(noPop, T0)], v0Events: v0, now: T0 + 30 * DAY });
+  assert.equal(st.chain.length, 0); assert.equal(st.dropped, 1);
+  // A v0 key retired by a v0 rotation (in effect) can't upgrade.
+  const v0r = [await v0create(), await v0ev(v0k, { op: "rotate", add: [pub(v0new)], remove: [v0k.key] }, T0 - 20 * DAY)];
+  st = await buildLineage({ publisher: V0A, events: [at(await upgrade(v0k, K1, R1), T0)], v0Events: v0r, now: T0 + 30 * DAY });
+  assert.equal(st.chain.length, 0, "retired v0 key");
+  st = await buildLineage({ publisher: V0A, events: [at(await upgrade(v0new, K1, R1), T0)], v0Events: v0r, now: T0 + 30 * DAY });
+  assert.equal(st.chain.length, 1, "the key the v0 rotation brought in can");
 });
 
 // ---------- offline bundles ----------
@@ -267,6 +275,11 @@ test("lineage: an offline bundle with inclusion proofs gives the same history; a
   assert.equal(await code(() => checkLineageBundle(bad, [trust])), "PQX_ERR_OFFLINE_PROOF_MISSING", "moved in time");
   assert.equal(await code(() => checkLineageBundle(bundle, [{ ...trust, origin: "other" }])), "PQX_ERR_OFFLINE_PROOF_MISSING", "unknown log");
   assert.equal(await code(() => checkLineageBundle([bundle[1], bundle[0]], [trust])), "PQX_ERR_MALFORMED_PAYLOAD", "out of order");
+  const mixed = JSON.parse(JSON.stringify(bundle)); mixed[1].checkpoint = mixed[1].checkpoint.replace("log.pwx.example/test", "log.other.example/x");
+  assert.equal(await code(() => checkLineageBundle(mixed, [trust])), "PQX_ERR_MALFORMED_PAYLOAD", "items from two logs");
+  // Leaving out a later event is possible offline (the author picks the bundle): 3c keeps the
+  // highest seq/head seen and never goes below it.
+  assert.equal((await buildLineage({ publisher: NAME, events: [events[0]], now: T0 + 20 * DAY })).chain.length, 1);
 });
 
 
@@ -280,10 +293,14 @@ test("lineage: the publisher tools (keygen-recovery, genesis, rotate, recover) m
     run("pqx-lineage.mjs", "keygen-recovery", join(dir, "r1")); run("pqx-lineage.mjs", "keygen-recovery", join(dir, "r2"));
     assert.throws(() => run("pqx-lineage.mjs", "keygen-recovery", join(dir, "r1")), /never overwritten/);
     run("pqx-lineage.mjs", "genesis", join(dir, "k1"), join(dir, "r1"), join(dir, "e0.json"));
+    assert.throws(() => run("pqx-lineage.mjs", "rotate", join(dir, "k1"), join(dir, "k2"), join(dir, "e1.json")), /identity\.json/, "not confirmed yet");
+    run("pqx-lineage.mjs", "confirm", join(dir, "k1"));
     run("pqx-lineage.mjs", "rotate", join(dir, "k1"), join(dir, "k2"), join(dir, "e1.json"));
+    run("pqx-lineage.mjs", "confirm", join(dir, "k2"));
     run("pqx-lineage.mjs", "recover", join(dir, "k2/identity.json"), join(dir, "r1"), join(dir, "k3"), join(dir, "r2"), join(dir, "e2.json"), "--since", new Date(T0 + 5 * DAY).toISOString());
+    run("pqx-lineage.mjs", "confirm", join(dir, "k3"));
     const id = JSON.parse(rf(join(dir, "k3/identity.json"), "utf8"));
-    const e = (n, t) => ({ entry: JSON.parse(rf(join(dir, `e${n}.json`), "utf8")).entry, loggedAt: t });
+    const e = (n, t) => { const x = JSON.parse(rf(join(dir, `e${n}.json`), "utf8")); return { entry: x.entry, sig: x.sig, loggedAt: t }; };
     const now = T0 + 20 * DAY;
     const st = await buildLineage({ publisher: id.publisher, events: [e(0, T0), e(1, T0 + DAY), e(2, T0 + 6 * DAY)], now });
     assert.equal(st.chain.length, 3); assert.equal(st.chain[1].cancelled, true, "the rotation was still waiting: cancelled");
@@ -299,7 +316,7 @@ test("lineage: the publisher tools (keygen-recovery, genesis, rotate, recover) m
 
 test("lineage: key-event vectors (fixed keys, deterministic signatures) give the expected history and answers", async () => {
   const V = JSON.parse(readFileSync(join(spike, "tests/vectors/pqx/key-events.json"), "utf8"));
-  const evs = V.events.map((e) => ({ entry: e.entry, loggedAt: e.loggedAt }));
+  const evs = V.events.map((e) => ({ entry: e.entry, sig: e.sig, loggedAt: e.loggedAt }));
   for (const [i, e] of V.events.entries()) {
     const p = await parseKeyEvent(e.entry);
     assert.equal(Buffer.from(p.bytes).toString("hex"), e.canonicalHex, `event ${i} bytes`); assert.equal(p.head, e.head, `event ${i} head`);
@@ -320,3 +337,91 @@ test("lineage: key-event vectors (fixed keys, deterministic signatures) give the
 test("lineage: the key-event vector file is what the generator makes", () => {
   execFileSync(process.execPath, [join(spike, "tools/pqx-lineage-vectors.mjs"), "--check"], { stdio: "pipe" });
 });
+
+// ---------- independent review, 2026-12-07 ----------
+test("review 1: an old v0 recovery key can't undo a finished upgrade", async () => {
+  const v0 = [await v0create()], U = await upgrade(v0k, K1, R1);
+  const late = T0 + 200 * DAY;
+  // Months later, someone with the v0 recovery key "recovers" the v0 history from before the upgrade...
+  v0.push(await v0ev(v0rec, { op: "recover", keys: [pub(v0thief)], recovery: "next", compromisedSince: T0 - DAY }, late));
+  const evil = await upgrade(v0thief, THIEF, RX);
+  const st = await buildLineage({ publisher: V0A, events: [at(U, T0), at(evil, late + DAY)], v0Events: v0, now: late + 30 * DAY });
+  // ...the owner's upgrade stands, the attacker's is ignored, the owner's keys still work.
+  assert.equal(st.chain.length, 1); assert.equal(st.chain[0].head, U.head); assert.equal(st.broken, false);
+  assert.ok(resolveFrom(st, q(st, K1, 0), late + 2 * DAY, late + 30 * DAY));
+  assert.equal(await code(async () => resolveFrom(st, { ...q(st, THIEF, 0), head: evil.head }, late + 2 * DAY, late + 30 * DAY)), "PQX_ERR_LINEAGE_BROKEN");
+  // A v0 recovery during the wait still cancels it (D6).
+  const v1 = [await v0create(), await v0ev(v0rec, { op: "recover", keys: [pub(v0new)], recovery: "next", compromisedSince: T0 + 3 * DAY }, T0 + 3 * DAY)];
+  const st2 = await buildLineage({ publisher: V0A, events: [at(U, T0)], v0Events: v1, now: T0 + 30 * DAY });
+  assert.equal(st2.chain[0].cancelled, true);
+  // v0 events from the future are ignored.
+  const v2 = [await v0create(), await v0ev(v0rec, { op: "recover", keys: [pub(v0new)], recovery: "next", compromisedSince: T0 }, T0 + 3 * DAY)];
+  const st3 = await buildLineage({ publisher: V0A, events: [at(U, T0)], v0Events: v2, now: T0 + 2 * DAY });
+  assert.equal(st3.chain.length, 1); assert.equal(st3.chain[0].cancelled, false);
+});
+
+test("review 2: retired or cut-off keys, or old v0 keys, can't break a history with a fork", async () => {
+  const now = T0 + 400 * DAY;
+  // (c) a key rotated out long ago signs a second event for seq 1.
+  const R = await rotation(NAME, 1, G.head, K1, K2, R1), late = await rotation(NAME, 1, G.head, K1, K3, R1);
+  let st = await buildLineage({ publisher: NAME, events: [at(G, T0), at(R, T0 + DAY), at(late, T0 + 300 * DAY)], now });
+  assert.equal(st.broken, false); assert.equal(st.chain.length, 2);
+  // (b) keys cut off by a recovery fork the seq after it.
+  const C = await recovery(NAME, 1, G.head, R1, K3, R2, T0 + 2 * DAY);
+  const cutFork = await rotation(NAME, 1, G.head, K1, THIEF, R1);
+  st = await buildLineage({ publisher: NAME, events: [at(G, T0), at(C, T0 + 5 * DAY), at(cutFork, T0 + 6 * DAY)], now });
+  assert.equal(st.broken, false); assert.equal(st.chain[1].head, C.head);
+  // (a) the v0 author key forges a second upgrade after the first took effect.
+  const v0 = [], U = await upgrade(v0k, K1, R1), U2 = await upgrade(v0k, THIEF, RX);
+  st = await buildLineage({ publisher: V0A, events: [at(U, T0), at(U2, T0 + 300 * DAY)], v0Events: v0, now });
+  assert.equal(st.broken, false); assert.equal(st.chain[0].head, U.head);
+  // Still a fork: two upgrades by a trusted v0 key during the wait, and two rotations by the pair in effect.
+  st = await buildLineage({ publisher: V0A, events: [at(U, T0), at(U2, T0 + DAY)], v0Events: v0, now });
+  assert.equal(st.broken, true);
+  st = await buildLineage({ publisher: NAME, events: [at(G, T0), at(R, T0 + DAY), at(late, T0 + 2 * DAY)], now });
+  assert.equal(st.broken, true);
+});
+
+test("review 3: the owner's recovery at the seq a thief's waiting rotation took wins, no fork", async () => {
+  const R = await rotation(NAME, 1, G.head, K1, THIEF, R1);              // thief, logged first
+  const C = await recovery(NAME, 1, G.head, R1, K3, R2, T0 + DAY);       // owner, from their own identity (seq 1)
+  const now = T0 + 30 * DAY;
+  const st = await buildLineage({ publisher: NAME, events: [at(G, T0), at(R, T0 + 2 * DAY), at(C, T0 + 3 * DAY)], now });
+  assert.equal(st.broken, false); assert.equal(st.chain.length, 2); assert.equal(st.chain[1].head, C.head);
+  assert.equal(st.abandoned.length, 1);
+  assert.ok(resolveFrom(st, q(st, K3, 1), T0 + 3 * DAY, now));
+  assert.equal(await code(async () => resolveFrom(st, { ...q(st, THIEF, 1), head: R.head }, now, now)), "PQX_ERR_REVOKED_OR_UNTRUSTED", "the thief's event was cancelled");
+  // Once the thief's rotation took effect, the owner chains after it (tool: --seq/--prev).
+  const C2 = await recovery(NAME, 2, R.head, R1, K3, R2, T0 + DAY), lateT = T0 + 2 * DAY + WAIT + DAY;
+  const st2 = await buildLineage({ publisher: NAME, events: [at(G, T0), at(R, T0 + 2 * DAY), at(C2, lateT)], now: lateT + DAY });
+  assert.equal(st2.broken, false); assert.equal(st2.chain.length, 3);
+  assert.equal(await code(async () => resolveFrom(st2, q(st2, THIEF, 1), lateT, lateT + DAY)), "PQX_ERR_REVOKED_OR_UNTRUSTED", "cut off from the theft");
+});
+
+test("review 4: a stranger's junk events naming a publisher can't break or slow its history", async () => {
+  const events = [at(G, T0)];
+  const junk = await rotation(NAME, 1, G.head, THIEF, THIEF, R1);
+  for (let i = 0; i < 300; i++) events.push({ ...at(junk, T0 + 1 + i) });
+  const t = Date.now();
+  const st = await buildLineage({ publisher: NAME, events, now: T0 + 30 * DAY });
+  assert.equal(st.chain.length, 1); assert.equal(st.broken, false); assert.equal(st.dropped, 300);
+  assert.ok(Date.now() - t < 5000, "cheap to drop");
+  // An entry whose log signature doesn't match is dropped before anything else.
+  const R = await rotation(NAME, 1, G.head, K1, K2, R1);
+  const st2 = await buildLineage({ publisher: NAME, events: [at(G, T0), { ...at(R, T0 + DAY), sig: G.signed.sig }], now: T0 + 30 * DAY });
+  assert.equal(st2.chain.length, 1);
+});
+
+test("lineage: equal times and compromisedSince after the recovery is logged", async () => {
+  // A rotation logged at the same time as the genesis is in effect 7 days later, exactly.
+  const R = await rotation(NAME, 1, G.head, K1, K2, R1);
+  const st = await buildLineage({ publisher: NAME, events: [at(G, T0), at(R, T0)], now: T0 + WAIT });
+  assert.ok(resolveFrom(st, q(st, K2, 1), T0 + WAIT, T0 + WAIT), "in effect at exactly the end of the wait");
+  assert.equal(await code(async () => resolveFrom(st, q(st, K1, 0), T0 + WAIT, T0 + WAIT)), "PQX_ERR_REVOKED_OR_UNTRUSTED", "and K1 ends at that same moment");
+  // compromisedSince in the future is treated as the recovery's own log time.
+  const C = await recovery(NAME, 1, G.head, R1, K3, R2, T0 + 100 * DAY);
+  const st2 = await buildLineage({ publisher: NAME, events: [at(G, T0), at(C, T0 + 5 * DAY)], now: T0 + 10 * DAY });
+  assert.equal(st2.cuts[0].since, T0 + 5 * DAY);
+  assert.equal(await code(async () => resolveFrom(st2, q(st2, K1, 0), T0 + 5 * DAY, T0 + 10 * DAY)), "PQX_ERR_REVOKED_OR_UNTRUSTED");
+});
+

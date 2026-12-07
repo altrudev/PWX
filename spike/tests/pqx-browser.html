@@ -105,7 +105,7 @@ window.runPqx = async () => {
     ok("package: sign in this engine, then verify", (await verifyPackageV1(env, { resolveKey: async ({ kid }) => keys[kid] ?? null }).catch(() => null))?.policy === "v1-hybrid"); }
   // PQX-03 slice 3b: key events (tests/vectors/pqx/key-events.json), the same answers as in Node.
   const KE = await (await fetch("/tests/vectors/pqx/key-events.json")).json();
-  const kev = KE.events.map((e) => ({ entry: e.entry, loggedAt: e.loggedAt }));
+  const kev = KE.events.map((e) => ({ entry: e.entry, sig: e.sig, loggedAt: e.loggedAt }));
   for (const e of KE.events) { const p = await parseKeyEvent(e.entry).catch(() => null); ok("lineage: event bytes and head", !!p && hex(p.bytes) === e.canonicalHex && p.head === e.head); }
   { const st = await buildLineage({ publisher: KE.publisher, events: kev, now: KE.now });
     for (const l of KE.lookups) { let got; try { resolveFrom(st, l.query, l.t, KE.now); got = "ok"; } catch (e) { got = e.code; } ok("lineage: lookups", got === l.expect); } }

@@ -2,7 +2,7 @@
 
 **Project owner:** Valentyn Rukhaylo  
 **Date:** 2026-12-07  
-**Status:** **approved 2026-12-07**: Q1 = B (three slices), Q2 = B (`pwx1:` history names). Slice 3a built (see [Progress](#progress)); 3b and 3c not started.  
+**Status:** **approved 2026-12-07**: Q1 = B (three slices), Q2 = B (`pwx1:` history names). Slices 3a and 3b built (see [Progress](#progress)); 3c not started.  
 **Scope (PQX-MIGRATION.md section 10):** a versioned hybrid package envelope, dual-signature
 verification over one canonical statement, the signed policy binding, and publisher key events
 (genesis, v0-to-hybrid upgrade, hybrid rotation, recovery), wired into the packer and the loader.
@@ -222,4 +222,62 @@ PQX-01); `audit/run.sh` exploited 0 of 10 in each engine; `safeaudit.sh` on a cl
 **Carried to 3b:** the 3a test resolver checks only the publisher. 3b's resolver must answer for the
 exact `seq`/`head`, with a vector where a key retired at a later key event is refused for a release
 bound to that later point.
+
+### 3b Publisher lineage (2026-12-07)
+
+| Part | File |
+| --- | --- |
+| Key events, history, key lookup, offline bundles | `spike/lib/pqx/lineage.mjs` (`parseKeyEvent`, `buildLineage`, `resolveFrom` / `resolverFor`, `policyAt`, `pendingUpgrade`, `checkLineageBundle`, `signKeyEvent`) |
+| Status list | `spike/lib/pwx-status.mjs` also returns `pqxKeyEvents` (the log's entry signature checked; everything else in `lineage.mjs`) |
+| Publisher tools | `spike/tools/pqx-lineage.mjs keygen-recovery`, `genesis`, `upgrade`, `rotate`, `recover`: each writes a log entry for `pwx-log.mjs append` and `identity.json` for `pack-v1` |
+| Vectors | `spike/tests/vectors/pqx/key-events.json` from `spike/tools/pqx-lineage-vectors.mjs`: genesis, rotation and recovery from fixed keys, ML-DSA-65 and SLH-DSA signatures deterministic and equal to OpenSSL's; expected histories, key lookups and rejections |
+| Tests | `spike/tests/pqx-lineage.test.mjs`; the lineage section of `spike/tests/pqx-browser.html` |
+
+Rules as built (the design section above, made exact):
+
+- A log entry `{ type: "pqx-key-event", signer, statement, sigs }`. The log's own entry signature (by
+  `signer`, which must be one of the event's signers) only gets it into the log; trust comes from `sigs`.
+- Every event carries the full key pair and the recovery commitment. Exactly the required keys
+  sign (a key named twice signs once); any other signature drops the event.
+- A rotation can't change the recovery commitment: only a recovery does, so a thief with the
+  everyday keys can't take over the recovery key, even after the 7-day wait.
+- A recovery cancels every event still waiting and cuts all earlier keys off from `compromisedSince`
+  (at most its own log time), including keys a thief's rotation brought in.
+- A v0 upgrade needs a v0 key the v0 history trusts when it's logged *and* still trusts now: a v0
+  recovery that cuts the key off from before the upgrade takes the upgrade away. A v0 recovery
+  during the wait cancels it; the history may then start again at seq 0.
+- A second, properly authorised event for a seq already taken marks the history as forked
+  (`PQX_ERR_LINEAGE_BROKEN` for every lookup). A stranger's event for that seq is just dropped.
+- A release bound to `{ seq, head }` at time t gets a key only if that event is in the history with
+  that head, wasn't cancelled, was in effect at t, lists the key, and the key hadn't ended by t (a
+  later event in effect that leaves it out, or a recovery's cut-off). A seq the device hasn't seen is
+  `PQX_ERR_OFFLINE_PROOF_MISSING`.
+- Offline, `envelope.lineage` items are `{ leaf, index, proof, checkpoint }`, each proven to be in a
+  witnessed state of a log this loader trusts. A bundle proves what was logged, not that nothing
+  came after (D9 freshness is 3c's, with the existing 30-day rule).
+- Who logs each event (the entry's own signature, checked by `buildLineage` too): genesis and
+  recovery the new Ed25519 key, an upgrade its v0 key, a rotation the Ed25519 key in effect. So a
+  stranger's entries naming a publisher are dropped after one cheap Ed25519 check.
+- An upgrade is judged only by the v0 events logged before it takes effect; after that the v0
+  history, including its recovery key, has no say.
+- A fork counts only if its signers were still trusted when it was logged as far as the history
+  now knows (not rotated out, not cut off, no v0 key after the upgrade took effect) and the history
+  wouldn't cancel it anyway. A recovery outranks events still waiting at its seq: they're cancelled
+  and it takes their place, so the owner can recover from their own last known point.
+- `pqx-lineage.mjs` writes `identity.pending.json`; `confirm` makes it `identity.json` once the entry
+  is logged. `--seq`/`--prev` chain after events the owner didn't make.
+- Release 0.5.12 (signed, not deployed) covers the `lib/` changes (0.5.10 for 3a, 0.5.11 for the
+  first 3b commit).
+
+Independent review (2026-12-07): one false accept, fixed: someone holding an old v0 recovery key
+could, months after an upgrade took effect, "recover" the v0 history from before it, undo the upgrade
+and upgrade to their own keys. Also fixed: retired or cut-off keys (or the v0 author key after the
+upgrade) could mark a history forked for good; the owner's recovery against a thief's waiting
+rotation came out as a fork; a stranger's 256 junk events could break any publisher; a `sed` slip in
+`run_all.sh` truncated a test file on every run; error codes, future v0 events, test gaps, seeds not
+wiped, identity written before logging.
+
+**Carried to 3c:** a package's lineage bundle is chosen by its author and can leave out a later
+rotation or recovery, so the loader keeps the highest seq/head it has seen per publisher, never goes
+below it, and shows how fresh its view is (D9).
 

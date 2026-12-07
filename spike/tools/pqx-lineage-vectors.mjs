@@ -78,7 +78,7 @@ const both = (p) => [["ed25519", p.ed], ["ml-dsa-65", p.ml]];
 
 const E0 = await event(base({ publisher: null, seq: 0, prev: null, op: "genesis", keys: A.keys, recovery: R1.kid }), both(A), A.ed);
 const NAME = `pwx1:${E0.head}`;
-const E1 = await event(base({ publisher: NAME, seq: 1, prev: E0.head, op: "hybrid-rotation", keys: B.keys, recovery: R1.kid }), [...both(A), ...both(B)], B.ed);
+const E1 = await event(base({ publisher: NAME, seq: 1, prev: E0.head, op: "hybrid-rotation", keys: B.keys, recovery: R1.kid }), [...both(A), ...both(B)], A.ed);   // a rotation is logged by the Ed25519 key in effect
 const DAY = 86400000, T0 = Date.UTC(2026, 11, 1);
 const E2 = await event(base({ publisher: NAME, seq: 2, prev: E1.head, op: "recovery", keys: A.keys, recovery: R2fixed.kid,
   recoveryKey: b64(R1.publicKey), compromisedSince: T0 + 20 * DAY }), [["slh-dsa-sha2-128s", R1], ...both(A)], A.ed);

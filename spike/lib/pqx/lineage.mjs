@@ -27,6 +27,9 @@
 //                        and by the new keys. In effect at once; cancels every event still waiting;
 //                        cuts off all earlier keys from compromisedSince (at most when it's logged).
 //
+// Log signer: genesis and recovery the new Ed25519 key, an upgrade its v0 key, a rotation the
+// Ed25519 key in effect. buildLineage checks that entry signature too.
+//
 // Every event names the previous one (seq, prev = head of the previous event, head = base64url
 // SHA-256 of the canonical statement). Events that don't fit are dropped, as in v0 key histories. A
 // second, properly authorised event for a seq already taken means the history forked: the
@@ -114,11 +117,15 @@ export async function parseKeyEvent(entry) {
   }
   exactKeys(entry.signer, ["alg", "key"], ["alg", "key"], "signer");
   if (entry.signer.alg !== "ed25519") fail(M, "the log signer must be Ed25519");
-  if (!ev.sigs.has(await keyIdV1("ed25519", rawKey("ed25519", entry.signer.key, "signer")))) fail(M, "the log signer isn't one of the event's signers");
+  ev.signerRaw = rawKey("ed25519", entry.signer.key, "signer");
+  ev.signerKid = await keyIdV1("ed25519", ev.signerRaw);
+  if (!ev.sigs.has(ev.signerKid)) fail(M, "the log signer isn't one of the event's signers");
   return ev;
 }
 
 // Exactly these keys must sign (a key named twice signs once), nobody else.
+// The whole set is compared before any signature is checked (cheap), then classical signatures
+// before post-quantum ones, so junk costs as little as possible.
 async function checkSigs(ev, required) {
   const need = new Map();
   for (const r of required) need.set(await keyIdV1(r.alg, r.raw), r);
@@ -126,8 +133,18 @@ async function checkSigs(ev, required) {
   for (const [kid, r] of need) {
     const g = ev.sigs.get(kid);
     if (!g || g.alg !== r.alg) fail(ALGS[r.alg].kind === "classical" ? PQX_ERR.CLASSICAL_SIG_INVALID : PQX_ERR.PQC_SIG_INVALID, `${r.alg} signature missing`);
-    await provider.verify({ alg: r.alg, publicKey: r.raw, signature: g.sig, domain: DOMAIN, message: ev.bytes });
   }
+  const order = [...need].sort(([, a], [, b]) => (ALGS[a.alg].kind === "classical" ? 0 : 1) - (ALGS[b.alg].kind === "classical" ? 0 : 1));
+  for (const [kid, r] of order) await provider.verify({ alg: r.alg, publicKey: r.raw, signature: ev.sigs.get(kid).sig, domain: DOMAIN, message: ev.bytes });
+}
+
+// When did key kid of event seq stop being trusted, as far as this history knows by now? At the
+// first later event in effect that leaves it out, or a recovery's cut-off.
+function keyEnd(st, kid, seq, now) {
+  let end = Infinity;
+  for (const f of st.chain) if (f.seq > seq && !f.cancelled && f.effectiveAt <= now && !f.keys.some((x) => x.kid === kid)) end = Math.min(end, f.effectiveAt);
+  for (const c of st.cuts) if (c.seq > seq) end = Math.min(end, c.since);
+  return end;
 }
 
 // ---------- the history ----------
@@ -147,20 +164,25 @@ async function applyEvent(st, ev, t, v0Events, now) {
     await checkSigs(ev, ev.keys);
   } else if (s.op === "v0-to-hybrid-upgrade") {
     if (st.chain.length) fail(M, "the history already started");
-    // The v0 key must be one the v0 history trusts at t, and still does now (a later v0 recovery
-    // that cuts it off from before t takes the upgrade away too: a stolen key can't upgrade).
-    const v = await keyVerdict(v0Events, s.publisher, ev.v0.key, t, now);
+    if (ev.signerKid !== await keyIdV1("ed25519", ev.v0.raw)) fail(M, "an upgrade is logged by its v0 key");
+    // Judged only by the v0 events logged before the upgrade takes effect: until then a v0
+    // recovery can cancel it, or take it away by cutting the v0 key off from before it was logged
+    // (a stolen key can't upgrade). After that the v0 history has no say any more, so an old v0
+    // recovery key can't undo a finished upgrade (independent review, 2026-12-07).
+    rec.effectiveAt = t + WAIT;
+    const asOf = Math.min(now, rec.effectiveAt);
+    const v0Seen = v0Events.filter((e) => isObj(e) && Number.isSafeInteger(e.loggedAt) && e.loggedAt < rec.effectiveAt && e.loggedAt <= now);
+    const v = await keyVerdict(v0Seen, s.publisher, ev.v0.key, t, asOf);
     if (!v.ok) fail(PQX_ERR.REVOKED_OR_UNTRUSTED, "the v0 key that signed the upgrade isn't trusted");
     await checkSigs(ev, [ev.v0, ...ev.keys]);
-    rec.effectiveAt = t + WAIT;
-    // A v0 recovery logged during the wait cancels it (D6).
-    const v0 = await keyState(v0Events, s.publisher, now);
+    const v0 = await keyState(v0Seen, s.publisher, asOf);
     if (v0.recovered.some((r) => r.at >= t && r.at < rec.effectiveAt)) Object.assign(rec, { cancelled: true, cancelledBy: "v0-recovery" });
   } else {
     const a = activeAt(st, t);
     if (!a) fail(PQX_ERR.REVOKED_OR_UNTRUSTED, "no keys in effect for this publisher yet");
     if (s.op === "hybrid-rotation") {
       if (s.recovery !== a.recovery) fail(M, "a rotation can't change the recovery key");
+      if (ev.signerKid !== a.keys[0].kid) fail(M, "a rotation is logged by the Ed25519 key in effect");
       await checkSigs(ev, [...a.keys, ...ev.keys]);
       rec.effectiveAt = t + WAIT;
     } else {
@@ -174,11 +196,38 @@ async function applyEvent(st, ev, t, v0Events, now) {
   st.chain.push(rec);
 }
 
+async function outerSigOk(entry, raw, sig) {
+  try {
+    if (typeof sig !== "string") return false;
+    const k = await crypto.subtle.importKey("raw", raw, { name: "Ed25519" }, false, ["verify"]);
+    return (await crypto.subtle.verify({ name: "Ed25519" }, k, b64dec(sig, "entry signature"), te.encode(canonicalize(entry)))) === true;
+  } catch { return false; }
+}
+
+// A second event for a seq that's taken is a fork only if it's properly authorised *and* its
+// signers were still trusted when it was logged, as far as the history knows now: keys rotated
+// out or cut off by a recovery can't break a history, nor can v0 keys once an upgrade is in
+// effect, and an event the history would cancel anyway doesn't count (independent review, 2026-12-07).
+async function isFork(st, snap, ev, t, v0Events, now) {
+  if (!snap) return false;
+  const trial = copyState(snap);
+  try { await applyEvent(trial, ev, t, v0Events, now); } catch { return false; }
+  const cand = trial.chain.at(-1), cur = st.chain[ev.s.seq];
+  if (cand.cancelled) return false;
+  if (ev.s.op === "v0-to-hybrid-upgrade") return !(cur && !cur.cancelled && t >= cur.effectiveAt);
+  if (st.cuts.some((c) => c.at >= t && c.at < cand.effectiveAt)) return false;
+  const a = activeAt(snap, t);
+  if (!a) return false;
+  if (ev.s.op === "hybrid-rotation") return a.keys.every((k) => keyEnd(st, k.kid, a.seq, now) > t);
+  if (ev.s.op === "recovery") return activeAt(st, t)?.recovery === a.recovery;
+  return false;
+}
+
 const emptyState = (publisher) => ({ publisher, chain: [], cuts: [], broken: false, dropped: 0, abandoned: [] });
 const copyState = (st) => ({ ...st, chain: st.chain.map((e) => ({ ...e })), cuts: st.cuts.map((c) => ({ ...c })), abandoned: [...st.abandoned] });
 
 // The history of one publisher from its key events, as of `now`.
-//   events   : [{ entry, loggedAt }] in log order (online: lib/pwx-status.mjs; offline: checkLineageBundle)
+//   events   : [{ entry, sig, loggedAt }] in log order (online: lib/pwx-status.mjs; offline: checkLineageBundle)
 //   v0Events : the v0 key events (lib/pwx-keys.mjs) of an upgraded ed25519: publisher
 // Returns { publisher, chain: [{ seq, head, op, keys, recovery, loggedAt, effectiveAt, cancelled }],
 //           cuts, broken, dropped, abandoned }.
@@ -186,14 +235,16 @@ export function buildLineage({ publisher, events, v0Events = [], now } = {}) {
   return guarded(async () => {
     if (typeof publisher !== "string" || !PUBLISHER_RE.test(publisher)) fail(M, "bad publisher");
     if (!Array.isArray(events) || !Array.isArray(v0Events) || !Number.isSafeInteger(now)) fail(M, "bad history input");
-    let st = emptyState(publisher), snaps = [], mine = 0, lastT = -Infinity;
+    let st = emptyState(publisher), snaps = [], lastT = -Infinity;
     for (const item of events) {
       if (!isObj(item) || !Number.isSafeInteger(item.loggedAt) || item.loggedAt < lastT || item.loggedAt > now) { st.dropped++; continue; }
       lastT = item.loggedAt;
       let ev;
       try { ev = await parseKeyEvent(item.entry); } catch { st.dropped++; continue; }
       if (ev.name !== publisher) continue;
-      if (++mine > LIMITS.keyEventsPerPublisher) fail(PQX_ERR.LINEAGE_BROKEN, "too many key events for one publisher");
+      // The log's own entry signature, by the event's log signer (cheap; the rules above say which
+      // key that must be, so a stranger's entries stop here).
+      if (!(await outerSigOk(item.entry, ev.signerRaw, item.sig))) { st.dropped++; continue; }
       const t = item.loggedAt, seq = ev.s.seq;
       // An upgrade that never took effect: the history may start again.
       if (seq === 0 && st.chain.length && st.chain.every((e) => e.cancelled)) {
@@ -204,8 +255,18 @@ export function buildLineage({ publisher, events, v0Events = [], now } = {}) {
       }
       if (seq < st.chain.length) {
         if (st.chain[seq].head === ev.head) continue;               // the same event logged again
-        // A second event for a seq that's taken: if it's properly authorised, the history forked.
-        try { await applyEvent(copyState(snaps[seq]), ev, t, v0Events, now); st.broken = true; } catch { st.dropped++; }
+        // A recovery outranks events at its seq that are still waiting (a thief's rotation the
+        // owner's recovery races): they're cancelled and the recovery takes their place.
+        if (ev.s.op === "recovery" && st.chain.slice(seq).every((e) => e.cancelled || e.effectiveAt > t)) {
+          const cut = copyState(st), gone = cut.chain.splice(seq);
+          cut.cuts = cut.cuts.filter((c) => c.seq < seq);
+          const before = copyState(cut);
+          try { await applyEvent(cut, ev, t, v0Events, now); } catch { st.dropped++; continue; }
+          cut.abandoned = [...cut.abandoned, ...gone.map((e) => ({ ...e, cancelled: true, cancelledBy: `recovery ${seq}` }))];
+          snaps = snaps.slice(0, seq); snaps[seq] = before; st = cut;
+          continue;
+        }
+        if (await isFork(st, snaps[seq], ev, t, v0Events, now)) st.broken = true; else st.dropped++;
         continue;
       }
       if (seq !== st.chain.length || ev.s.prev !== (st.chain.at(-1)?.head ?? null)) { st.dropped++; continue; }
@@ -236,6 +297,7 @@ export function resolveFrom(st, q, t, now) {
   if (publisher !== st.publisher) fail(PQX_ERR.REVOKED_OR_UNTRUSTED, "another publisher's history");
   if (st.broken) fail(PQX_ERR.LINEAGE_BROKEN, "two different key histories were logged for this publisher");
   if (!Number.isSafeInteger(seq) || seq < 0 || !Number.isSafeInteger(t) || !Number.isSafeInteger(now) || t > now) fail(M, "bad key query");
+  if (st.abandoned.some((x) => x.seq === seq && x.head === head)) fail(PQX_ERR.REVOKED_OR_UNTRUSTED, "the key event the release names was cancelled");
   if (seq >= st.chain.length) fail(PQX_ERR.OFFLINE_PROOF_MISSING, "this device hasn't seen the key event the release names");
   const e = st.chain[seq];
   if (e.head !== head) fail(PQX_ERR.LINEAGE_BROKEN, "the release names a key event this history doesn't have");
@@ -246,19 +308,18 @@ export function resolveFrom(st, q, t, now) {
   // When did this key stop? At the first later event in effect that left it out, or at a
   // recovery's cut-off. A release logged after that is refused (a retired key stolen later must
   // not publish).
-  let end = Infinity;
-  for (const f of st.chain) if (f.seq > seq && !f.cancelled && f.effectiveAt <= now && !f.keys.some((x) => x.kid === kid)) end = Math.min(end, f.effectiveAt);
-  for (const c of st.cuts) if (c.seq > seq) end = Math.min(end, c.since);
-  if (t >= end) fail(PQX_ERR.REVOKED_OR_UNTRUSTED, "the key was retired or cut off before this release was logged");
+  if (t >= keyEnd(st, kid, seq, now)) fail(PQX_ERR.REVOKED_OR_UNTRUSTED, "the key was retired or cut off before this release was logged");
   return new Uint8Array(k.raw);
 }
 export const resolverFor = (st, t, now) => async (q) => resolveFrom(st, q, t, now);
 
 // ---------- offline: key events a package carries (envelope.lineage) ----------
 // bundle: [{ leaf: { entry, sig, loggedAt }, index, proof: [base64 hash], checkpoint }], in log order.
-// Each leaf must be in a witnessed log state this loader trusts. Returns [{ entry, loggedAt }] for
-// buildLineage. Freshness (D9) is the caller's: an offline bundle proves what was logged, not that
-// nothing came after.
+// Each leaf must be in a witnessed log state this loader trusts. Returns [{ entry, sig, loggedAt }]
+// for buildLineage. An offline bundle proves what was logged, not that nothing came after: the
+// package's author picks it, and can leave out a later rotation or recovery. So the loader (3c)
+// must keep the highest seq/head it has seen per publisher, never go back below it, and say how
+// fresh its view is (D9).
 export function checkLineageBundle(bundle, trusts) {
   return guarded(async () => {
     if (!Array.isArray(bundle) || bundle.length > LIMITS.keyEventsPerPublisher) fail(M, "bad lineage bundle");
@@ -281,7 +342,7 @@ export function checkLineageBundle(bundle, trusts) {
       try { ok = await verifyInclusion(item.index, cp.size, await leafHash(te.encode(canonicalize(item.leaf))), item.proof.map((h) => b64dec(h, "proof hash")), b64dec(cp.root, "root")); }
       catch (e) { if (e instanceof PqxError) throw e; ok = false; }
       if (ok !== true) fail(PQX_ERR.OFFLINE_PROOF_MISSING, "key event isn't in the log");
-      out.push({ entry: item.leaf.entry, loggedAt: item.leaf.loggedAt });
+      out.push({ entry: item.leaf.entry, sig: item.leaf.sig, loggedAt: item.leaf.loggedAt });
       lastIndex = item.index;
     }
     return out;

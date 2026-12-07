@@ -14,9 +14,14 @@
 //       new everyday keys (in effect 7 days after it's logged).
 //   node tools/pqx-lineage.mjs recover <identity.json> <recdir> <newkeydir> <newrecdir> <out.json> [--since <ISO date>]
 //       after a theft: in effect at once; cuts every earlier key off from --since (default: now).
+//       It outranks events still waiting at its place (a thief's rotation). If a thief's event
+//       already took effect, chain after the logged one: --seq <its seq + 1> --prev <its head>.
+//   node tools/pqx-lineage.mjs confirm <keydir>
+//       after the entry is in the log: identity.pending.json becomes identity.json.
 //
-// Each command writes identity.json ({ publisher, lineage: { seq, head }, recovery }) into the key
-// folder the new keys are in, for `pack.mjs pack-v1`. Log the entry before publishing with it.
+// rotate also takes --seq/--prev. Each command writes identity.pending.json ({ publisher,
+// lineage: { seq, head }, recovery }) into the folder of the new keys; `confirm` it once the entry
+// is logged, so pack-v1 never binds a package to an event the log doesn't have.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync, statSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { strictParse } from "../lib/pwx-verify.mjs";
@@ -58,8 +63,14 @@ async function recovery(dir) {
 const base = (o) => ({ v: 1, type: "publisher-key-event", policy: "v1-hybrid", ...o });
 function write(out, r, identityDir, recoveryKid, seq) {
   writeFileSync(out, JSON.stringify(r.signed) + "\n", { flag: "wx" });
-  writeFileSync(join(identityDir, "identity.json"), JSON.stringify({ publisher: r.name, lineage: { seq, head: r.head }, recovery: recoveryKid }, null, 2) + "\n");
-  console.log(`wrote ${out} (${r.signed.entry.statement.match(/"op":"([^"]+)"/)[1]}, ${r.name}, seq ${seq}); log it, then pack with ${identityDir}`);
+  writeFileSync(join(identityDir, "identity.pending.json"), JSON.stringify({ publisher: r.name, lineage: { seq, head: r.head }, recovery: recoveryKid }, null, 2) + "\n");
+  console.log(`wrote ${out} (${r.signed.entry.statement.match(/"op":"([^"]+)"/)[1]}, ${r.name}, seq ${seq}); log it, then: pqx-lineage.mjs confirm ${identityDir}`);
+}
+const wipe = (...xs) => { for (const x of xs) for (const s of x?.signers ?? [x]) if (s?.key instanceof Uint8Array) s.key.fill(0); else if (s instanceof Uint8Array) s.fill(0); };
+// Where the new event goes: after identity.json's event, unless --seq and --prev say otherwise.
+function place(id) {
+  if ((flags.seq === undefined) !== (flags.prev === undefined)) throw new Error("--seq and --prev go together");
+  return flags.seq !== undefined ? { seq: Number(flags.seq), prev: flags.prev } : { seq: id.lineage.seq + 1, prev: id.lineage.head };
 }
 const need = (n, usage) => { if (args.length !== n) { console.error(`usage: node tools/pqx-lineage.mjs ${usage}`); process.exit(2); } };
 
@@ -79,30 +90,40 @@ if (cmd === "keygen-recovery") {
   need(3, "genesis <keydir> <recdir> <out.json>");
   const [keyDir, recDir, out] = args, k = await hybrid(keyDir), rec = await recovery(recDir);
   const r = await signKeyEvent({ statement: base({ publisher: null, seq: 0, prev: null, op: "genesis", keys: k.keys, recovery: rec.kid }), signers: k.signers, submitter: k.ed });
+  wipe(k, rec.seed);
   write(out, r, keyDir, rec.kid, 0);
 } else if (cmd === "upgrade") {
   need(4, "upgrade <v0-key.jwk> <keydir> <recdir> <out.json> [--author ed25519:…]");
   const [v0Path, keyDir, recDir, out] = args, v0 = await edPair(v0Path), k = await hybrid(keyDir), rec = await recovery(recDir);
   const v0Key = b64(new Uint8Array(await crypto.subtle.exportKey("raw", v0.publicKey)));
   const r = await signKeyEvent({ statement: base({ publisher: flags.author ?? `ed25519:${v0Key}`, seq: 0, prev: null, op: "v0-to-hybrid-upgrade", keys: k.keys, recovery: rec.kid, v0: { key: v0Key } }),
-    signers: [{ alg: "ed25519", key: v0 }, ...k.signers], submitter: k.ed });
+    signers: [{ alg: "ed25519", key: v0 }, ...k.signers], submitter: v0 });
+  wipe(k, rec.seed);
   write(out, r, keyDir, rec.kid, 0);
 } else if (cmd === "rotate") {
   need(3, "rotate <keydir> <newkeydir> <out.json>");
   const [oldDir, newDir, out] = args, id = json(join(oldDir, "identity.json")), from = await hybrid(oldDir), to = await hybrid(newDir);
-  const seq = id.lineage.seq + 1;
-  const r = await signKeyEvent({ statement: base({ publisher: id.publisher, seq, prev: id.lineage.head, op: "hybrid-rotation", keys: to.keys, recovery: id.recovery }),
-    signers: [...from.signers, ...to.signers], submitter: to.ed });
+  const { seq, prev } = place(id);
+  const r = await signKeyEvent({ statement: base({ publisher: id.publisher, seq, prev, op: "hybrid-rotation", keys: to.keys, recovery: id.recovery }),
+    signers: [...from.signers, ...to.signers], submitter: from.ed });
+  wipe(from, to);
   write(out, r, newDir, id.recovery, seq);
 } else if (cmd === "recover") {
   need(5, "recover <identity.json> <recdir> <newkeydir> <newrecdir> <out.json> [--since <ISO date>]");
   const [idPath, recDir, newDir, newRecDir, out] = args, id = json(idPath), rec = await recovery(recDir), to = await hybrid(newDir), next = await recovery(newRecDir);
   const since = flags.since ? Date.parse(flags.since) : Date.now();
   if (!Number.isSafeInteger(since)) throw new Error("--since: not a date");
-  const seq = id.lineage.seq + 1;
-  const r = await signKeyEvent({ statement: base({ publisher: id.publisher, seq, prev: id.lineage.head, op: "recovery", keys: to.keys, recovery: next.kid, recoveryKey: b64(rec.raw), compromisedSince: since }),
+  const { seq, prev } = place(id);
+  const r = await signKeyEvent({ statement: base({ publisher: id.publisher, seq, prev, op: "recovery", keys: to.keys, recovery: next.kid, recoveryKey: b64(rec.raw), compromisedSince: since }),
     signers: [{ alg: RECOVERY_ALG, key: rec.seed }, ...to.signers], submitter: to.ed });
+  wipe(to, rec.seed, next.seed);
   write(out, r, newDir, next.kid, seq);
+} else if (cmd === "confirm") {
+  need(1, "confirm <keydir>");
+  const p = join(args[0], "identity.pending.json");
+  if (!existsSync(p)) throw new Error(`${p} doesn't exist`);
+  writeFileSync(join(args[0], "identity.json"), readFileSync(p)); rmSync(p);
+  console.log(`${args[0]}/identity.json updated; pack-v1 can use it`);
 } else {
-  console.error("commands: keygen-recovery, genesis, upgrade, rotate, recover (see the top of this file)"); process.exit(2);
+  console.error("commands: keygen-recovery, genesis, upgrade, rotate, recover, confirm (see the top of this file)"); process.exit(2);
 }
