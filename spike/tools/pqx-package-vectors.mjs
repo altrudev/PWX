@@ -97,8 +97,8 @@ add("invalid Ed25519, valid ML-DSA-65", envelope({ statement: canonicalText(base
 const v2 = withStmt((s) => { s.app.version = "9.9.9"; });
 add("signatures from another statement (other version)", envelope({ statement: canonicalText(base), sigs: await sigsFor(v2) }), "PQX_ERR_CLASSICAL_SIG_INVALID");
 add("signatures under another domain (publisher-key-event)", envelope({ statement: canonicalText(base), sigs: await sigsFor(base, "pwx:pqx:v1:publisher-key-event") }), "PQX_ERR_CLASSICAL_SIG_INVALID");
-add("statement changed to another publisher, signatures kept", envelope({ statement: canonicalText(withStmt((s) => { s.publisher = "pwx1:" + "A".repeat(43); })), sigs: goodSigs }), "PQX_ERR_CLASSICAL_SIG_INVALID");
-add("statement moved to another lineage head, signatures kept", envelope({ statement: canonicalText(withStmt((s) => { s.lineage.head = "B".repeat(43); })), sigs: goodSigs }), "PQX_ERR_CLASSICAL_SIG_INVALID");
+add("statement changed to another publisher, signatures kept (its keys aren't in that history)", envelope({ statement: canonicalText(withStmt((s) => { s.publisher = "pwx1:" + "Q".repeat(43); })), sigs: goodSigs }), "PQX_ERR_REVOKED_OR_UNTRUSTED");
+add("statement moved to another lineage head, signatures kept", envelope({ statement: canonicalText(withStmt((s) => { s.lineage.head = "I".repeat(43); })), sigs: goodSigs }), "PQX_ERR_CLASSICAL_SIG_INVALID");
 add("statement changed to another app ID, signatures kept", envelope({ statement: canonicalText(withStmt((s) => { s.app.id = "org.example.other"; })), sigs: goodSigs }), "PQX_ERR_CLASSICAL_SIG_INVALID");
 add("algorithm substitution (ML-DSA signature labelled SLH-DSA)", envelope({ statement: canonicalText(base), sigs: [gEd, { ...gMl, alg: "slh-dsa-sha2-128s" }] }), "PQX_ERR_MALFORMED_PAYLOAD");
 add("duplicate signature", envelope({ statement: canonicalText(base), sigs: [gEd, gEd, gMl] }), "PQX_ERR_MALFORMED_PAYLOAD");
@@ -107,7 +107,7 @@ add("signature with an extra field", envelope({ statement: canonicalText(base), 
 add("unknown policy", envelope({ statement: canonicalText(withStmt((s) => { s.policy = "v2-hybrid"; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
 add("v1-pqc (recognised, not enabled)", envelope({ statement: canonicalText(withStmt((s) => { s.policy = "v1-pqc"; s.keys = [s.keys[1]]; })), sigs: [gMl] }), "PQX_ERR_PQC_UNSUPPORTED");
 add("statement lists the keys in another order", envelope({ statement: canonicalText(withStmt((s) => { s.keys.reverse(); })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
-add("statement lists an unknown algorithm", envelope({ statement: canonicalText(withStmt((s) => { s.keys[1] = { alg: "ml-dsa-87", kid: "ml-dsa-87:" + "C".repeat(43) }; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
+add("statement lists an unknown algorithm", envelope({ statement: canonicalText(withStmt((s) => { s.keys[1] = { alg: "ml-dsa-87", kid: "ml-dsa-87:" + "A".repeat(43) }; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
 add("statement with the same key ID twice", envelope({ statement: canonicalText(withStmt((s) => { s.keys[1].kid = s.keys[0].kid; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
 add("statement not in canonical form (pretty-printed)", envelope({ statement: JSON.stringify(JSON.parse(canonicalText(base)), null, 2), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
 add("statement with an unknown field", envelope({ statement: canonicalText(withStmt((s) => { s.mode = "legacy"; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
@@ -125,17 +125,34 @@ add("truncated ML-DSA-65 signature", envelope({ statement: canonicalText(base), 
 { const e = JSON.parse(good); e.files[app.entry] = b64(te.encode("tampered")); add("file doesn't match its signed hash", JSON.stringify(e), "PQX_ERR_HASH_MISMATCH"); }
 { const e = JSON.parse(good); e.lineage = ["x".repeat(256 * 1024)]; add("lineage bundle over 256 KiB", JSON.stringify(e), "PQX_ERR_MALFORMED_PAYLOAD"); }
 add("device has seen v1-pqc for this publisher", good, "PQX_ERR_DOWNGRADE_FORBIDDEN", { policyFloor: "v1-pqc" });
-add("publisher differs from the installed app's", good, "PQX_ERR_REVOKED_OR_UNTRUSTED", { expectedPublisher: "pwx1:" + "D".repeat(43) });
+add("publisher differs from the installed app's", good, "PQX_ERR_REVOKED_OR_UNTRUSTED", { expectedPublisher: "pwx1:" + "M".repeat(43) });
 add("package for another app (replay across app IDs)", good, "PQX_ERR_MALFORMED_PAYLOAD", { expectedAppId: "org.example.calculator" });
 add("same version as installed (rollback)", good, "PQX_ERR_DOWNGRADE_FORBIDDEN", { installedVersion: app.version });
+// Review findings, 2026-12-07.
+const OTHER = "pwx1:" + "U".repeat(43);
+const otherPub = withStmt((s) => { s.publisher = OTHER; });
+add("validly signed for another publisher by keys that aren't in its history", envelope({ statement: canonicalText(otherPub), sigs: await sigsFor(otherPub) }), "PQX_ERR_REVOKED_OR_UNTRUSTED");
+add("valid Ed25519 over this statement, valid ML-DSA-65 over another", envelope({ statement: canonicalText(base), sigs: [gEd, (await sigsFor(v2))[1]] }), "PQX_ERR_PQC_SIG_INVALID");
+add("signature key IDs swapped between algorithms", envelope({ statement: canonicalText(base), sigs: [{ ...gEd, kid: gMl.kid }, { ...gMl, kid: gEd.kid }] }), "PQX_ERR_MALFORMED_PAYLOAD");
+{ const e = JSON.parse(good); e.lineage = { events: [] }; add("lineage is not a list", JSON.stringify(e), "PQX_ERR_MALFORMED_PAYLOAD"); }
+{ const e = JSON.parse(good); e.receipt = "x"; add("receipt is not an object", JSON.stringify(e), "PQX_ERR_MALFORMED_PAYLOAD"); }
+{ const e = JSON.parse(good); e.files = []; add("files is not an object", JSON.stringify(e), "PQX_ERR_MALFORMED_PAYLOAD"); }
+{ const e = JSON.parse(good); e.lineage = ["\u20ac".repeat(90000)]; add("lineage over 256 KiB in UTF-8 bytes (90,000 three-byte characters)", JSON.stringify(e), "PQX_ERR_MALFORMED_PAYLOAD"); }
+add("publisher name in non-canonical base64url", envelope({ statement: canonicalText(withStmt((s) => { s.publisher = "pwx1:" + "A".repeat(42) + "B"; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
+add("capability v1 doesn't define (clipboard)", envelope({ statement: canonicalText(withStmt((s) => { s.app.capabilities.clipboard = true; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
+add("network capability with an unknown field", envelope({ statement: canonicalText(withStmt((s) => { s.app.capabilities.network.any = true; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
+add("app name with a bidirectional override", envelope({ statement: canonicalText(withStmt((s) => { s.app.name = "Notes\u202e"; })), sigs: goodSigs }), "PQX_ERR_MALFORMED_PAYLOAD");
+add("installed version not a version (must not switch the rollback check off)", good, "PQX_ERR_MALFORMED_PAYLOAD", { installedVersion: "1.0" });
+add("policy floor null (must not be read as v0)", good, "PQX_ERR_MALFORMED_PAYLOAD", { policyFloor: null });
+add("history can't be read (resolver fails)", good, "PQX_ERR_REVOKED_OR_UNTRUSTED", { resolve: "throw:ml-dsa-65" });
 add("ML-DSA-65 key not in the publisher's history", good, "PQX_ERR_REVOKED_OR_UNTRUSTED", { resolve: "unknown:ml-dsa-65" });
 add("Ed25519 key not in the publisher's history", good, "PQX_ERR_REVOKED_OR_UNTRUSTED", { resolve: "unknown:ed25519" });
 add("history gives a key that doesn't match the key ID", good, "PQX_ERR_REVOKED_OR_UNTRUSTED", { resolve: "wrong:ml-dsa-65" });
 
 const out = {
-  description: "PQX-03 slice 3a package-release vectors. Generated by tools/pqx-package-vectors.mjs; keys from primitives.json. Accept the valid package with resolveKey giving keys[kid]; refuse each rejection with its error. opts.resolve: 'unknown:<alg>' = resolveKey gives null for that algorithm, 'wrong:<alg>' = it gives that key with its last byte changed.",
+  description: "PQX-03 slice 3a package-release vectors. Generated by tools/pqx-package-vectors.mjs; keys from primitives.json. Accept the valid package with resolveKey giving keys[kid]; refuse each rejection with its error. resolveKey({ kid, alg, publisher }) gives keys[kid] only when keys[kid].publisher is that publisher. opts.resolve: 'unknown:<alg>' = it gives null for that algorithm, 'wrong:<alg>' = that key with its last byte changed, 'throw:<alg>' = it throws a plain Error.",
   domain: DOMAIN,
-  keys: { [KID.ed25519]: { alg: "ed25519", publicKeyHex: hex(edPub) }, [KID["ml-dsa-65"]]: { alg: "ml-dsa-65", publicKeyHex: hex(ml.publicKey) } },
+  keys: { [KID.ed25519]: { alg: "ed25519", publisher: PUBLISHER, publicKeyHex: hex(edPub) }, [KID["ml-dsa-65"]]: { alg: "ml-dsa-65", publisher: PUBLISHER, publicKeyHex: hex(ml.publicKey) } },
   valid: {
     statementText: canonicalText(base), canonicalHex: hex(bytes), sha256Hex: hex(await sha(bytes)),
     ed25519MessageHex: hex(classicalMessage(DOMAIN, bytes)), mlDsaContextHex: hex(te.encode(DOMAIN)),

@@ -9,7 +9,7 @@
 // { publisher, lineage: { seq, head } } from the publisher's key history (slice 3b writes it).
 // The template supplies id, name, version, entry and capabilities; the packer adds
 // publisher and the file hashes, signs the canonical manifest, and writes the package.
-import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, lstatSync, statSync, realpathSync, chmodSync, existsSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 import { mkdirSync } from "node:fs";
 import { signPackage } from "../lib/pqx/package.mjs";
@@ -26,10 +26,13 @@ async function keygen(out) {
   console.log("wrote", out);
 }
 
+// Regular files and folders only: a symlink could pull in files from outside the app (or loop).
 function walk(dir) {
   return readdirSync(dir).flatMap((n) => {
-    const p = join(dir, n);
-    return statSync(p).isDirectory() ? walk(p) : [p];
+    const p = join(dir, n), st = lstatSync(p);
+    if (st.isDirectory()) return walk(p);
+    if (st.isFile()) return [p];
+    throw new Error(`refusing to pack ${p}: not a regular file or folder (symlinks aren't followed)`);
   });
 }
 
@@ -59,10 +62,27 @@ export async function pack(appDir, templatePath, keyPath, opts = {}) {
 
 // ---------- v1: hybrid Ed25519 + ML-DSA-65 ----------
 const hex = (u) => Array.from(u, (b) => b.toString(16).padStart(2, "0")).join("");
-const unhex = (h) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
+function readSeed(path) {
+  const h = readFileSync(path, "utf8").trim();
+  if (!/^[0-9a-f]{64}$/.test(h)) throw new Error(`${path} is not a 32-byte hex seed`);
+  return Uint8Array.from(h.match(/../g), (b) => parseInt(b, 16));
+}
+function checkPrivate(path) {
+  if (statSync(path).mode & 0o077) throw new Error(`${path} is readable by others; chmod 600 it first`);
+}
 
+const KEY_FILES = ["ed25519.jwk", "ml-dsa-65.seed", "public.json"];
 async function keygenV1(dir) {
+  if (!dir) { console.error("usage: node tools/pack.mjs keygen-v1 <keydir>"); process.exit(2); }
+  const existing = KEY_FILES.filter((f) => existsSync(join(dir, f)));
+  if (existing.length) { console.error(`${dir} already has ${existing.join(", ")}; keys are never overwritten`); process.exit(1); }
   mkdirSync(dir, { recursive: true, mode: 0o700 });
+  chmodSync(dir, 0o700);
+  try { await writeKeys(dir); }
+  catch (e) { for (const f of KEY_FILES) rmSync(join(dir, f), { force: true }); throw e; }   // no half-written key folder
+  console.log("wrote", dir);
+}
+async function writeKeys(dir) {
   const kp = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
   writeFileSync(join(dir, "ed25519.jwk"), JSON.stringify(await crypto.subtle.exportKey("jwk", kp.privateKey)), { mode: 0o600, flag: "wx" });
   const seed = crypto.getRandomValues(new Uint8Array(32));
@@ -72,17 +92,20 @@ async function keygenV1(dir) {
   const keys = [{ alg: "ed25519", kid: await keyIdV1("ed25519", edRaw), publicKeyHex: hex(edRaw) },
                 { alg: "ml-dsa-65", kid: await keyIdV1("ml-dsa-65", mlRaw), publicKeyHex: hex(mlRaw) }];
   writeFileSync(join(dir, "public.json"), JSON.stringify({ keys }, null, 2) + "\n", { flag: "wx" });
-  console.log("wrote", dir);
 }
 
 export async function packV1(appDir, templatePath, keyDir, opts = {}) {
+  // The keys must never end up in the package: refuse a key folder inside the app folder.
+  const app0 = realpathSync(appDir), keys0 = realpathSync(keyDir);
+  if (keys0 === app0 || keys0.startsWith(app0 + "/")) throw new Error("the key folder is inside the app folder; move it out");
+  for (const f of ["ed25519.jwk", "ml-dsa-65.seed"]) checkPrivate(join(keyDir, f));
   const template = strictParse(readFileSync(templatePath, "utf8"));
   const identity = strictParse(readFileSync(join(keyDir, "identity.json"), "utf8"));
   const pub = strictParse(readFileSync(join(keyDir, "public.json"), "utf8"));
   const jwk = JSON.parse(readFileSync(join(keyDir, "ed25519.jwk"), "utf8"));
   const privateKey = await crypto.subtle.importKey("jwk", jwk, { name: "Ed25519" }, false, ["sign"]);
   const publicKey = await crypto.subtle.importKey("jwk", { kty: "OKP", crv: "Ed25519", x: jwk.x }, { name: "Ed25519" }, true, ["verify"]);
-  const seed = unhex(readFileSync(join(keyDir, "ml-dsa-65.seed"), "utf8").trim());
+  const seed = readSeed(join(keyDir, "ml-dsa-65.seed"));
   const files = {}, hashes = {};
   for (const abs of walk(appDir).sort()) {
     const rel = relative(appDir, abs);

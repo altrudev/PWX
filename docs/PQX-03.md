@@ -2,7 +2,7 @@
 
 **Project owner:** Valentyn Rukhaylo  
 **Date:** 2026-12-07  
-**Status:** **approved 2026-12-07**: Q1 = B (three slices), Q2 = B (`pwx1:` history names). Slice 3a in progress.  
+**Status:** **approved 2026-12-07**: Q1 = B (three slices), Q2 = B (`pwx1:` history names). Slice 3a built (see [Progress](#progress)); 3b and 3c not started.  
 **Scope (PQX-MIGRATION.md section 10):** a versioned hybrid package envelope, dual-signature
 verification over one canonical statement, the signed policy binding, and publisher key events
 (genesis, v0-to-hybrid upgrade, hybrid rotation, recovery), wired into the packer and the loader.
@@ -168,3 +168,32 @@ Run from `spike/` on the VPS; each must pass in Node and in Chromium, Firefox an
 Device approvals and quorum (PQX-04); hybrid log checkpoints and witness receipts (PQX-05);
 turning on `v1-pqc`; required receipts (D12); changing the live demo or `main` without the owner's
 go; loader self-verification (D15).
+
+## Progress
+
+### 3a Package envelope (2026-12-07)
+
+| Part | File |
+| --- | --- |
+| Statement rules, signing, verification | `spike/lib/pqx/package.mjs` (`checkStatement`, `statementBytes`, `signPackage`, `verifyPackageV1`) |
+| Packer | `spike/tools/pack.mjs keygen-v1 <keydir>`, `pack-v1 <appdir> <template> <keydir> <out>` (needs `identity.json` until 3b writes it) |
+| Vectors | `spike/tests/vectors/pqx/package.json`, made by `spike/tools/pqx-package-vectors.mjs` (`--check` reproduces it): the Notes app signed with the fixed PQX test keys, ML-DSA-65 deterministic and cross-checked against OpenSSL, and 40 rejections with exact codes |
+| Tests | `spike/tests/pqx-package.test.mjs` (Node), the package section of `spike/tests/pqx-browser.html` (Chromium, Firefox, WebKit) |
+
+Rules as built:
+
+- The statement travels as its own canonical text, so the signed bytes are exactly the bytes shipped.
+- `keys` lists the policy's algorithms in a fixed order (`ed25519`, then `ml-dsa-65`); each
+  signature must be named there, one per algorithm, at most four in all.
+- Public keys come only from the caller's `resolveKey(kid, alg)` and must hash to the key ID.
+- Policy floor, publisher, app ID and rollback are checked before any signature work.
+- App fields, paths and hashes reuse the v0 rules (`validateManifest`), so v0 and v1 accept the same apps.
+- The v0 path (`verifyPackage`) refuses a v1 envelope as an unknown field; the loader isn't changed.
+
+Error codes for the package rejections: a missing or bad classical signature is
+`PQX_ERR_CLASSICAL_SIG_INVALID`, a missing or bad ML-DSA-65 one `PQX_ERR_PQC_SIG_INVALID`, a weaker
+policy than the device has seen or a rollback `PQX_ERR_DOWNGRADE_FORBIDDEN`, a key the history doesn't
+give or that doesn't match its ID (and a changed publisher) `PQX_ERR_REVOKED_OR_UNTRUSTED`, a file
+that doesn't match `PQX_ERR_HASH_MISMATCH`, a statement of another type `PQX_ERR_DOMAIN_MISMATCH`,
+`v1-pqc` `PQX_ERR_PQC_UNSUPPORTED`, everything else `PQX_ERR_MALFORMED_PAYLOAD`.
+

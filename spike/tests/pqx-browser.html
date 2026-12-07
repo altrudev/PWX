@@ -85,9 +85,10 @@ window.runPqx = async () => {
     ok("Wycheproof ML-DSA-65 verify", verdict(() => ml_dsa65.verify(H(t.sig), H(t.msg), H(g.publicKey), t.ctx !== undefined ? { context: H(t.ctx) } : {})) === (t.result === "valid"));
   // PQX-03 slice 3a: v1 package releases (tests/vectors/pqx/package.json), the same answers as in Node.
   const PK = await (await fetch("/tests/vectors/pqx/package.json")).json();
-  const resolver = (mode = "") => async (kid, alg) => {
+  const resolver = (mode = "") => async ({ kid, alg, publisher }) => {
     const [what, which] = mode.split(":"), k = PK.keys[kid];
-    if (!k || k.alg !== alg || (what === "unknown" && which === alg)) return null;
+    if (!k || k.alg !== alg || k.publisher !== publisher || (what === "unknown" && which === alg)) return null;
+    if (what === "throw" && which === alg) throw new Error("log unreachable");
     const raw = H(k.publicKeyHex); if (what === "wrong" && which === alg) raw[raw.length - 1] ^= 1; return raw;
   };
   const pOpts = (o = {}) => { const { resolve, ...rest } = o; return { ...rest, resolveKey: resolver(resolve) }; };
@@ -100,10 +101,10 @@ window.runPqx = async () => {
     const files = Object.fromEntries(Object.entries(JSON.parse(PK.valid.envelope).files).map(([p, b]) => [p, Uint8Array.from(atob(b), (c) => c.charCodeAt(0))]));
     const env = await signPackage({ statement: S, files, keys: { ed25519: ed, "ml-dsa-65": seed } });
     const keys = { [S.keys[0].kid]: edRaw, [S.keys[1].kid]: mlRaw };
-    ok("package: sign in this engine, then verify", (await verifyPackageV1(env, { resolveKey: async (kid) => keys[kid] ?? null }).catch(() => null))?.policy === "v1-hybrid"); }
+    ok("package: sign in this engine, then verify", (await verifyPackageV1(env, { resolveKey: async ({ kid }) => keys[kid] ?? null }).catch(() => null))?.policy === "v1-hybrid"); }
   // Minimum counts, so a missing or empty vector file can't pass.
   const MIN = { "vector signatures verify": 24, "vector rejections, exact code": 11, "canonical v1 reject": 11, "ACVP ML-DSA-65 keyGen": 25, "ACVP ML-DSA-65 sigGen": 30,
-    "ACVP ML-DSA-65 sigVer": 15, "ACVP SLH-DSA-SHA2-128s sigVer": 14, "Wycheproof ML-DSA-65 verify": 210, "in a module worker": 25, "package: rejections, exact code": 40 };
+    "ACVP ML-DSA-65 sigVer": 15, "ACVP SLH-DSA-SHA2-128s sigVer": 14, "Wycheproof ML-DSA-65 verify": 210, "in a module worker": 25, "package: rejections, exact code": 54 };
   for (const [k, n] of Object.entries(MIN)) if (!R[k] || R[k].pass + R[k].fail < n) (R[`too few cases: ${k}`] = { pass: 0, fail: 1 });
   return R;
 };

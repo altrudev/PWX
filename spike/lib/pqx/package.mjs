@@ -16,7 +16,7 @@
 import { strictParse, validateManifest, sha256, cmpVersion, PwxError } from "../pwx-verify.mjs";
 import { PQX_ERR, PqxError, fail } from "./errors.mjs";
 import { parseV1, canonicalBytesV1 } from "./canonical.mjs";
-import { ALGS, LIMITS, keyIdMatches } from "./registry.mjs";
+import { ALGS, LIMITS, keyIdMatches, bytes as copyBytes } from "./registry.mjs";
 import * as provider from "./provider.mjs";
 
 export const FORMAT = "pwx/1";
@@ -26,9 +26,17 @@ export const POLICY_RANK = Object.freeze({ "v0": 0, "v1-hybrid": 1, "v1-pqc": 2 
 // The algorithms each enabled policy requires, in the order the statement must list them.
 const REQUIRED = Object.freeze({ "v1-hybrid": Object.freeze(["ed25519", "ml-dsa-65"]) });
 
-const PUBLISHER_RE = /^(?:pwx1:[A-Za-z0-9_-]{43}|ed25519:[A-Za-z0-9+/]{43}=)$/;
-const HEAD_RE = /^[A-Za-z0-9_-]{43}$/;
-const KID_RE = /^[a-z0-9-]+:[A-Za-z0-9_-]{43}$/;
+// 32-byte values as canonical base64url (43 characters, the last one's two unused bits zero) or,
+// for upgraded v0 histories, canonical base64: one digest or key, one spelling.
+const D32 = "[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]";
+const PUBLISHER_RE = new RegExp(`^(?:pwx1:${D32}|ed25519:[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=)$`);
+const HEAD_RE = new RegExp(`^${D32}$`);
+const KID_RE = new RegExp(`^[a-z0-9-]+:${D32}$`);
+const VERSION_RE = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
+// v1 is stricter than v0 about capabilities: only the ones the loader implements, with exact shapes.
+const V1_CAPS = ["network", "storage", "camera", "microphone", "location", "notifications"];
+// Names shown in App facts: no control characters and no bidirectional overrides (name spoofing).
+const BAD_NAME_RE = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 const B64_RE = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 const STATEMENT_KEYS = ["v", "type", "policy", "publisher", "lineage", "keys", "app", "files"];
 const APP_KEYS = ["id", "name", "version", "entry", "capabilities", "runtime"];
@@ -76,7 +84,13 @@ export function checkStatement(s, opts = {}) {
     kids.add(k.kid);
   });
   exactKeys(s.app, APP_KEYS, APP_REQUIRED, "app");
-  if (typeof s.app.name !== "string" || !s.app.name.length || s.app.name.length > 200) fail(PQX_ERR.MALFORMED_PAYLOAD, "bad app name");
+  if (typeof s.app.name !== "string" || !s.app.name.trim().length || s.app.name.length > 100 || BAD_NAME_RE.test(s.app.name)) fail(PQX_ERR.MALFORMED_PAYLOAD, "bad app name");
+  if (s.app.capabilities !== undefined) {
+    const c = s.app.capabilities;
+    if (!isObj(c)) fail(PQX_ERR.MALFORMED_PAYLOAD, "capabilities must be an object");
+    for (const k of Object.keys(c)) if (!V1_CAPS.includes(k)) fail(PQX_ERR.MALFORMED_PAYLOAD, "capability not available in v1");
+    if (c.network !== undefined) exactKeys(c.network, ["connect", "webrtc"], [], "network");
+  }
   // The app fields, paths and hashes follow exactly the v0 rules (lib/pwx-verify.mjs). The
   // publisher there is a placeholder: v0's publisher rules don't apply to v1.
   try { validateManifest({ pwx: "0", ...s.app, publisher: "ed25519:", files: s.files }, { allowLoopbackHttp: opts.allowLoopbackHttp === true }); }
@@ -128,8 +142,10 @@ export function signPackage({ statement, files, keys, lineage, receipt, allowLoo
 
 // Verify an envelope. Returns { statement, policy, publisher, app, files: { path: Uint8Array },
 // lineage, receipt } or throws a PqxError.
-//   resolveKey(kid, alg) : async; the raw public key the publisher's history trusts for this
-//                          release, or null. Required: the envelope never supplies keys.
+//   resolveKey({ kid, alg, publisher, seq, head }) : async; the raw public key that this publisher's
+//                          history, at key event seq with hash head, trusts for this release, or
+//                          null. Required: the envelope never supplies keys. A PqxError it throws
+//                          passes through; any other error becomes PQX_ERR_REVOKED_OR_UNTRUSTED.
 //   policyFloor          : the highest policy this device has seen for the publisher (default "v0").
 //   expectedPublisher, expectedAppId, installedVersion : what the device already holds, if any.
 export function verifyPackageV1(text, opts = {}) {
@@ -137,9 +153,13 @@ export function verifyPackageV1(text, opts = {}) {
     if (!isObj(opts)) fail(PQX_ERR.MALFORMED_PAYLOAD, "expected an options object");
     const o = {};
     for (const k of ["resolveKey", "policyFloor", "expectedPublisher", "expectedAppId", "installedVersion", "allowLoopbackHttp"]) o[k] = Object.hasOwn(opts, k) ? opts[k] : undefined;
+    // Device-side inputs are checked as strictly as the package: a bad one must never switch a check off.
     if (typeof o.resolveKey !== "function") fail(PQX_ERR.MALFORMED_PAYLOAD, "resolveKey is required");
-    const floor = o.policyFloor ?? "v0";
+    const floor = o.policyFloor === undefined ? "v0" : o.policyFloor;
     if (typeof floor !== "string" || !Object.hasOwn(POLICY_RANK, floor)) fail(PQX_ERR.MALFORMED_PAYLOAD, "unknown policy floor");
+    if (o.expectedPublisher !== undefined && (typeof o.expectedPublisher !== "string" || !PUBLISHER_RE.test(o.expectedPublisher))) fail(PQX_ERR.MALFORMED_PAYLOAD, "bad expected publisher");
+    if (o.expectedAppId !== undefined && typeof o.expectedAppId !== "string") fail(PQX_ERR.MALFORMED_PAYLOAD, "bad expected app ID");
+    if (o.installedVersion !== undefined && (typeof o.installedVersion !== "string" || !VERSION_RE.test(o.installedVersion))) fail(PQX_ERR.MALFORMED_PAYLOAD, "bad installed version");
 
     // Envelope: strict JSON, known fields only.
     const env = strictParse(text);
@@ -148,7 +168,9 @@ export function verifyPackageV1(text, opts = {}) {
     if (env.receipt !== undefined && !isObj(env.receipt)) fail(PQX_ERR.MALFORMED_PAYLOAD, "receipt must be an object");
     if (env.lineage !== undefined) {
       if (!Array.isArray(env.lineage)) fail(PQX_ERR.MALFORMED_PAYLOAD, "lineage must be a list");
-      if (te.encode(JSON.stringify(env.lineage)).length > LIMITS.proofBundleBytes) fail(PQX_ERR.MALFORMED_PAYLOAD, "lineage bundle too large");
+      // Measured as canonical bytes, so escapes in the text can't hide its real size. (The whole
+      // envelope is capped by strictParse at 64 Mi characters, as for v0 packages.)
+      if (canonicalBytesV1(env.lineage).length > LIMITS.proofBundleBytes) fail(PQX_ERR.MALFORMED_PAYLOAD, "lineage bundle too large");
     }
 
     // Statement: v1 rules, carried in canonical form, so the signed bytes are the bytes shipped.
@@ -178,8 +200,13 @@ export function verifyPackageV1(text, opts = {}) {
       const g = byAlg.get(alg);
       if (!g) fail(kind === "classical" ? PQX_ERR.CLASSICAL_SIG_INVALID : PQX_ERR.PQC_SIG_INVALID, `${alg} signature missing`);
       const sig = b64dec(g.sig, "signature");
-      const pub = await o.resolveKey(kid, alg);
-      if (!(pub instanceof Uint8Array)) fail(PQX_ERR.REVOKED_OR_UNTRUSTED, `${alg} key isn't trusted for this publisher`);
+      // The resolver answers for this publisher's history at this point (seq and head), not for a
+      // key ID in general: keys of another publisher must not sign for this one.
+      let got;
+      try { got = await o.resolveKey({ kid, alg, publisher: s.publisher, seq: s.lineage.seq, head: s.lineage.head }); }
+      catch (e) { if (e instanceof PqxError) throw e; fail(PQX_ERR.REVOKED_OR_UNTRUSTED, "the publisher's key history couldn't be read"); }
+      if (!(got instanceof Uint8Array)) fail(PQX_ERR.REVOKED_OR_UNTRUSTED, `${alg} key isn't trusted for this publisher`);
+      const pub = copyBytes(got, ALGS[alg].publicKey, "public key");   // copied once: the bytes checked are the bytes used
       if (!(await keyIdMatches(kid, alg, pub))) fail(PQX_ERR.REVOKED_OR_UNTRUSTED, `${alg} key doesn't match its key ID`);
       await provider.verify({ alg, publicKey: pub, signature: sig, domain: DOMAIN, message: bytes });
     }
