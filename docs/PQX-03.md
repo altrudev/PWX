@@ -283,6 +283,14 @@ judged as events arrived; they're now judged once the whole history is known. A 
 waiting events must name the event before them. Junk events are dropped by a cheap first look
 (publisher, op, expected log signer) before any key decoding: 2,000 in under 3 seconds.
 
+Third round: no false accept, nothing new.
+
+Evidence (release 0.5.13; logs in [`evidence/pqx03b-2026-12-07/`](evidence/pqx03b-2026-12-07/)):
+`npm test` 122 of 122 (lineage 25); key-event vectors (3 events, 10 lookups, 7 rejections,
+4 histories) the same in Node, Chromium 159, Firefox 159 and WebKit 27.2; ML-DSA-65 and SLH-DSA
+signatures equal OpenSSL's; `tests/run_all.sh` exit 0 (the leak matrix identical to PQX-01's
+baseline); `audit/run.sh` exploited 0 of 10 in each engine; `safeaudit.sh` HIGH=0, MED=0.
+
 **Known limit (D6):** a v0 publisher with no v0 key history has no v0 recovery key. If someone else
 holds the v0 key and logs a second upgrade during the owner's 7-day wait, the history is marked
 forked and stays so; nothing can cancel either upgrade. Publishers should start a v0 key history

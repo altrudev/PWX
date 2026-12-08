@@ -1,0 +1,156 @@
+ℹ pass 122
+ℹ fail 0
+== run_strict
+##### chromium strict
+PASS: no vector leaked
+##### firefox strict
+PASS: no vector leaked
+##### webkit strict
+PASS: no vector leaked
+== run_notes
+##### chromium notes
+chromium 159.0.8154.6: PASS (16/16)
+##### firefox notes
+firefox 159.0: PASS (16/16)
+##### webkit notes
+webkit 27.2: PASS (16/16)
+##### chromium update consent
+chromium 159.0.8154.6 update consent: PASS (6/6)
+##### firefox update consent
+firefox 159.0 update consent: PASS (6/6)
+##### webkit update consent
+webkit 27.2 update consent: PASS (6/6)
+##### chromium vault device unlock
+chromium 159.0.8154.6 vault device: PASS (11/11)
+== run_app_install
+##### chromium app install
+chromium 159.0.8154.6: PASS (19/19)
+##### firefox app install
+firefox 159.0: PASS (17/17)
+##### webkit app install
+webkit 27.2: PASS (17/17)
+== run_offline
+##### chromium offline
+OK   tampered local copy rejected offline  {'phase': 'rejected', 'error': 'signature'}
+chromium 159.0.8154.6: PASS (6/6)
+##### firefox offline
+OK   tampered local copy rejected offline  {'phase': 'rejected', 'error': 'signature'}
+firefox 159.0: PASS (6/6)
+##### webkit offline
+OK   tampered local copy rejected offline  {'phase': 'rejected', 'error': 'signature'}
+webkit 27.2: PASS (6/6)
+== run_local
+##### tamper check
+OK   tampered bundle refused (exit 1)
+##### chromium local
+chromium 159.0.8154.6: PASS (6/6)
+##### firefox local
+firefox 159.0: PASS (6/6)
+##### webkit local
+webkit 27.2: PASS (6/6)
+== run_loader_update
+##### chromium loader update
+OK   tampered file refused (503), nothing ran  status 503, ran=False
+chromium 159.0.8154.6: PASS (19/19)
+##### firefox loader update
+OK   tampered file refused (503), nothing ran  status 503, ran=False
+firefox 159.0: PASS (19/19)
+##### webkit loader update
+OK   tampered file refused (503), nothing ran  status 503, ran=False
+webkit 27.2: PASS (19/19)
+== run_a2hs
+##### chromium add to home screen
+chromium: PASS (10/10)
+##### firefox add to home screen
+firefox: PASS (10/10)
+##### webkit add to home screen
+webkit: PASS (10/10)
+== run_trust
+##### chromium bootstrap trust
+chromium 159.0.8154.6: PASS (9/9)
+##### firefox bootstrap trust
+firefox 159.0: PASS (9/9)
+##### webkit bootstrap trust
+webkit 27.2: PASS (9/9)
+== run_receipt
+ℹ pass 6
+ℹ fail 0
+##### chromium receipts
+chromium 159.0.8154.6: PASS (6/6)
+##### firefox receipts
+firefox 159.0: PASS (6/6)
+##### webkit receipts
+webkit 27.2: PASS (6/6)
+== run_release_status
+##### chromium release status
+chromium 159.0.8154.6: PASS (15/15)
+##### firefox release status
+firefox 159.0: PASS (15/15)
+##### webkit release status
+webkit 27.2: PASS (15/15)
+##### chromium key history
+chromium 159.0.8154.6 key history: PASS (9/9)
+##### firefox key history
+firefox 159.0 key history: PASS (9/9)
+##### webkit key history
+webkit 27.2 key history: PASS (9/9)
+##### chromium mirror
+chromium 159.0.8154.6 mirror: PASS (5/5)
+##### firefox mirror
+firefox 159.0 mirror: PASS (5/5)
+##### webkit mirror
+webkit 27.2 mirror: PASS (5/5)
+== run_log
+ℹ pass 55
+ℹ fail 0
+##### chromium log
+chromium 159.0.8154.6: PASS (5/5)
+##### firefox log
+firefox 159.0: PASS (5/5)
+##### webkit log
+webkit 27.2: PASS (5/5)
+OK   Go (x/mod note + tlog, transparency-dev cosignature): OK log.pwx.example/test: size 301, log signature and 2 witness co-signatures verified, 301 entries proven from tiles
+OK   Go check at size 561: OK log.pwx.example/test: size 561, log signature and 2 witness co-signatures verified, 561 entries proven from tiles
+OK   Go also refuses the rewritten log's checkpoint (no witness co-signatures)
+static log: PASS
+== run_matrix
+##### chromium baseline
+blocked 31, leaked 2, untested 3 of 36 vectors
+FAIL: leaked via webrtc-stun, webrtc-fresh-realm
+##### chromium --guard
+blocked 32, leaked 1, untested 3 of 36 vectors
+FAIL: leaked via webrtc-fresh-realm
+##### chromium --hardened
+blocked 33, leaked 0, untested 3 of 36 vectors
+PASS: no vector leaked
+##### chromium --guard --hardened
+blocked 33, leaked 0, untested 3 of 36 vectors
+PASS: no vector leaked
+##### firefox baseline
+blocked 30, leaked 2, untested 4 of 36 vectors
+FAIL: leaked via webrtc-stun, webrtc-fresh-realm
+##### firefox --guard
+blocked 31, leaked 1, untested 4 of 36 vectors
+FAIL: leaked via webrtc-fresh-realm
+##### firefox --hardened
+blocked 32, leaked 0, untested 4 of 36 vectors
+PASS: no vector leaked
+##### firefox --guard --hardened
+blocked 32, leaked 0, untested 4 of 36 vectors
+PASS: no vector leaked
+##### webkit baseline
+blocked 30, leaked 4, untested 2 of 36 vectors
+FAIL: leaked via webrtc-stun, webrtc-fresh-realm, link-preconnect, link-preconnect-dom
+##### webkit --guard
+blocked 32, leaked 2, untested 2 of 36 vectors
+FAIL: leaked via webrtc-fresh-realm, link-preconnect
+##### webkit --hardened
+##### webkit --guard --hardened
+== pqx provider in browsers
+chromium 159.0.8154.6: PASS (native ML-DSA signing; ML-DSA sign 7 ms, SLH-DSA sign 5232 ms)
+firefox 159.0: PASS (portable ML-DSA signing; ML-DSA sign 73 ms, SLH-DSA sign 7638 ms)
+webkit 27.2: PASS (portable ML-DSA signing; ML-DSA sign 33 ms, SLH-DSA sign 3020 ms)
+== guard extension (Chromium only)
+chromium 159.0.8154.6 + PWX Guard: PASS (10/10)
+ALLDONE
+EXIT=0
