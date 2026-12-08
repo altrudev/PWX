@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
 import { canonicalize, sha256, b64 } from "../lib/pwx-verify.mjs";
 import { loaderCsp } from "../lib/pwx-sealed-csp.mjs";
+import { ORIGIN_LIB, ORIGIN_LIB_PREFIX } from "../lib/pwx-origin-lib.mjs";
 
 const ROOT = join(fileURLToPath(import.meta.url), "../..");
 const LOADER = "http://127.0.0.1:8100", APP = "http://127.0.0.1:8110";
@@ -34,6 +35,11 @@ const record = (kind, path) => hits.push({ kind, path, at: Date.now() });
 const TEST_CONFIG = "export const TEST = true;\n";
 // Test builds also trust the dev log that tools/build-packages.mjs logs the test packages in.
 const { devTrust } = await import("../log/devlog.mjs");
+// PWX_DEV_LOG=1 (the security audit): trust the dev log too, with every test switch still off, so a
+// production-mode loader can install the hybrid test packages from their dev-log key-event proofs.
+const DEVLOG = TEST || process.env.PWX_DEV_LOG === "1";
+// The dev log's keys sit on this machine, so a release that trusts it is only for this spike server,
+// which listens on loopback only (127.0.0.1, below). build-site and pwx-local never trust it (3c review).
 const testLogTrust = async () => readFileSync(join(ROOT, "loader/log-trust.mjs"), "utf8") + `LOG_TRUSTS.push(${JSON.stringify(await devTrust())});\n`;
 const hostile = { release: "normal", sw: "normal", tamper: false, swNoStore: false };
 // Each test server starts with no release status list; tests/release_status_test.py writes one.
@@ -51,10 +57,11 @@ async function signRelease(release, forged = false) {
 const bump = (v, d) => { const p = v.split(".").map(Number); p[2] += d; return p.join("."); };
 async function loaderRelease() {
   const signed = readFileSync(join(ROOT, "local/release.json"), "utf8");
-  if (!TEST) return signed;
+  if (!DEVLOG) return signed;
   const release = structuredClone(JSON.parse(signed).release);
-  release.files["loader/config.mjs"] = await sha256(new TextEncoder().encode(TEST_CONFIG));
+  if (TEST) release.files["loader/config.mjs"] = await sha256(new TextEncoder().encode(TEST_CONFIG));
   release.files["loader/log-trust.mjs"] = await sha256(new TextEncoder().encode(await testLogTrust()));
+  if (!TEST) return signRelease(release);
   if (hostile.sw === "changed" && hostile.release === "next") release.files["loader/sw.js"] = await sha256(new TextEncoder().encode(swBody()));
   const r = hostile.release;
   if (r === "next" || r === "badfile" || r === "forged" || r === "badpath" || r === "otherkernel") release.version = bump(release.version, r === "next" ? 1 : 2);
@@ -107,7 +114,7 @@ http.createServer((req, res) => {
     if (!TEST || !existsSync(f)) return res.writeHead(404).end();
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); return res.end(readFileSync(f));
   }
-  if (TEST && u.pathname === "/log-trust.mjs") {
+  if (DEVLOG && u.pathname === "/log-trust.mjs") {
     return testLogTrust().then((body) => res.writeHead(200, { "Content-Type": "text/javascript", "Cache-Control": "no-store" }).end(body));
   }
   if (u.pathname === "/config.mjs") {
@@ -147,6 +154,8 @@ const appHandler = (req, res) => {
   }
   if (u.pathname === "/__pwx/bootstrap.js") return serveFile(res, join(ROOT, "app-origin"), "bootstrap.js");
   if (u.pathname === "/__pwx/verify.mjs") return serveFile(res, join(ROOT, "lib"), "pwx-verify.mjs");
+  // The listed library files only (lib/pwx-origin-lib.mjs), never anything else under lib/.
+  if (u.pathname.startsWith(ORIGIN_LIB_PREFIX) && ORIGIN_LIB.includes(u.pathname.slice(ORIGIN_LIB_PREFIX.length))) return serveFile(res, join(ROOT, "lib"), u.pathname.slice(ORIGIN_LIB_PREFIX.length));
   if (u.pathname === "/__pwx/guard.js") return serveFile(res, join(ROOT, "app-origin"), "guard.js");
   if (u.pathname === "/__pwx/renderer.js") return serveFile(res, join(ROOT, "app-origin"), "renderer.js");
   if (u.pathname === "/__pwx/ui.css") return serveFile(res, join(ROOT, "app-origin"), "ui.css");

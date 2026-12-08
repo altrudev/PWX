@@ -1,6 +1,6 @@
 {
   "release": {
-    "version": "0.5.13",
+    "version": "0.5.21",
     "kernel": 1,
     "shell": {
       "/": "loader/index.html",
@@ -31,7 +31,27 @@
       "/icons/icon-192.png": "loader/icons/icon-192.png",
       "/icons/icon-512.png": "loader/icons/icon-512.png",
       "/icons/maskable-512.png": "loader/icons/maskable-512.png",
-      "/icons/apple-touch-icon.png": "loader/icons/apple-touch-icon.png"
+      "/icons/apple-touch-icon.png": "loader/icons/apple-touch-icon.png",
+      "/lib/pqx/canonical.mjs": "lib/pqx/canonical.mjs",
+      "/lib/pqx/errors.mjs": "lib/pqx/errors.mjs",
+      "/lib/pqx/lineage.mjs": "lib/pqx/lineage.mjs",
+      "/lib/pqx/load.mjs": "lib/pqx/load.mjs",
+      "/lib/pqx/package.mjs": "lib/pqx/package.mjs",
+      "/lib/pqx/provider.mjs": "lib/pqx/provider.mjs",
+      "/lib/pqx/registry.mjs": "lib/pqx/registry.mjs",
+      "/lib/vendor/noble/curves/abstract/fft.js": "lib/vendor/noble/curves/abstract/fft.js",
+      "/lib/vendor/noble/curves/abstract/modular.js": "lib/vendor/noble/curves/abstract/modular.js",
+      "/lib/vendor/noble/curves/utils.js": "lib/vendor/noble/curves/utils.js",
+      "/lib/vendor/noble/hashes/_md.js": "lib/vendor/noble/hashes/_md.js",
+      "/lib/vendor/noble/hashes/_u64.js": "lib/vendor/noble/hashes/_u64.js",
+      "/lib/vendor/noble/hashes/hmac.js": "lib/vendor/noble/hashes/hmac.js",
+      "/lib/vendor/noble/hashes/sha2.js": "lib/vendor/noble/hashes/sha2.js",
+      "/lib/vendor/noble/hashes/sha3.js": "lib/vendor/noble/hashes/sha3.js",
+      "/lib/vendor/noble/hashes/utils.js": "lib/vendor/noble/hashes/utils.js",
+      "/lib/vendor/noble/post-quantum/_crystals.js": "lib/vendor/noble/post-quantum/_crystals.js",
+      "/lib/vendor/noble/post-quantum/ml-dsa.js": "lib/vendor/noble/post-quantum/ml-dsa.js",
+      "/lib/vendor/noble/post-quantum/slh-dsa.js": "lib/vendor/noble/post-quantum/slh-dsa.js",
+      "/lib/vendor/noble/post-quantum/utils.js": "lib/vendor/noble/post-quantum/utils.js"
     },
     "types": {
       "html": "text/html; charset=utf-8",
@@ -48,6 +68,7 @@
       "lib/pqx/canonical.mjs": "sha256-xHbQT4i2gndRkNM5n6W5fQyzV7WVZGNNgAg2m1D8hwo=",
       "lib/pqx/errors.mjs": "sha256-k7Rj/iv7GwTsGMx5no8/KsnSQYBQC3BLiZWO4IqrcfA=",
       "lib/pqx/lineage.mjs": "sha256-IC5vx0ydGzHtoiKwbykN7KBWnUu247OGz8/XAj2khxY=",
+      "lib/pqx/load.mjs": "sha256-ZLFrq6WRO9uaOhDrjxotuO1jzPJzXSRfdqmE+GKm2pQ=",
       "lib/pqx/package.mjs": "sha256-tSTV0ATF8b/DzXv3XlhLuhKbs+Ui2cpqELNA8alBL5U=",
       "lib/pqx/provider.mjs": "sha256-TdFk5dQNXYxTavFSJCeFThYkIZbWNqqMAnS2YjGRXxY=",
       "lib/pqx/registry.mjs": "sha256-NcrEgeiJCViThSMRpKI1ciRg5hyEtr5XAJxrGLdTSls=",
@@ -56,6 +77,7 @@
       "lib/pwx-keys.mjs": "sha256-VAQoyIst2lLb9EwUlRxp3MyMlJDwwlqUaB1T+iqTuaY=",
       "lib/pwx-merkle.mjs": "sha256-0ODQIB0X1N9PvzQSWPTpWwGLbHBOjmawidz0mYeSyjM=",
       "lib/pwx-note.mjs": "sha256-meh0TQzwK/vECBEXgIOLCUxmCQd4Dj+qYrapLUiMc3E=",
+      "lib/pwx-origin-lib.mjs": "sha256-SU5YL3Zl+7dJZAbdQAyhCtGRtNO1L4epXu7Rlnn81jA=",
       "lib/pwx-ots.mjs": "sha256-MpbZtqzXqRbmgbHbdLXAEh01WvMP/2q+ujZG8fzAkaw=",
       "lib/pwx-receipt.mjs": "sha256-7Ov93D23S27wiKDgQ063BuiQH56/J9GJ+y04669k9x0=",
       "lib/pwx-sealed-csp.mjs": "sha256-KWO6S0JZQtTTPRlRLqImWXqSABlzrZ201Bj4wb7YLds=",
@@ -91,28 +113,28 @@
       "loader/icons/maskable-512.png": "sha256-qvVTzquIR72JNotLgxyrvIJBuCwhrC1iRdsBK/+agqw=",
       "loader/index.html": "sha256-TDuaGJrDqLCAMyJ6YnmYDclqqXA2dcaR0wyaRlM9Z9o=",
       "loader/loader.css": "sha256-5Qn0kHVSK3fIU3lKhI9qEU695S82T7CV1LeK5vmVQyc=",
-      "loader/loader.mjs": "sha256-10p0ohQmb/z+K7OJNcIvAsA2UM1u0/IHgGm7Kgj2MQg=",
+      "loader/loader.mjs": "sha256-SEyYfdfalYm/eNcGelhx/x82oXoBpAx6Z28x92Xb/IY=",
       "loader/log-trust.mjs": "sha256-WD4128Pe2v3XvdpmikLgbfARZTDdscUOmfqACukhlT0=",
       "loader/manifest.webmanifest": "sha256-mSlGAUxweYaFcMMcUn8nYug/JnBkcowd5saLX8zYRjs=",
       "loader/sealed-runtime.js": "sha256-EDnulVTvs5KZZkDaHPuklGbUO9ayt0YxQ6BvjzYz2gk=",
       "loader/sealed.css": "sha256-/9wxoh3Rbz/hn6vsIbMo2pNSo3ZiEoSsmJorsqxlWRw=",
       "loader/sealed.mjs": "sha256-dM25TzroOtHOLOSr8UlOkLtavS52DQ3Ra6lRnyBichg=",
-      "loader/shell.json": "sha256-oSoz7X8vcPAUbVeITrVn/hfWBkPG4lL6j6r/hSn/JTA=",
+      "loader/shell.json": "sha256-qskO2A/FFdqdFo/xbfB09zS1DU9cnPZzvgef0xYzjOM=",
       "loader/store.mjs": "sha256-DllHipesS1CtUbSKG86w2h7IjANw3xqsejvK4a1zMA8=",
       "loader/sw.js": "sha256-+DbJ/j37G0SquHV8HbWyoaT0MrSQFb3Rt1CTpUMjyss=",
       "loader/vault.mjs": "sha256-X4nQGPryMw7DXrAeMNwCitKnIZAPco2Dj8UoRDewZ2U=",
       "app-origin/bootstrap.html": "sha256-BuBZIfowENCCnXHFskrn2aIoytmmHDhWjzFxpCQWYLo=",
-      "app-origin/bootstrap.js": "sha256-FnqZu0bpyS1vTeF1j0qc7RCnt8jBNdXqP0nW3hJN250=",
+      "app-origin/bootstrap.js": "sha256-sW/9I8GhRkffXXOtIzqwzHGU1ZtvlP47ibrXP1BnFSY=",
       "app-origin/guard.js": "sha256-T5G742sbqECNwXC5VeaEMRdp6J5JL0nRwNQrr3474YI=",
       "app-origin/renderer.js": "sha256-0iISv0YjRJQbTOsckJNZP2VIK19Uc7L8PlevSLekkTQ=",
       "app-origin/strict.html": "sha256-uGg0JedU1IFHz3RYE0kPVzdLwjEZw5vw1MkDMV1UVYE=",
-      "app-origin/sw.js": "sha256-xGqIIgc2nkUXqXjfsX7PAViEEjGEnrtEgmFqRMV46M0=",
+      "app-origin/sw.js": "sha256-zI8ajdMRIAvmG6cQadhJ7P7+dm3SMyiNm1JoJc6LJSo=",
       "app-origin/ui.css": "sha256-/9wxoh3Rbz/hn6vsIbMo2pNSo3ZiEoSsmJorsqxlWRw="
     }
   },
   "sig": {
     "alg": "ed25519",
     "key": "YuCRSgEJ89t+8Xn8AOqQcxz2zk+hNMpI1R61VA1OStY=",
-    "sig": "F0MszCEqqEQKHW0z1w9o4K1BLdGCjPGk7joPC8TE/hDlXiXrxCDvFjQnvB34mKSko74RNbXXQGQicg24yi/GBA=="
+    "sig": "w4Y/wwfIkiJHquoWKDyydxjqbAriZcIWawIb/lDmhUlRIKhr975S4Ade1foqv91097exNF3qequI2CoiZayaAg=="
   }
 }

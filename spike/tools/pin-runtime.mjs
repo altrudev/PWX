@@ -7,12 +7,15 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
 import { sha256, b64 } from "../lib/pwx-verify.mjs";
+import { ORIGIN_LIB, ORIGIN_LIB_PREFIX } from "../lib/pwx-origin-lib.mjs";
 
 const ROOT = join(fileURLToPath(import.meta.url), "../..");
 const FILES = { "/__pwx/bootstrap.html": "bootstrap.html", "/__pwx/bootstrap.js": "bootstrap.js",
   "/__pwx/verify.mjs": "../lib/pwx-verify.mjs",
   "/__pwx/strict.html": "strict.html", "/__pwx/renderer.js": "renderer.js",
   "/__pwx/guard.js": "guard.js", "/__pwx/ui.css": "ui.css" };
+// The library an origin needs to check packages itself, v0 and v1 (lib/pwx-origin-lib.mjs, D17).
+for (const p of ORIGIN_LIB) FILES[ORIGIN_LIB_PREFIX + p] = `../lib/${p}`;
 const pinned = {};
 for (const [path, file] of Object.entries(FILES)) {
   pinned[path] = await sha256(new Uint8Array(readFileSync(join(ROOT, "app-origin", file))));
