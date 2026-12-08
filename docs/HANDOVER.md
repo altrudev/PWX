@@ -212,7 +212,7 @@ is on.
 
 ## What's next
 
-**Priority (Valentyn Rukhaylo, 2026-12-05): PQX first.** See [`PQX-MIGRATION.md`](PQX-MIGRATION.md). **PQX-01 closed on 2026-12-05**: evidence in [`PQX-01-EVIDENCE-2026-12-05.md`](PQX-01-EVIDENCE-2026-12-05.md), all decisions approved in [`PQX-DECISIONS.md`](PQX-DECISIONS.md), library audited in [`audits/noble-post-quantum-0.7.1.md`](audits/noble-post-quantum-0.7.1.md). Primitive test vectors done (`spike/tests/vectors/pqx/`, in the unit tests). **PQX-02 done on 2026-12-05** ([`PQX-02.md`](PQX-02.md)): `spike/lib/pqx/` (provider, v1 canonical bytes, registries, error codes) over the 13 vendored, audited noble files (`spike/lib/vendor/noble/`, `tools/vendor-noble.mjs`), independently reviewed; release 0.5.9 is signed but not deployed (the loader doesn't use the provider yet). Owner to confirm: the 1 MiB statement size limit (proposed D10 amendment). Next: PQX-03 ([`PQX-03.md`](PQX-03.md), spec approved 2026-12-07: three slices, `pwx1:` publisher names), hybrid package envelope, signed policy binding and publisher key events, wiring the provider into package verification.
+**Priority (Valentyn Rukhaylo, 2026-12-05): PQX first.** See [`PQX-MIGRATION.md`](PQX-MIGRATION.md). **PQX-01 closed on 2026-12-05**: evidence in [`PQX-01-EVIDENCE-2026-12-05.md`](PQX-01-EVIDENCE-2026-12-05.md), all decisions approved in [`PQX-DECISIONS.md`](PQX-DECISIONS.md), library audited in [`audits/noble-post-quantum-0.7.1.md`](audits/noble-post-quantum-0.7.1.md). Primitive test vectors done (`spike/tests/vectors/pqx/`, in the unit tests). **PQX-02 done on 2026-12-05** ([`PQX-02.md`](PQX-02.md)): `spike/lib/pqx/` (provider, v1 canonical bytes, registries, error codes) over the 13 vendored, audited noble files (`spike/lib/vendor/noble/`, `tools/vendor-noble.mjs`), independently reviewed; release 0.5.9 is signed but not deployed (the loader doesn't use the provider yet). The 1 MiB statement size limit was approved as a D10 amendment on 2026-12-07. Next: PQX-03 ([`PQX-03.md`](PQX-03.md), spec approved 2026-12-07: three slices, `pwx1:` publisher names), hybrid package envelope, signed policy binding and publisher key events, wiring the provider into package verification.
 
 Decided on 2026-11-16: the vision ([`VISION.md`](VISION.md)), the M4 design with its decisions
 ([`M4.md`](M4.md), end of file), and option 3 for signing keys ([`SIGNER-SPIKE.md`](SIGNER-SPIKE.md)).
@@ -250,6 +250,10 @@ the loader's origin. Rule recorded there: **don't ship Part 1 without Parts 2 an
 5. **VISION.md design items:** lineage and blessings, licenses and ownership transfers, earned
    credentials, the packer web page (issue #21), signed folders (issue #20), the self-opening
    .pwx; a second Strict demo app (issue #18).
+5a. **Payments (proposal, 2026-12-02, [`PAYMENTS.md`](PAYMENTS.md)):** a `payments` block in the
+   manifest, a rail-agnostic handshake run by the loader, and device-bound licences signed by
+   keys the manifest names and stamped by FreeTSA. Rails: card, USDC, zk credits, staked
+   allowance, HTTP 402. Nothing built; 12 open questions, including a Canadian legal review.
 6. **Smaller items:** PWX Guard extension (likely not needed after Quarantine); erase
    confirmation in Firefox and WebKit; binary package format; `storage.persistent`,
    Standard-app storage limits, and the `files`, `clipboard` and `sync` capabilities (validated only).
