@@ -55,7 +55,7 @@ export async function checkStatus(status, trusts, prev = null) {
     if (cp.size < prev.size) throw new Error("the public log offered an older list than this device has");
     if (prev.root && b64.enc(await merkleRoot(hashes.slice(0, prev.size))) !== prev.root) throw new Error("the public log's history changed since this device last checked");
   }
-  const entries = [], keyEvents = []; let dropped = 0;
+  const entries = [], keyEvents = [], pqxKeyEvents = []; let dropped = 0;
   for (const [index, leaf] of status.leaves.entries()) {
     const e = leaf.entry;
     if (e?.type === "revoke") {
@@ -67,9 +67,14 @@ export async function checkStatus(status, trusts, prev = null) {
       const ok = ["create", "rotate", "recover"].includes(e.op) && typeof e.author === "string" && await verifySig(e.signer, e, leaf.sig);
       if (!ok) { dropped++; continue; }
       keyEvents.push({ index, entry: e, loggedAt: leaf.loggedAt });
+    } else if (e?.type === "pqx-key-event") {
+      // PQX-03 v1 key events (lib/pqx/lineage.mjs checks them in full, signatures and history).
+      // Here only the log's own entry signature, as for every entry.
+      if (!(await verifySig(e.signer, e, leaf.sig))) { dropped++; continue; }
+      pqxKeyEvents.push({ index, entry: e, sig: leaf.sig, loggedAt: leaf.loggedAt });
     }
   }
-  return { origin: cp.origin, size: cp.size, root: cp.root, entries, keyEvents, dropped, hashes };
+  return { origin: cp.origin, size: cp.size, root: cp.root, entries, keyEvents, pqxKeyEvents, dropped, hashes };
 }
 
 // The entry that applies to an installed app, if any: same app, same author, same manifest, and

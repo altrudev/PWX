@@ -225,3 +225,6 @@ export function verifyPackageV1(text, opts = {}) {
     return { statement: s, policy: s.policy, publisher: s.publisher, app: s.app, files, lineage: env.lineage ?? [], receipt: env.receipt };
   });
 }
+
+// Shared with lib/pqx/lineage.mjs (slice 3b): the same strict parsing rules for key events.
+export { isObj, exactKeys, b64enc, b64dec, guarded, PUBLISHER_RE, HEAD_RE, KID_RE };
