@@ -1,6 +1,6 @@
 {
   "release": {
-    "version": "0.5.14",
+    "version": "0.5.15",
     "kernel": 1,
     "shell": {
       "/": "loader/index.html",
@@ -48,6 +48,7 @@
       "lib/pqx/canonical.mjs": "sha256-xHbQT4i2gndRkNM5n6W5fQyzV7WVZGNNgAg2m1D8hwo=",
       "lib/pqx/errors.mjs": "sha256-k7Rj/iv7GwTsGMx5no8/KsnSQYBQC3BLiZWO4IqrcfA=",
       "lib/pqx/lineage.mjs": "sha256-IC5vx0ydGzHtoiKwbykN7KBWnUu247OGz8/XAj2khxY=",
+      "lib/pqx/load.mjs": "sha256-MIxcMGxe0wviArlwERKW0l5N56fG25Sbrx8yZQ8Wiuw=",
       "lib/pqx/package.mjs": "sha256-tSTV0ATF8b/DzXv3XlhLuhKbs+Ui2cpqELNA8alBL5U=",
       "lib/pqx/provider.mjs": "sha256-TdFk5dQNXYxTavFSJCeFThYkIZbWNqqMAnS2YjGRXxY=",
       "lib/pqx/registry.mjs": "sha256-NcrEgeiJCViThSMRpKI1ciRg5hyEtr5XAJxrGLdTSls=",
@@ -114,6 +115,6 @@
   "sig": {
     "alg": "ed25519",
     "key": "YuCRSgEJ89t+8Xn8AOqQcxz2zk+hNMpI1R61VA1OStY=",
-    "sig": "LCFOB9sPmvnI+zUzLxapGjK/PmA5AiE3kGlWiC55V2d5Jvs05elytPZ0dSi5WQ4zawWXWtP1QWtcLL2qGpO+Dg=="
+    "sig": "Jr0KWHWJYNr8Mknq20UIh8bLKUx6U3/fm4P5CHF0V3wRrGfnY4FVwpjXUbHktWEqbmYv3LAewas9KDUP6YMfCA=="
   }
 }
