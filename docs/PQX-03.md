@@ -2,7 +2,7 @@
 
 **Project owner:** Valentyn Rukhaylo  
 **Date:** 2026-12-07  
-**Status:** **approved 2026-12-07**: Q1 = B (three slices), Q2 = B (`pwx1:` history names). Slice 3a in progress.  
+**Status:** **approved 2026-12-07**: Q1 = B (three slices), Q2 = B (`pwx1:` history names). Slice 3a built (see [Progress](#progress)); 3b and 3c not started.  
 **Scope (PQX-MIGRATION.md section 10):** a versioned hybrid package envelope, dual-signature
 verification over one canonical statement, the signed policy binding, and publisher key events
 (genesis, v0-to-hybrid upgrade, hybrid rotation, recovery), wired into the packer and the loader.
@@ -168,3 +168,58 @@ Run from `spike/` on the VPS; each must pass in Node and in Chromium, Firefox an
 Device approvals and quorum (PQX-04); hybrid log checkpoints and witness receipts (PQX-05);
 turning on `v1-pqc`; required receipts (D12); changing the live demo or `main` without the owner's
 go; loader self-verification (D15).
+
+## Progress
+
+### 3a Package envelope (2026-12-07)
+
+| Part | File |
+| --- | --- |
+| Statement rules, signing, verification | `spike/lib/pqx/package.mjs` (`checkStatement`, `statementBytes`, `signPackage`, `verifyPackageV1`) |
+| Packer | `spike/tools/pack.mjs keygen-v1 <keydir>`, `pack-v1 <appdir> <template> <keydir> <out>` (needs `identity.json` until 3b writes it) |
+| Vectors | `spike/tests/vectors/pqx/package.json`, made by `spike/tools/pqx-package-vectors.mjs` (`--check` reproduces it): the Notes app signed with the fixed PQX test keys, ML-DSA-65 deterministic and cross-checked against OpenSSL, and 57 rejections with exact codes |
+| Tests | `spike/tests/pqx-package.test.mjs` (Node), the package section of `spike/tests/pqx-browser.html` (Chromium, Firefox, WebKit) |
+
+Rules as built:
+
+- The statement travels as its own canonical text, so the signed bytes are exactly the bytes shipped.
+- `keys` lists the policy's algorithms in a fixed order (`ed25519`, then `ml-dsa-65`); each
+  signature must be named there, one per algorithm, at most four in all.
+- Public keys come only from the caller's `resolveKey({ kid, alg, publisher, seq, head })`, which
+  answers for that publisher's history at that point, and must hash to the key ID. A resolver error is
+  `PQX_ERR_REVOKED_OR_UNTRUSTED`; a `PqxError` it throws passes through.
+- Policy floor, publisher, app ID and rollback are checked before any signature work.
+- App fields, paths and hashes go through the v0 rules (`validateManifest`), and v1 is stricter on
+  top: only the capabilities the loader implements (`network` with only `connect`/`webrtc`, `storage`,
+  `camera`, `microphone`, `location`, `notifications`), and app names without control, format or
+  separator characters. Pure 32-byte names (`pwx1:`, heads, key IDs) must be canonical base64url.
+- Device inputs (installed version, expected publisher and app ID, policy floor) are checked as
+  strictly as the package, so a bad one can't switch a check off.
+- `pack-v1` refuses symlinks and special files, a key folder inside the app folder, and key files
+  readable by others; `keygen-v1` never overwrites keys.
+- The v0 path (`verifyPackage`) refuses a v1 envelope as an unknown field; the loader isn't changed.
+
+Error codes for the package rejections: a missing or bad classical signature is
+`PQX_ERR_CLASSICAL_SIG_INVALID`, a missing or bad ML-DSA-65 one `PQX_ERR_PQC_SIG_INVALID`, a weaker
+policy than the device has seen or a rollback `PQX_ERR_DOWNGRADE_FORBIDDEN`, a key the history doesn't
+give or that doesn't match its ID (and a changed publisher) `PQX_ERR_REVOKED_OR_UNTRUSTED`, a file
+that doesn't match `PQX_ERR_HASH_MISMATCH`, a statement of another type `PQX_ERR_DOMAIN_MISMATCH`,
+`v1-pqc` `PQX_ERR_PQC_UNSUPPORTED`, everything else `PQX_ERR_MALFORMED_PAYLOAD`.
+
+Independent review (2026-12-07): a reviewer given only the spec, the decisions and the diff found no
+way to get a false accept from the envelope alone, and ten issues around it, all fixed and re-checked
+by the same reviewer: keys resolved without the publisher (a key of publisher A could sign for B),
+a malformed installed version switching the rollback check off, `pack-v1` packing a key folder or
+symlinked files placed in the app, the lineage cap, resolver errors, non-canonical base64url names,
+loose v1 capabilities and spoofable names, key-file handling, test gaps, and a double read of the key.
+
+Evidence (2026-12-07, VPS, Node v24, Chromium 159, Firefox 159, WebKit 27.2; logs in
+[`evidence/pqx03a-2026-12-07/`](evidence/pqx03a-2026-12-07/)): `npm test` 97 of 97; package vectors
+1 valid and 57 rejections, exact codes in Node and all three engines; `tests/run_all.sh` exit 0 (the
+matrix's baseline WebRTC leaks without Guard or hardening are the known ones in AUDIT.md, same as
+PQX-01); `audit/run.sh` exploited 0 of 10 in each engine; `safeaudit.sh` on a clean export HIGH=0, MED=0.
+
+**Carried to 3b:** the 3a test resolver checks only the publisher. 3b's resolver must answer for the
+exact `seq`/`head`, with a vector where a key retired at a later key event is refused for a release
+bound to that later point.
+
