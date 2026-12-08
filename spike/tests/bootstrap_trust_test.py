@@ -94,7 +94,7 @@ def main():
             r = pq("helloUp", o3)
             check("v0 -> v1 accepted when the v1 Ed25519 key is the pinned v0 key", r.get("type") == "installed", str(r)[:120])
             r = pq("helloV0", o3)
-            check("...and then the v0 package can't come back", r.get("type") == "install-failed", str(r)[:120])
+            check("...and then the v0 package can't come back (refused as an older format, not just as older)", r.get("type") == "install-failed" and "post-quantum" in r.get("error", ""), str(r)[:120])
             b.close()
     finally:
         server.terminate()

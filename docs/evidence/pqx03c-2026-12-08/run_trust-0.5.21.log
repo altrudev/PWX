@@ -1,0 +1,76 @@
+##### chromium bootstrap trust
+(node:2055506) ExperimentalWarning: The supports Web Crypto API method is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2055506) ExperimentalWarning: The ML-DSA-65 Web Crypto API algorithm is an experimental feature and might change at any time
+(node:2055506) ExperimentalWarning: The getPublicKey Web Crypto API method is an experimental feature and might change at any time
+OK   genuine package installed through the app origin's own verification  {'type': 'installed'}
+OK   refused: raw files and headers (the old protocol)  {'type': 'install-failed', 'error': 'expected a signed package'}
+OK   refused: package signed with another key  {'type': 'install-failed', 'error': 'publisher changed'}
+OK   refused: genuine package with a changed file  {'type': 'install-failed', 'error': 'files: hash mismatch app/main.js'}
+OK   refused: older genuine version (rollback)  {'type': 'install-failed', 'error': '0.0.1 is older than installed 1.0.0'}
+OK   refused: same version, different contents  {'type': 'install-failed', 'error': 'version 1.0.0 was already installed with different co
+OK   refused: another app's genuine package  {'type': 'install-failed', 'error': 'this origin belongs to org.example.notes, not org.exa
+OK   wipe request without the user's click erases nothing  {'type': 'timeout'}
+OK   accepted: newer genuine version from the same publisher  {'type': 'installed'}
+OK   v1 refused: no public keys handed over  {'type': 'install-failed', 'error': "a v1 package needs the publisher's two public keys"}
+OK   v1 refused: keys that don't hash to the signed key IDs  {'type': 'install-failed', 'error': "PQX_ERR_REVOKED_OR_UNTRUSTED: ed25519 key isn't trusted for this publisher"}
+OK   v1 accepted on a fresh origin with the publisher's keys (pinned)  {'type': 'installed'}
+OK   v1 refused: a newer version validly signed by other keys under the same publisher name  {'type': 'install-failed', 'error': 'publisher changed'}
+OK   refused: an older-format (v0) package for an origin pinned to v1  {'type': 'install-failed', 'error': "this app moved to post-quantum signatures; an older-format package can't replace it
+OK   v0 Hello installed on a third origin (pins the v0 key)  {'type': 'installed'}
+OK   v0 -> v1 refused when the v1 Ed25519 key isn't the pinned v0 key  {'type': 'install-failed', 'error': 'publisher changed'}
+OK   v0 -> v1 accepted when the v1 Ed25519 key is the pinned v0 key  {'type': 'installed'}
+OK   ...and then the v0 package can't come back (refused as an older format, not just as older)  {'type': 'install-failed', 'error': "this app moved to post-quantum signatures; an older-format package can't replace it
+chromium 159.0.8154.6: PASS (18/18)
+exit 0
+##### firefox bootstrap trust
+(node:2055846) ExperimentalWarning: The supports Web Crypto API method is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2055846) ExperimentalWarning: The ML-DSA-65 Web Crypto API algorithm is an experimental feature and might change at any time
+(node:2055846) ExperimentalWarning: The getPublicKey Web Crypto API method is an experimental feature and might change at any time
+OK   genuine package installed through the app origin's own verification  {'type': 'installed'}
+OK   refused: raw files and headers (the old protocol)  {'type': 'install-failed', 'error': 'expected a signed package'}
+OK   refused: package signed with another key  {'type': 'install-failed', 'error': 'publisher changed'}
+OK   refused: genuine package with a changed file  {'type': 'install-failed', 'error': 'files: hash mismatch app/main.js'}
+OK   refused: older genuine version (rollback)  {'type': 'install-failed', 'error': '0.0.1 is older than installed 1.0.0'}
+OK   refused: same version, different contents  {'type': 'install-failed', 'error': 'version 1.0.0 was already installed with different co
+OK   refused: another app's genuine package  {'type': 'install-failed', 'error': 'this origin belongs to org.example.notes, not org.exa
+OK   wipe request without the user's click erases nothing  {'type': 'timeout'}
+OK   accepted: newer genuine version from the same publisher  {'type': 'installed'}
+OK   v1 refused: no public keys handed over  {'type': 'install-failed', 'error': "a v1 package needs the publisher's two public keys"}
+OK   v1 refused: keys that don't hash to the signed key IDs  {'type': 'install-failed', 'error': "PQX_ERR_REVOKED_OR_UNTRUSTED: ed25519 key isn't trusted for this publisher"}
+OK   v1 accepted on a fresh origin with the publisher's keys (pinned)  {'type': 'installed'}
+OK   v1 refused: a newer version validly signed by other keys under the same publisher name  {'type': 'install-failed', 'error': 'publisher changed'}
+OK   refused: an older-format (v0) package for an origin pinned to v1  {'type': 'install-failed', 'error': "this app moved to post-quantum signatures; an older-format package can't replace it
+OK   v0 Hello installed on a third origin (pins the v0 key)  {'type': 'installed'}
+OK   v0 -> v1 refused when the v1 Ed25519 key isn't the pinned v0 key  {'type': 'install-failed', 'error': 'publisher changed'}
+OK   v0 -> v1 accepted when the v1 Ed25519 key is the pinned v0 key  {'type': 'installed'}
+OK   ...and then the v0 package can't come back (refused as an older format, not just as older)  {'type': 'install-failed', 'error': "this app moved to post-quantum signatures; an older-format package can't replace it
+firefox 159.0: PASS (18/18)
+exit 0
+##### webkit bootstrap trust
+(node:2056258) ExperimentalWarning: The supports Web Crypto API method is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2056258) ExperimentalWarning: The ML-DSA-65 Web Crypto API algorithm is an experimental feature and might change at any time
+(node:2056258) ExperimentalWarning: The getPublicKey Web Crypto API method is an experimental feature and might change at any time
+OK   genuine package installed through the app origin's own verification  {'type': 'installed'}
+OK   refused: raw files and headers (the old protocol)  {'type': 'install-failed', 'error': 'expected a signed package'}
+OK   refused: package signed with another key  {'type': 'install-failed', 'error': 'publisher changed'}
+OK   refused: genuine package with a changed file  {'type': 'install-failed', 'error': 'files: hash mismatch app/main.js'}
+OK   refused: older genuine version (rollback)  {'type': 'install-failed', 'error': '0.0.1 is older than installed 1.0.0'}
+OK   refused: same version, different contents  {'type': 'install-failed', 'error': 'version 1.0.0 was already installed with different co
+OK   refused: another app's genuine package  {'type': 'install-failed', 'error': 'this origin belongs to org.example.notes, not org.exa
+OK   wipe request without the user's click erases nothing  {'type': 'timeout'}
+OK   accepted: newer genuine version from the same publisher  {'type': 'installed'}
+OK   v1 refused: no public keys handed over  {'type': 'install-failed', 'error': "a v1 package needs the publisher's two public keys"}
+OK   v1 refused: keys that don't hash to the signed key IDs  {'type': 'install-failed', 'error': "PQX_ERR_REVOKED_OR_UNTRUSTED: ed25519 key isn't trusted for this publisher"}
+OK   v1 accepted on a fresh origin with the publisher's keys (pinned)  {'type': 'installed'}
+OK   v1 refused: a newer version validly signed by other keys under the same publisher name  {'type': 'install-failed', 'error': 'publisher changed'}
+OK   refused: an older-format (v0) package for an origin pinned to v1  {'type': 'install-failed', 'error': "this app moved to post-quantum signatures; an older-format package can't replace it
+OK   v0 Hello installed on a third origin (pins the v0 key)  {'type': 'installed'}
+OK   v0 -> v1 refused when the v1 Ed25519 key isn't the pinned v0 key  {'type': 'install-failed', 'error': 'publisher changed'}
+OK   v0 -> v1 accepted when the v1 Ed25519 key is the pinned v0 key  {'type': 'installed'}
+OK   ...and then the v0 package can't come back (refused as an older format, not just as older)  {'type': 'install-failed', 'error': "this app moved to post-quantum signatures; an older-format package can't replace it
+webkit 27.2: PASS (18/18)
+exit 0
+ALLDONE

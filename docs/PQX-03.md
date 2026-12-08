@@ -2,7 +2,7 @@
 
 **Project owner:** Valentyn Rukhaylo  
 **Date:** 2026-12-07  
-**Status:** **approved 2026-12-07**: Q1 = B (three slices), Q2 = B (`pwx1:` history names). All three slices built (see [Progress](#progress)); 3c in review.  
+**Status:** **approved 2026-12-07**: Q1 = B (three slices), Q2 = B (`pwx1:` history names). All three slices built and independently reviewed (see [Progress](#progress)); release 0.5.21, signed, not deployed. One open question for the owner: revoking v1 releases (below).  
 **Scope (PQX-MIGRATION.md section 10):** a versioned hybrid package envelope, dual-signature
 verification over one canonical statement, the signed policy binding, and publisher key events
 (genesis, v0-to-hybrid upgrade, hybrid rotation, recovery), wired into the packer and the loader.
@@ -337,4 +337,28 @@ Rules as built:
   changing its library, so a refused update leaves the installed version in place.
 - **Not in 3c**: v1 release receipts and their log entries (D12 keeps receipts soft); a key change
   reaching a Standard origin (as for v0); `v1-pqc`.
+
+Independent review (2026-12-08, two rounds): no false accept found: no v1 package, and no v0
+package from a publisher that moved to hybrid, got installed, launched or kept running when it
+shouldn't, at the loader or at an app origin (including a hijacked loader handing an origin wrong
+keys, another publisher's package or an older format). Fixed: a pin that a recovery replaced was
+kept by max(seq), an offline denial of service against the legitimate owner; the app origin's v1
+refusals had no tests (now `tests/bootstrap_trust_test.py`, 18/18 per engine); a same-version re-sign
+kept the old release time; a running v0 app wasn't stopped when its publisher's upgrade took effect;
+D8/D9 wording; an installed v1 app now refuses its publisher's v0 packages even if the pins are lost;
+a status list can't silently replace a conflicting pin. And one of mine: `bootstrap.js` had cut v0
+refusals down to their code (caught by `run_trust`).
+
+Evidence (logs in [`evidence/pqx03c-2026-12-08/`](evidence/pqx03c-2026-12-08/)): `tests/run_all.sh` exit 0 on
+0.5.20 (leak matrix identical to the baseline); on 0.5.21, after three small review fixes: `npm test`,
+`run_trust`, `run_pqx_loader` (17/17 per engine), `run_local`, `run_loader_update` and `audit/run.sh`
+(0 of 12 per engine, two new post-quantum attacks).
+
+**Open: revoking v1 releases (needs the owner's decision).** Withdraw/revoke entries in the public log
+are still checked against v0 key histories only (`lib/pwx-status.mjs`). So a `pwx1:` publisher can't
+withdraw or revoke a release yet, and for an upgraded `ed25519:` publisher the old v0 key still can,
+even after a v1 recovery cut it off (a thief with it could stop the owner's v1 apps from starting; data
+stays on the device). Options: v1 revoke entries signed by the hybrid keys in effect (a new log entry
+type, its own slice); meanwhile, ignore v0-key revocations of v1 releases once an upgrade is in effect.
+A v1 revocation would name the release by the SHA-256 of its exact statement (what the loader stores).
 

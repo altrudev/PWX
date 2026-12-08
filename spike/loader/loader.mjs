@@ -302,7 +302,7 @@ async function verifyAny(text, { existing = null, rs = null, t = now(), first = 
   if (p.refusal) throw pqxRefusal(p.refusal);
   // Even if the pins were lost: an installed post-quantum app from this publisher means it moved.
   if ((await library.list()).some((r) => r.format === "v1" && (r.author ?? r.publisher) === authorOf(manifest))) {
-    throw new PwxError("signature", PQX_WORDS.PQX_ERR_DOWNGRADE_FORBIDDEN);
+    throw pqxRefusal(new PqxError("PQX_ERR_DOWNGRADE_FORBIDDEN"));
   }
   return { format: "v0", manifest, files, pendingUpgrade: p.pendingUpgrade };
 }
@@ -559,7 +559,8 @@ async function launch(id) {
   // device first verified the release; v0 against the pinned author.
   let verified;
   // "First time on this device" (D8) still holds on the launch right after installing it here.
-  try { verified = await verifyAny(record.text, { existing: record, rs, t: Math.min(record.verifiedAt ?? record.installedAt ?? now(), now()), first: state.justInstalled === id }); }
+  const first = state.justInstalled === id; state.justInstalled = null;   // only the launch right after installing here
+  try { verified = await verifyAny(record.text, { existing: record, rs, t: Math.min(record.verifiedAt ?? record.installedAt ?? now(), now()), first }); }
   catch (err) {
     if (!err.pqx) throw err;
     $("library").hidden = true;

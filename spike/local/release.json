@@ -1,6 +1,6 @@
 {
   "release": {
-    "version": "0.5.20",
+    "version": "0.5.21",
     "kernel": 1,
     "shell": {
       "/": "loader/index.html",
@@ -113,7 +113,7 @@
       "loader/icons/maskable-512.png": "sha256-qvVTzquIR72JNotLgxyrvIJBuCwhrC1iRdsBK/+agqw=",
       "loader/index.html": "sha256-TDuaGJrDqLCAMyJ6YnmYDclqqXA2dcaR0wyaRlM9Z9o=",
       "loader/loader.css": "sha256-5Qn0kHVSK3fIU3lKhI9qEU695S82T7CV1LeK5vmVQyc=",
-      "loader/loader.mjs": "sha256-bxlb9yA+z04ShZfWomsC0dH3/nPA2bXwUZknZgGRAws=",
+      "loader/loader.mjs": "sha256-SEyYfdfalYm/eNcGelhx/x82oXoBpAx6Z28x92Xb/IY=",
       "loader/log-trust.mjs": "sha256-WD4128Pe2v3XvdpmikLgbfARZTDdscUOmfqACukhlT0=",
       "loader/manifest.webmanifest": "sha256-mSlGAUxweYaFcMMcUn8nYug/JnBkcowd5saLX8zYRjs=",
       "loader/sealed-runtime.js": "sha256-EDnulVTvs5KZZkDaHPuklGbUO9ayt0YxQ6BvjzYz2gk=",
@@ -135,6 +135,6 @@
   "sig": {
     "alg": "ed25519",
     "key": "YuCRSgEJ89t+8Xn8AOqQcxz2zk+hNMpI1R61VA1OStY=",
-    "sig": "7VtrGVrKBco2WJXU30UZZyE1ToXxDXnm1zfZfWd06JwkbiOWPD0H7Y6sx+nWPZUlrJEwvvtgIxac4Pf+K89NAw=="
+    "sig": "w4Y/wwfIkiJHquoWKDyydxjqbAriZcIWawIb/lDmhUlRIKhr975S4Ade1foqv91097exNF3qequI2CoiZayaAg=="
   }
 }
