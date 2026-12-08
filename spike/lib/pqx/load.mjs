@@ -87,21 +87,23 @@ export function checkV1({ text, status = null, pins = {}, existing = null, now, 
 }
 
 // A v0 package: refused if its publisher moved to hybrid (pinned, or a genesis/upgrade in effect in
-// the status list). Returns { pin } (possibly raised, to keep even when refusing) and refusal, or null.
+// the status list). Returns { pin (possibly raised, to keep even when refusing), refusal or null,
+// pendingUpgrade (an upgrade logged and waiting) or null }.
 export function checkV0Policy({ manifest, status = null, pins = {}, now } = {}) {
   return guarded(async () => {
     const author = manifest?.author ?? manifest?.publisher;
     if (typeof author !== "string") fail(M, "bad publisher");
-    let pin = isObj(pins) && Object.hasOwn(pins, author) ? pins[author] : null;
+    let pin = isObj(pins) && Object.hasOwn(pins, author) ? pins[author] : null, pending = null;
     // A name that can't be a v1 publisher (v0 allows a few more spellings) has no v1 history.
     if (status?.pqxKeyEvents?.length && PUBLISHER_RE.test(author)) {
       const st = await buildLineage({ publisher: author, events: status.pqxKeyEvents, v0Events: status.keyEvents ?? [], now });
       if (st.chain.length) pin = pinFrom(st, pin, now);
+      pending = pendingUpgrade(st, now);
     }
     const refusal = pin && POLICY_RANK[pin.policy] > POLICY_RANK.v0
       ? new PqxError(PQX_ERR.DOWNGRADE_FORBIDDEN, "this publisher now signs with post-quantum keys; this package uses the older format")
       : null;
-    return { pin, refusal };
+    return { pin, refusal, pendingUpgrade: pending };
   });
 }
 

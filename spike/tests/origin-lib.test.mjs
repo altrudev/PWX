@@ -33,3 +33,11 @@ test("origin lib: pin-runtime, the servers and build-site all use the shared lis
   const sw = readFileSync(join(spike, "app-origin/sw.js"), "utf8");
   for (const p of ORIGIN_LIB) assert.ok(sw.includes(`"/__pwx/lib/${p}"`), `sw.js pins /__pwx/lib/${p}`);
 });
+
+test("loader shell: lists every lib file the loader imports (the closure of loader.mjs's /lib imports)", () => {
+  const { shell } = JSON.parse(readFileSync(join(spike, "loader/shell.json"), "utf8"));
+  const src = readFileSync(join(spike, "loader/loader.mjs"), "utf8");
+  const entries = [...src.matchAll(/from\s*["']\/lib\/([^"']+)["']/g)].map((m) => m[1]);
+  for (const rel of closure(entries)) assert.equal(shell[`/lib/${rel}`], `lib/${rel}`, `shell.json lists /lib/${rel}`);
+});
+

@@ -135,6 +135,7 @@ test("load: v0 packages are refused once the publisher's upgrade is in effect, a
   const st = { pqxKeyEvents: [ev(UP, T0)], keyEvents: [await v0create()] }, manifest = { publisher: V0A };
   const during = await checkV0Policy({ manifest, status: st, now: T0 + 3 * DAY });
   assert.equal(during.refusal, null, "during the 7-day wait v0 still installs");
+  assert.deepEqual(during.pendingUpgrade, { loggedAt: T0, effectiveAt: T0 + WAIT });
   const after = await checkV0Policy({ manifest, status: st, now: T0 + WAIT + DAY });
   assert.equal(after.refusal?.code, "PQX_ERR_DOWNGRADE_FORBIDDEN"); assert.equal(after.pin.policy, "v1-hybrid");
   const offline = await checkV0Policy({ manifest, status: null, pins: { [V0A]: after.pin }, now: T0 + WAIT + 2 * DAY });

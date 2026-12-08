@@ -24,7 +24,11 @@ const cp = (from, to) => copyFileSync(join(ROOT, from), to);
 // ---------- loader host ----------
 // The loader's files are the ones its signed release lists (loader/shell.json), plus the kernel.
 const { shell } = JSON.parse(readFileSync(join(ROOT, "loader/shell.json"), "utf8"));
-for (const [path, file] of Object.entries(shell)) cp(file, join(L, path === "/" ? "index.html" : path.slice(1)));
+for (const [path, file] of Object.entries(shell)) {
+  const to = join(L, path === "/" ? "index.html" : path.slice(1));
+  mkdirSync(join(to, ".."), { recursive: true });
+  cp(file, to);
+}
 cp("loader/sw.js", join(L, "sw.js"));
 cp("local/release.json", join(L, "loader-release.json"));
 // PWX_SITE_PACKAGES: a folder of packages carrying public-log receipts (tools/deploy-demo.sh).

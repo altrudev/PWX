@@ -8,6 +8,7 @@ import { keyVerdict } from "/lib/pwx-keys.mjs";
 import { diffAccess } from "/lib/pwx-capdiff.mjs";
 import { ensureUnlocked, lock as lockVault, isUnlocked as vaultUnlocked, storeOp } from "/vault.mjs";
 import { checkStatus, statusFor, sameHistory } from "/lib/pwx-status.mjs";
+import { checkV1, checkV0Policy, mergePin, packageFormat, manifestView, PqxError } from "/lib/pqx/load.mjs";
 
 const LOADER = location.origin;
 // Hosted spike: each app gets its own origin from a fixed pool (ports stand in for per-app
@@ -230,6 +231,7 @@ async function fingerprint(publisher) {
 // M4 soft mode: is this release in the public log? Checked offline from the receipt in the package.
 // A missing or bad receipt is shown, never refused (yet).
 async function logStatus(text, manifest) {
+  if (manifest.pwx === "1") return null;   // v1 releases carry no log receipt yet (PQX-03, D12); their key history is checked instead
   const pkg = strictParse(text);
   if (!pkg.receipt) return { logged: false, reason: "no receipt" };
   try { return await checkReceipt(pkg.receipt, manifest, pkg.sig.key, LOG_TRUSTS); }
@@ -255,6 +257,56 @@ async function keyCheck(manifest, log, rs) {
   const v = await keyVerdict(rs?.keyEvents ?? [], authorOf(manifest), manifest.publisher, loggedAt, now());
   state.keyCheck = v.ok ? "ok" : "refused";
   return v;
+}
+
+// ---------- post-quantum packages (PQX-03c) ----------
+// v1 packages are signed with Ed25519 and ML-DSA-65 (lib/pqx). Per publisher, this device keeps the
+// highest policy and the latest key event it has seen proven, and never goes below them
+// (lib/pqx/load.mjs): once a publisher has moved to post-quantum keys, its older-format packages
+// are refused here, online or not.
+const PINS_KEY = "pwx-pqx-pins";
+function savedPins() { try { const v = JSON.parse(localStorage.getItem(PINS_KEY)); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; } }
+function savePin(publisher, pin) { try { localStorage.setItem(PINS_KEY, JSON.stringify(mergePin(savedPins(), publisher, pin))); } catch {} }
+const PQX_WORDS = {
+  PQX_ERR_DOWNGRADE_FORBIDDEN: "this publisher now signs with post-quantum keys; this package uses the older format, so PWX won't open it",
+  PQX_ERR_OFFLINE_PROOF_MISSING: "this device has seen newer key changes from this publisher than it can check right now. Connect to the internet and try again",
+  PQX_ERR_LINEAGE_BROKEN: "this publisher's key history doesn't add up (two different histories were published)",
+  PQX_ERR_REVOKED_OR_UNTRUSTED: "it's signed by keys this publisher's key history doesn't trust (any more)",
+  PQX_ERR_PQC_UNSUPPORTED: "it needs a kind of signature this version of PWX doesn't support yet",
+  PQX_ERR_HASH_MISMATCH: "one of its files doesn't match what was signed",
+  PQX_ERR_CLASSICAL_SIG_INVALID: "its signatures don't check out",
+  PQX_ERR_PQC_SIG_INVALID: "its signatures don't check out",
+};
+const pqxRefusal = (e) => e instanceof PqxError
+  ? Object.assign(new PwxError("signature", PQX_WORDS[e.code] ?? "the package is malformed"), { pqx: e.code })
+  : e;
+// Verify a package of either format. existing: the installed record (same app), or null.
+// t: when the release counts as signed (an installed one keeps the time this device first verified it).
+async function verifyAny(text, { existing = null, rs = null, t = now() } = {}) {
+  if (packageFormat(text) === "v1") {
+    let r;
+    try { r = await checkV1({ text, status: rs, pins: savedPins(), existing, now: now(), t, trusts: LOG_TRUSTS, allowLoopbackHttp: dev }); }
+    catch (e) { throw pqxRefusal(e); }
+    savePin(r.publisher, r.pin);
+    state.pqx = { format: "v1", checkedOnline: r.checkedOnline };
+    return { format: "v1", manifest: r.manifest, files: r.files, v1: r };
+  }
+  const { manifest, files } = await verifyPackage(text, { allowLoopbackHttp: dev, ...(existing ? { trustedAuthor: existing.author ?? existing.publisher } : {}) });
+  let p;
+  try { p = await checkV0Policy({ manifest, status: rs, pins: savedPins(), now: now() }); } catch (e) { throw pqxRefusal(e); }
+  if (p.pin) savePin(authorOf(manifest), p.pin);
+  state.pqx = { format: "v0", pendingUpgrade: p.pendingUpgrade };
+  if (p.refusal) throw pqxRefusal(p.refusal);
+  return { format: "v0", manifest, files, pendingUpgrade: p.pendingUpgrade };
+}
+const storedManifest = (r) => r.format === "v1"
+  ? manifestView(strictParse(strictParse(r.text).statement))
+  : strictParse(strictParse(r.text).manifest);
+function signatureLines(v) {
+  if (v.format === "v1") return ["Signed with Ed25519 + ML-DSA-65 (post-quantum hybrid).",
+    v.v1.checkedOnline ? "Its publisher's key history was checked against the public log." : "First time on this device; not checked against the public log."];
+  return ["Classical signature (Ed25519).",
+    ...(v.pendingUpgrade ? [`This publisher is moving to post-quantum signatures: from ${when(v.pendingUpgrade.effectiveAt)}, PWX will accept only their new-format packages.`] : [])];
 }
 
 // ---------- release status (M4 section 5a) ----------
@@ -302,7 +354,8 @@ async function refreshStatus({ force = false } = {}) {
     }
   }
   if (!v) { state.statusRefresh = String((host.e ?? mirror.e)?.message ?? "no list"); return saved; }
-  const next = { checkedAt: now(), origin: v.origin, size: v.size, root: v.root, entries: v.entries, keyEvents: v.keyEvents.map(({ entry, loggedAt }) => ({ entry, loggedAt })) };
+  const next = { checkedAt: now(), origin: v.origin, size: v.size, root: v.root, entries: v.entries, keyEvents: v.keyEvents.map(({ entry, loggedAt }) => ({ entry, loggedAt })),
+    pqxKeyEvents: (v.pqxKeyEvents ?? []).map(({ entry, sig, loggedAt }) => ({ entry, sig, loggedAt })) };
   try { localStorage.setItem(STATUS_KEY, JSON.stringify(next)); } catch {}
   state.statusRefresh = "ok";
   // Host and mirror agree again (or one is down and the other extends what this device had).
@@ -353,12 +406,13 @@ function confirmStale(s) {
   });
 }
 
-function describe(m, fp, log) {
+function describe(m, fp, log, sig = null) {
   const c = m.capabilities ?? {};
   const hosts = c.network?.connect ?? [];
   return [
     `${m.name ?? m.id} ${m.version}`,
-    `Publisher key ${fp}`,
+    m.pwx === "1" ? `Publisher ${fp}` : `Publisher key ${fp}`,
+    ...(sig ? signatureLines(sig) : []),
     ...(log ? [logLine(log)] : []),
     hosts.length ? `Can send data to: ${hosts.join(", ")}` : "Cannot send data to any host.",
     // Spike finding: no engine enforces CSP "webrtc 'block'" for pages, and WebKit also
@@ -399,8 +453,8 @@ function confirmWiderUpdate(manifest, existing, diff) {
 }
 
 // Consent is a decision: nothing is installed until the user confirms (test builds auto-confirm).
-function confirmInstall(manifest, fp, existing, log) {
-  showLines([existing ? `Update from ${existing.version}` : "Install this app?", ...describe(manifest, fp, log)]);
+function confirmInstall(manifest, fp, existing, log, sig = null) {
+  showLines([existing ? `Update from ${existing.version}` : "Install this app?", ...describe(manifest, fp, log, sig)]);
   state.phase = "consent";
   if (TEST) return Promise.resolve(true);
   return new Promise((resolve) => {
@@ -428,10 +482,16 @@ function waitFor(type, from) {
 // version number can't be reused for different content.
 async function install(text, source = null) {
   if (state.locked) throw new PwxError("loader", "this loader is locked");
-  const { manifest } = await verifyPackage(text, { allowLoopbackHttp: dev });
+  // The status list first (newest within a few seconds, if this device has none from today): both
+  // package formats check the publisher's key history in it.
+  let rs = savedStatus();
+  if (!rs || now() - rs.checkedAt >= DAY || test("check") === "now") rs = await Promise.race([refreshStatus({ force: true }), new Promise((r) => setTimeout(() => r(rs), 4000))]);
+  const verified = await verifyAny(text, { rs });
+  const { manifest } = verified;
   const hash = await manifestHash(manifest);
   const existing = await library.get(manifest.id);
   if (existing && (existing.author ?? existing.publisher) !== authorOf(manifest)) throw new PwxError("signature", "publisher changed");
+  if (verified.format === "v0" && existing?.format === "v1") throw new PwxError("signature", PQX_WORDS.PQX_ERR_DOWNGRADE_FORBIDDEN);
   if (existing) {
     const order = cmpVersion(manifest.version, existing.version);
     if (order < 0) throw new PwxError("rollback", `${manifest.version} is older than installed ${existing.version}`);
@@ -440,29 +500,35 @@ async function install(text, source = null) {
   }
   const unchanged = existing && existing.version === manifest.version;
   const log = (state.logStatus = await logStatus(text, manifest));
-  // A package signed by any key but its author's own needs the author's key history: get the
-  // newest list first if this device has none from today.
-  let rs = savedStatus();
-  if (!rs || now() - rs.checkedAt >= DAY || test("check") === "now") rs = await Promise.race([refreshStatus({ force: true }), new Promise((r) => setTimeout(() => r(rs), 4000))]);
-  // A Standard app's own origin pins the exact signing key, so a key change can't install there
-  // yet (SPEC 4.2). Refuse here, before the library changes, so the installed version stays.
-  if (existing && existing.publisher !== manifest.publisher && (manifest.runtime ?? "standard") !== "strict") {
-    throw new PwxError("signature", "this Standard app is signed with a new key, which its app origin can't accept yet");
+  // A Standard app's own origin pins the exact signing keys, so a key change can't install there
+  // yet (SPEC 4.2, D17). Refuse here, before the library changes, so the installed version stays.
+  // A v0 origin moves to v1 only when the v1 Ed25519 key is the key it pinned.
+  if (existing && (manifest.runtime ?? "standard") !== "strict") {
+    const newKeys = verified.format === "v1" ? verified.v1.keys.map((k) => k.kid).join(" ") : null;
+    const same = verified.format === "v1"
+      ? (existing.format === "v1" ? existing.keys?.map((k) => k.kid).join(" ") === newKeys : existing.publisher === `ed25519:${verified.v1.keys[0].key}`)
+      : existing.publisher === manifest.publisher;
+    if (!same) throw new PwxError("signature", "this Standard app is signed with a new key, which its app origin can't accept yet");
   }
-  const kv = await keyCheck(manifest, log, rs);
-  if (!kv.ok) throw new PwxError("signature", `this package can't be trusted: ${kv.reason}`);
-  const diff = existing && !unchanged ? diffAccess(strictParse(strictParse(existing.text).manifest), manifest) : null;
+  if (verified.format === "v0") {
+    const kv = await keyCheck(manifest, log, rs);
+    if (!kv.ok) throw new PwxError("signature", `this package can't be trusted: ${kv.reason}`);
+  }
+  // The installed version's manifest, as verified when it was installed (stored on this device).
+  const diff = existing && !unchanged ? diffAccess(storedManifest(existing), manifest) : null;
   if (diff?.added.length) {
     if (!(await confirmWiderUpdate(manifest, existing, diff))) {
       state.updateDeclined = manifest.version;
       status(`Kept ${existing.name} ${existing.version}. Version ${manifest.version} wasn't installed.`);
       return existing.id; // the installed version opens as before
     }
-  } else if (!unchanged && !(await confirmInstall(manifest, await fingerprint(manifest.publisher), existing, log))) {
+  } else if (!unchanged && !(await confirmInstall(manifest, await fingerprint(manifest.publisher), existing, log, verified))) {
     throw new PwxError("loader", "install cancelled");
   }
   await library.put({ ...(existing ?? {}), id: manifest.id, name: manifest.name ?? manifest.id, version: manifest.version,
     publisher: manifest.publisher, author: authorOf(manifest), runtime: manifest.runtime ?? "standard", manifestHash: hash, text, installedAt: Date.now(),
+    format: verified.format, verifiedAt: unchanged && existing.verifiedAt ? existing.verifiedAt : now(),
+    ...(verified.format === "v1" ? { keys: verified.v1.keys } : { keys: undefined }),
     ...(source && /^[a-z0-9-]+$/.test(source) ? { source } : {}) });
   return manifest.id;
 }
@@ -473,13 +539,25 @@ async function launch(id) {
   if (!record) throw new PwxError("loader", `${id} is not installed`);
   status("Verifying installed package…");
   if (state.locked) throw new PwxError("loader", "this loader is locked");
-  const { manifest, files } = await verifyPackage(record.text, { allowLoopbackHttp: dev, trustedAuthor: record.author ?? record.publisher });
-  state.manifest = manifest;
   // Release status: the saved copy, or (first time on this device only) a quick check.
   // A copy older than a day, or none: try a quick check first (a few seconds at most), so a device
   // that has just reconnected shows the current status rather than asking.
   let rs = savedStatus();
   if (!rs || now() - rs.checkedAt >= DAY || test("check") === "now") rs = await Promise.race([refreshStatus({ force: test("check") === "now" }), new Promise((r) => setTimeout(() => r(rs), 4000))]);
+  // Verified again from scratch, offline: v1 against the publisher's key history at the time this
+  // device first verified the release; v0 against the pinned author.
+  let verified;
+  try { verified = await verifyAny(record.text, { existing: record, rs, t: Math.min(record.verifiedAt ?? record.installedAt ?? now(), now()) }); }
+  catch (err) {
+    if (!err.pqx) throw err;
+    $("library").hidden = true;
+    const why = `${record.name ?? id} ${record.version} won't start: ${err.message}. Its data is still on this device.`;
+    showLines([`${record.name ?? id} ${record.version}`, why, statusLine(rs)]);
+    state.phase = "key-refused"; state.error = err.pqx;
+    return status(why, "error");
+  }
+  const { manifest, files } = verified;
+  state.manifest = manifest; state.verified = verified;
   const entry = rs ? await statusFor(rs.entries, record, rs.keyEvents ?? [], now()) : null;
   state.releaseStatus = { checkedAt: rs?.checkedAt ?? null, reason: entry?.reason ?? null };
   if (entry?.reason === "revoked") {
@@ -490,7 +568,7 @@ async function launch(id) {
   }
   // Key history, checked again at every launch: a key the publisher later reported stolen stops
   // the releases it signed after the theft, on every device that has the newer list.
-  const kv = await keyCheck(manifest, await logStatus(record.text, manifest), rs);
+  const kv = verified.format === "v1" ? { ok: true } : await keyCheck(manifest, await logStatus(record.text, manifest), rs);
   if (!kv.ok) {
     $("library").hidden = true;
     const why = `${record.name ?? id} ${record.version} won't start: ${kv.reason}. Its data is still on this device.`;
@@ -510,11 +588,13 @@ async function launch(id) {
   state.appOrigin = APP;
   $("library").hidden = true;
   state.logStatus = await logStatus(record.text, manifest);
-  showLines([...describe(manifest, await fingerprint(manifest.publisher), state.logStatus), statusLine(rs), ...(entry ? [statusNotice(entry)] : [])]);
+  showLines([...describe(manifest, await fingerprint(manifest.publisher), state.logStatus, verified), statusLine(rs), ...(entry ? [statusNotice(entry)] : [])]);
 
   status("Installing verified files on the app origin…");
   // The app origin verifies the package again itself; it doesn't take files or headers from here.
-  await bootstrapCall(APP, { type: "install", text: record.text, dev, guard }, "installed", "install-failed");
+  // For a v1 package it gets the public keys this loader resolved from the key history, checks both
+  // signatures with them and pins them (D17).
+  await bootstrapCall(APP, { type: "install", text: record.text, dev, guard, ...(verified.format === "v1" ? { keys: verified.v1.keys } : {}) }, "installed", "install-failed");
 
   status("Running app (sandboxed: no popups, no top navigation, no forms, no downloads).");
   addEventListener("message", (e) => { if (e.origin === APP) state.messages.push(e.data); });
@@ -547,7 +627,11 @@ function afterRunning(record, id, appName, rs, entry) {
     state.releaseStatus = { checkedAt: next.checkedAt, reason: now2?.reason ?? null };
     // A key the publisher cut off while the app runs: stop it now, not only at the next launch.
     if (state.manifest) {
-      const kv = await keyCheck(state.manifest, await logStatus(record.text, state.manifest), next);
+      let kv;
+      if (record.format === "v1") {
+        kv = await verifyAny(record.text, { existing: record, rs: next, t: Math.min(record.verifiedAt ?? record.installedAt ?? now(), now()) })
+          .then(() => ({ ok: true }), (err) => ({ ok: false, reason: err.message }));
+      } else kv = await keyCheck(state.manifest, await logStatus(record.text, state.manifest), next);
       if (!kv.ok) {
         for (const f of document.querySelectorAll("#stage iframe")) f.remove();
         state.phase = "key-refused";
@@ -572,7 +656,7 @@ async function launchStrictSealed(id, record, manifest, files, rs, entry) {
   state.appOrigin = "sealed";
   $("library").hidden = true;
   state.logStatus = await logStatus(record.text, manifest);
-  showLines([...describe(manifest, await fingerprint(manifest.publisher), state.logStatus), statusLine(rs), ...(entry ? [statusNotice(entry)] : [])]);
+  showLines([...describe(manifest, await fingerprint(manifest.publisher), state.logStatus, state.verified), statusLine(rs), ...(entry ? [statusNotice(entry)] : [])]);
   status("Running app (sealed: no origin of its own, no network, no popups, no downloads).");
   const unlockName = String(record.name ?? manifest.name ?? id).slice(0, 80);
   const { started } = await launchSealed({ stage: $("stage"), manifest, files, mode: mode || "passive", unsafe,
@@ -763,7 +847,7 @@ async function showLibrary() {
   $("apps").replaceChildren(...apps.map((r) => {
     const li = document.createElement("li");
     const name = Object.assign(document.createElement("strong"), { textContent: `${r.name} ${r.version}` });
-    const meta = Object.assign(document.createElement("span"), { className: "meta", textContent: ` ${r.runtime} runtime` });
+    const meta = Object.assign(document.createElement("span"), { className: "meta", textContent: ` ${r.runtime} runtime${r.format === "v1" ? ", post-quantum signature" : ""}` });
     const open = Object.assign(document.createElement("a"), { className: "btn", textContent: "Open", href: `/?open=${encodeURIComponent(r.id)}` });
     open.setAttribute("aria-label", `Open ${r.name}`);
     const del = Object.assign(document.createElement("button"), { className: "btn", textContent: "Remove", type: "button" });
