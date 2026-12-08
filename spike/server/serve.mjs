@@ -38,6 +38,8 @@ const { devTrust } = await import("../log/devlog.mjs");
 // PWX_DEV_LOG=1 (the security audit): trust the dev log too, with every test switch still off, so a
 // production-mode loader can install the hybrid test packages from their dev-log key-event proofs.
 const DEVLOG = TEST || process.env.PWX_DEV_LOG === "1";
+// The dev log's keys sit on this machine, so a release that trusts it is only for this spike server,
+// which listens on loopback only (127.0.0.1, below). build-site and pwx-local never trust it (3c review).
 const testLogTrust = async () => readFileSync(join(ROOT, "loader/log-trust.mjs"), "utf8") + `LOG_TRUSTS.push(${JSON.stringify(await devTrust())});\n`;
 const hostile = { release: "normal", sw: "normal", tamper: false, swNoStore: false };
 // Each test server starts with no release status list; tests/release_status_test.py writes one.

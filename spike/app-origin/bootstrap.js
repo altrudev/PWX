@@ -68,10 +68,8 @@
     if (typeof text !== "string") throw new Error("expected a signed package");
     const { buildHeaders, cmpVersion, canonicalize, sha256 } = await lib;
     await ready;
-    let verified;
-    try { verified = await verifyEither(text, keys, dev === true && (await isTest)); }
-    catch (err) { throw new Error(err?.code ? `${err.code}` : String(err?.message ?? err)); }
-    const { manifest, files, v1 } = verified;
+    // Errors keep their full message (v0 "files: hash mismatch …", v1 "PQX_ERR_…: …").
+    const { manifest, files, v1 } = await verifyEither(text, keys, dev === true && (await isTest));
     const manifestHash = await sha256(new TextEncoder().encode(canonicalize(manifest)));
     const pin = await pinStore("readonly", (s) => s.get("app"));
     if (pin) {

@@ -154,3 +154,26 @@ test("load: mergePin never lowers the policy or the seq", () => {
   p = mergePin(p, NAME, { policy: "v1-hybrid", seq: 3, head: "h3" });
   assert.deepEqual(p[NAME], { policy: "v1-hybrid", seq: 3, head: "h3" });
 });
+
+test("load (3c review 1): a pin a recovery replaced is replaced, not kept by max(seq)", async () => {
+  const TH2 = await keySet();
+  const R2b = await signKeyEvent({ statement: base({ publisher: NAME, seq: 2, prev: THIEFROT.head, op: "hybrid-rotation", keys: TH2.keys, recovery: R1.kid }), signers: [...THIEF.signers(), ...TH2.signers()], submitter: THIEF.ed });
+  const C = await REC(T0 + DAY), now = T0 + 5 * DAY;
+  const thiefPin = { [NAME]: { policy: "v1-hybrid", seq: 2, head: R2b.head } };
+  // (The thief's second rotation is signed by keys that aren't in effect yet, so it's dropped; the pin
+  // still names it, as a device could have pinned from a bundle.) The owner's recovery at seq 1:
+  const r = await checkV1({ text: await pkg(K3, 1, C.head), status: status(ev(G, T0), ev(THIEFROT, T0 + 2 * DAY), ev(C, T0 + 3 * DAY)),
+    pins: { [NAME]: { policy: "v1-hybrid", seq: 1, head: THIEFROT.head } }, now });
+  assert.equal(r.pinReplaced, true);
+  const merged = mergePin(thiefPin, NAME, r.pin, { replace: r.pinReplaced });
+  assert.deepEqual(merged[NAME], { policy: "v1-hybrid", seq: 1, head: C.head });
+  assert.equal(mergePin({ [NAME]: { policy: "v1-hybrid", seq: 0, head: "x" } }, NAME, { policy: "v0", seq: 0, head: "y" }, { replace: true })[NAME].policy, "v1-hybrid", "never lowers the policy");
+});
+
+test("load (3c review 8): a status list that disagrees with the pin doesn't replace it", async () => {
+  const st = { pqxKeyEvents: [ev(UP, T0)], keyEvents: [await v0create()] };
+  const pins = { [V0A]: { policy: "v1-hybrid", seq: 0, head: "A".repeat(43) } };
+  const r = await checkV0Policy({ manifest: { publisher: V0A }, status: st, pins, now: T0 + WAIT + DAY });
+  assert.deepEqual(r.pin, pins[V0A]); assert.equal(r.refusal?.code, "PQX_ERR_DOWNGRADE_FORBIDDEN");
+});
+

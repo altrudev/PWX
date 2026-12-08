@@ -1,6 +1,6 @@
 {
   "release": {
-    "version": "0.5.18",
+    "version": "0.5.20",
     "kernel": 1,
     "shell": {
       "/": "loader/index.html",
@@ -68,7 +68,7 @@
       "lib/pqx/canonical.mjs": "sha256-xHbQT4i2gndRkNM5n6W5fQyzV7WVZGNNgAg2m1D8hwo=",
       "lib/pqx/errors.mjs": "sha256-k7Rj/iv7GwTsGMx5no8/KsnSQYBQC3BLiZWO4IqrcfA=",
       "lib/pqx/lineage.mjs": "sha256-IC5vx0ydGzHtoiKwbykN7KBWnUu247OGz8/XAj2khxY=",
-      "lib/pqx/load.mjs": "sha256-hnLQ+80FRW7JwrEnJkFgNs8wceMPHy5TL0EoErrQRq8=",
+      "lib/pqx/load.mjs": "sha256-ZLFrq6WRO9uaOhDrjxotuO1jzPJzXSRfdqmE+GKm2pQ=",
       "lib/pqx/package.mjs": "sha256-tSTV0ATF8b/DzXv3XlhLuhKbs+Ui2cpqELNA8alBL5U=",
       "lib/pqx/provider.mjs": "sha256-TdFk5dQNXYxTavFSJCeFThYkIZbWNqqMAnS2YjGRXxY=",
       "lib/pqx/registry.mjs": "sha256-NcrEgeiJCViThSMRpKI1ciRg5hyEtr5XAJxrGLdTSls=",
@@ -113,7 +113,7 @@
       "loader/icons/maskable-512.png": "sha256-qvVTzquIR72JNotLgxyrvIJBuCwhrC1iRdsBK/+agqw=",
       "loader/index.html": "sha256-TDuaGJrDqLCAMyJ6YnmYDclqqXA2dcaR0wyaRlM9Z9o=",
       "loader/loader.css": "sha256-5Qn0kHVSK3fIU3lKhI9qEU695S82T7CV1LeK5vmVQyc=",
-      "loader/loader.mjs": "sha256-QrBnaUdOQ+jnakuDPsKRjENvIqGwNVQD1wkRPRwicPc=",
+      "loader/loader.mjs": "sha256-bxlb9yA+z04ShZfWomsC0dH3/nPA2bXwUZknZgGRAws=",
       "loader/log-trust.mjs": "sha256-WD4128Pe2v3XvdpmikLgbfARZTDdscUOmfqACukhlT0=",
       "loader/manifest.webmanifest": "sha256-mSlGAUxweYaFcMMcUn8nYug/JnBkcowd5saLX8zYRjs=",
       "loader/sealed-runtime.js": "sha256-EDnulVTvs5KZZkDaHPuklGbUO9ayt0YxQ6BvjzYz2gk=",
@@ -124,17 +124,17 @@
       "loader/sw.js": "sha256-+DbJ/j37G0SquHV8HbWyoaT0MrSQFb3Rt1CTpUMjyss=",
       "loader/vault.mjs": "sha256-X4nQGPryMw7DXrAeMNwCitKnIZAPco2Dj8UoRDewZ2U=",
       "app-origin/bootstrap.html": "sha256-BuBZIfowENCCnXHFskrn2aIoytmmHDhWjzFxpCQWYLo=",
-      "app-origin/bootstrap.js": "sha256-ct1IXquB2WwdJtaB90I4bpMLhOLRaYGPQfXUGidtrJs=",
+      "app-origin/bootstrap.js": "sha256-sW/9I8GhRkffXXOtIzqwzHGU1ZtvlP47ibrXP1BnFSY=",
       "app-origin/guard.js": "sha256-T5G742sbqECNwXC5VeaEMRdp6J5JL0nRwNQrr3474YI=",
       "app-origin/renderer.js": "sha256-0iISv0YjRJQbTOsckJNZP2VIK19Uc7L8PlevSLekkTQ=",
       "app-origin/strict.html": "sha256-uGg0JedU1IFHz3RYE0kPVzdLwjEZw5vw1MkDMV1UVYE=",
-      "app-origin/sw.js": "sha256-o27a923jzOBNeSVr2DKXIjKC1oaXWF1hI/vj2OXwDMw=",
+      "app-origin/sw.js": "sha256-zI8ajdMRIAvmG6cQadhJ7P7+dm3SMyiNm1JoJc6LJSo=",
       "app-origin/ui.css": "sha256-/9wxoh3Rbz/hn6vsIbMo2pNSo3ZiEoSsmJorsqxlWRw="
     }
   },
   "sig": {
     "alg": "ed25519",
     "key": "YuCRSgEJ89t+8Xn8AOqQcxz2zk+hNMpI1R61VA1OStY=",
-    "sig": "C6L/yFtnkTiA3xdFO4gnoMEH9Ur/mLrUHfpzyZQTVpJQn8FE9/fi7Kre2Bkj9V8oQQldf1VBpK6Vn1+l/94kAA=="
+    "sig": "7VtrGVrKBco2WJXU30UZZyE1ToXxDXnm1zfZfWd06JwkbiOWPD0H7Y6sx+nWPZUlrJEwvvtgIxac4Pf+K89NAw=="
   }
 }

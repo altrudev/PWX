@@ -81,6 +81,7 @@ export function checkV1({ text, status = null, pins = {}, existing = null, now, 
     // Checked against the public log: the status list alone reaches the event the release names.
     const online = statusEvents.length ? await buildLineage({ publisher, events: await eventsFor(statusEvents, [], trusts), v0Events: status?.keyEvents ?? [], now }) : null;
     return { manifest: manifestView(r.statement), files: r.files, statement: r.statement, publisher, keys, pin: pinFrom(st, pin, now),
+      pinReplaced: pinGone(st, pin),   // the pinned event was replaced by a recovery: the caller replaces the pin (mergePin's replace)
       checkedOnline: Boolean(online && online.chain.length > r.statement.lineage.seq && online.chain[r.statement.lineage.seq].head === r.statement.lineage.head),
       pendingUpgrade: pendingUpgrade(st, now) };
   });
@@ -97,7 +98,9 @@ export function checkV0Policy({ manifest, status = null, pins = {}, now } = {}) 
     // A name that can't be a v1 publisher (v0 allows a few more spellings) has no v1 history.
     if (status?.pqxKeyEvents?.length && PUBLISHER_RE.test(author)) {
       const st = await buildLineage({ publisher: author, events: status.pqxKeyEvents, v0Events: status.keyEvents ?? [], now });
-      if (st.chain.length) pin = pinFrom(st, pin, now);
+      // Raised only from a history that agrees with what this device pinned: a status list whose
+      // head at the pinned seq differs never silently replaces the pin (3c review).
+      if (st.chain.length) { try { checkPin(st, pin); pin = pinFrom(st, pin, now); } catch { /* keep the pin */ } }
       pending = pendingUpgrade(st, now);
     }
     const refusal = pin && POLICY_RANK[pin.policy] > POLICY_RANK.v0
@@ -107,10 +110,13 @@ export function checkV0Policy({ manifest, status = null, pins = {}, now } = {}) 
   });
 }
 
-// Pins are kept as a whole object; this merges one publisher's new pin, never lowering it.
-export function mergePin(pins, publisher, next) {
+// Pins are kept as a whole object; this merges one publisher's new pin, never lowering it. With
+// replace (checkV1's pinReplaced: a recovery replaced the pinned, still-waiting event), the seq/head
+// are taken from next as they are; the policy still never goes down (3c review).
+export function mergePin(pins, publisher, next, { replace = false } = {}) {
   const cur = isObj(pins) && Object.hasOwn(pins, publisher) ? pins[publisher] : null;
   if (!next) return pins;
+  if (replace) return { ...pins, [publisher]: { policy: maxPolicy(cur?.policy ?? "v0", next.policy ?? "v0"), seq: next.seq, head: next.head } };
   const seq = Math.max(cur?.seq ?? -1, next.seq ?? -1);
   const head = seq === (next.seq ?? -1) ? next.head : cur.head;
   return { ...pins, [publisher]: { policy: maxPolicy(cur?.policy ?? "v0", next.policy ?? "v0"), seq, head } };

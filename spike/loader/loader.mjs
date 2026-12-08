@@ -266,11 +266,14 @@ async function keyCheck(manifest, log, rs) {
 // are refused here, online or not.
 const PINS_KEY = "pwx-pqx-pins";
 function savedPins() { try { const v = JSON.parse(localStorage.getItem(PINS_KEY)); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; } }
-function savePin(publisher, pin) { try { localStorage.setItem(PINS_KEY, JSON.stringify(mergePin(savedPins(), publisher, pin))); } catch {} }
+function savePin(publisher, pin, replace = false) {
+  try { localStorage.setItem(PINS_KEY, JSON.stringify(mergePin(savedPins(), publisher, pin, { replace }))); }
+  catch { state.pinWriteFailed = true; }   // the library's own v1 records still act as a floor (verifyAny)
+}
 const PQX_WORDS = {
   PQX_ERR_DOWNGRADE_FORBIDDEN: "this publisher now signs with post-quantum keys; this package uses the older format, so PWX won't open it",
   PQX_ERR_OFFLINE_PROOF_MISSING: "this device has seen newer key changes from this publisher than it can check right now. Connect to the internet and try again",
-  PQX_ERR_LINEAGE_BROKEN: "this publisher's key history doesn't add up (two different histories were published)",
+  PQX_ERR_LINEAGE_BROKEN: "this publisher's key history doesn't match what this device saw before. Connect to the internet to check it",
   PQX_ERR_REVOKED_OR_UNTRUSTED: "it's signed by keys this publisher's key history doesn't trust (any more)",
   PQX_ERR_PQC_UNSUPPORTED: "it needs a kind of signature this version of PWX doesn't support yet",
   PQX_ERR_HASH_MISMATCH: "one of its files doesn't match what was signed",
@@ -282,14 +285,14 @@ const pqxRefusal = (e) => e instanceof PqxError
   : e;
 // Verify a package of either format. existing: the installed record (same app), or null.
 // t: when the release counts as signed (an installed one keeps the time this device first verified it).
-async function verifyAny(text, { existing = null, rs = null, t = now() } = {}) {
+async function verifyAny(text, { existing = null, rs = null, t = now(), first = !existing } = {}) {
   if (packageFormat(text) === "v1") {
     let r;
     try { r = await checkV1({ text, status: rs, pins: savedPins(), existing, now: now(), t, trusts: LOG_TRUSTS, allowLoopbackHttp: dev }); }
     catch (e) { throw pqxRefusal(e); }
-    savePin(r.publisher, r.pin);
+    savePin(r.publisher, r.pin, r.pinReplaced);
     state.pqx = { format: "v1", checkedOnline: r.checkedOnline };
-    return { format: "v1", manifest: r.manifest, files: r.files, v1: r };
+    return { format: "v1", manifest: r.manifest, files: r.files, v1: r, checkedAt: rs?.checkedAt ?? null, first };
   }
   const { manifest, files } = await verifyPackage(text, { allowLoopbackHttp: dev, ...(existing ? { trustedAuthor: existing.author ?? existing.publisher } : {}) });
   let p;
@@ -297,6 +300,10 @@ async function verifyAny(text, { existing = null, rs = null, t = now() } = {}) {
   if (p.pin) savePin(authorOf(manifest), p.pin);
   state.pqx = { format: "v0", pendingUpgrade: p.pendingUpgrade };
   if (p.refusal) throw pqxRefusal(p.refusal);
+  // Even if the pins were lost: an installed post-quantum app from this publisher means it moved.
+  if ((await library.list()).some((r) => r.format === "v1" && (r.author ?? r.publisher) === authorOf(manifest))) {
+    throw new PwxError("signature", PQX_WORDS.PQX_ERR_DOWNGRADE_FORBIDDEN);
+  }
   return { format: "v0", manifest, files, pendingUpgrade: p.pendingUpgrade };
 }
 const storedManifest = (r) => r.format === "v1"
@@ -304,7 +311,9 @@ const storedManifest = (r) => r.format === "v1"
   : strictParse(strictParse(r.text).manifest);
 function signatureLines(v) {
   if (v.format === "v1") return ["Signed with Ed25519 + ML-DSA-65 (post-quantum hybrid).",
-    v.v1.checkedOnline ? "Its publisher's key history was checked against the public log." : "First time on this device; not checked against the public log."];
+    v.v1.checkedOnline ? `Its publisher's key history was checked against the public log (known good as of ${when(v.checkedAt)}).`
+      : v.first ? "First time on this device; not checked against the public log."
+      : "Its publisher's key history hasn't been checked against the public log yet."];
   return ["Classical signature (Ed25519).",
     ...(v.pendingUpgrade ? [`This publisher is moving to post-quantum signatures: from ${when(v.pendingUpgrade.effectiveAt)}, PWX will accept only their new-format packages.`] : [])];
 }
@@ -488,7 +497,8 @@ async function install(text, source = null) {
   if (!rs || now() - rs.checkedAt >= DAY || test("check") === "now") rs = await Promise.race([refreshStatus({ force: true }), new Promise((r) => setTimeout(() => r(rs), 4000))]);
   const verified = await verifyAny(text, { rs });
   const { manifest } = verified;
-  const hash = await manifestHash(manifest);
+  // v1: the exact signed statement (a re-sign for another key event or other keys is "different content").
+  const hash = verified.format === "v1" ? await sha256(enc.encode(strictParse(text).statement)) : await manifestHash(manifest);
   const existing = await library.get(manifest.id);
   if (existing && (existing.author ?? existing.publisher) !== authorOf(manifest)) throw new PwxError("signature", "publisher changed");
   if (verified.format === "v0" && existing?.format === "v1") throw new PwxError("signature", PQX_WORDS.PQX_ERR_DOWNGRADE_FORBIDDEN);
@@ -525,6 +535,7 @@ async function install(text, source = null) {
   } else if (!unchanged && !(await confirmInstall(manifest, await fingerprint(manifest.publisher), existing, log, verified))) {
     throw new PwxError("loader", "install cancelled");
   }
+  if (!existing) state.justInstalled = manifest.id;
   await library.put({ ...(existing ?? {}), id: manifest.id, name: manifest.name ?? manifest.id, version: manifest.version,
     publisher: manifest.publisher, author: authorOf(manifest), runtime: manifest.runtime ?? "standard", manifestHash: hash, text, installedAt: Date.now(),
     format: verified.format, verifiedAt: unchanged && existing.verifiedAt ? existing.verifiedAt : now(),
@@ -547,7 +558,8 @@ async function launch(id) {
   // Verified again from scratch, offline: v1 against the publisher's key history at the time this
   // device first verified the release; v0 against the pinned author.
   let verified;
-  try { verified = await verifyAny(record.text, { existing: record, rs, t: Math.min(record.verifiedAt ?? record.installedAt ?? now(), now()) }); }
+  // "First time on this device" (D8) still holds on the launch right after installing it here.
+  try { verified = await verifyAny(record.text, { existing: record, rs, t: Math.min(record.verifiedAt ?? record.installedAt ?? now(), now()), first: state.justInstalled === id }); }
   catch (err) {
     if (!err.pqx) throw err;
     $("library").hidden = true;
@@ -627,11 +639,10 @@ function afterRunning(record, id, appName, rs, entry) {
     state.releaseStatus = { checkedAt: next.checkedAt, reason: now2?.reason ?? null };
     // A key the publisher cut off while the app runs: stop it now, not only at the next launch.
     if (state.manifest) {
-      let kv;
-      if (record.format === "v1") {
-        kv = await verifyAny(record.text, { existing: record, rs: next, t: Math.min(record.verifiedAt ?? record.installedAt ?? now(), now()) })
-          .then(() => ({ ok: true }), (err) => ({ ok: false, reason: err.message }));
-      } else kv = await keyCheck(state.manifest, await logStatus(record.text, state.manifest), next);
+      // Both formats: the publisher's key history (v1), or whether a v0 publisher's move to hybrid is now in effect (v0).
+      let kv = await verifyAny(record.text, { existing: record, rs: next, t: Math.min(record.verifiedAt ?? record.installedAt ?? now(), now()) })
+        .then(() => ({ ok: true }), (err) => ({ ok: false, reason: err.message }));
+      if (kv.ok && record.format !== "v1") kv = await keyCheck(state.manifest, await logStatus(record.text, state.manifest), next);
       if (!kv.ok) {
         for (const f of document.querySelectorAll("#stage iframe")) f.remove();
         state.phase = "key-refused";
