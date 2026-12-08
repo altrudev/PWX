@@ -5,7 +5,7 @@
   "type": "module",
   "description": "PWX v0 spike: signed package verification and leak testing",
   "scripts": {
-    "test": "node --no-warnings --test tests/verify.test.mjs tests/capdiff.test.mjs tests/keys.test.mjs tests/pqx-vectors.test.mjs tests/pqx-provider.test.mjs tests/pqx-kat.test.mjs",
+    "test": "node --no-warnings --test tests/verify.test.mjs tests/capdiff.test.mjs tests/keys.test.mjs tests/pqx-vectors.test.mjs tests/pqx-provider.test.mjs tests/pqx-kat.test.mjs tests/pqx-package.test.mjs tests/pqx-lineage.test.mjs",
     "build": "node tools/build-packages.mjs",
     "serve": "node server/serve.mjs"
   },

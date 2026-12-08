@@ -153,6 +153,11 @@ the loader's address (`app1`-`app4` + its host), so the signed files are the sam
   certificate) produce HIGH findings that CI never sees.
 - **The audit's test HTTPS certificate** (`audit/attacker/key.pem`) is generated on first run and
   gitignored. Never commit it.
+- **Don't edit scripts with `sed` replacements that contain `&`:** sed puts the matched text there
+  (`2>&1` became `2>tests/…mjs 2>&11` once and truncated a test file on every run). Use an editor or Python.
+- **Don't change `lib/`, `loader/` or `app-origin/` while suites run.** `pwx-local` refuses to start when
+  those files don't match the signed release, so a suite running at the time fails with "connection
+  refused". Re-sign (bump `VERSION`, `pin-runtime`, `build-packages`, `make-release`) before testing.
 - **Strict apps get storage only when declared** (`"storage": { "local": true }`, since 0.4.1).
   Test apps that need storage must declare it.
 
