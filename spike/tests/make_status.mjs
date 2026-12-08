@@ -7,11 +7,14 @@
 //        | create (the dev key's history, committing to dev-recovery-key) | rotate (dev key trusts dev-key-2)
 //        | recover (dev-recovery-key cuts every key off from a day before, trusts dev-key-3)
 //        | fakecreate (a create for the dev key's history signed by the thief key: loaders must ignore it)
+//        post-quantum key events (PQX-03c, tools/pqx-dev.mjs):
+//        | pqgenesis (the dev hybrid publisher's genesis) | upgrade (the v0 dev publisher moves to hybrid)
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { canonicalize, sha256, strictParse } from "../lib/pwx-verify.mjs";
 import { Log, Witness, signEntry, keyFromJwk, newEd25519Jwk, receipt, addCosigs, pub, keyId } from "../log/log.mjs";
 import { DEV, KEYS, logKey, witnessKey } from "../log/devlog.mjs";
+import { devPqx } from "../tools/pqx-dev.mjs";
 
 const [out, steps, message] = process.argv.slice(2);
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -28,6 +31,11 @@ const DAY = 86400000;
 const kf = async (name) => keyFromJwk(JSON.parse(readFileSync(join(KEYS(), name), "utf8")));
 for (const full of steps.split(",")) {
   const [step, days] = full.split(":"); shift = Number(days ?? 0) * DAY;
+  if (step === "pqgenesis" || step === "upgrade") {
+    const pqx = await devPqx();
+    await log.append((await (step === "pqgenesis" ? pqx.genesis : pqx.upgrade).sign()).signed);
+    continue;
+  }
   if (["create", "rotate", "recover", "fakecreate"].includes(step)) {
     const author = `ed25519:${publisher.key}`;
     const rec = await kf("dev-recovery-key.json");

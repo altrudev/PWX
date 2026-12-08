@@ -928,7 +928,8 @@ async function main() {
       const res = await fetch(`/packages/${src}.pwx.json`);
       if (!res.ok) throw new PwxError("loader", `download failed (${res.status})`);
       const text = await res.text();
-      if (strictParse(strictParse(text).manifest).id !== appHome) throw new PwxError("loader", "that package is a different app");
+      const pkgId = packageFormat(text) === "v1" ? strictParse(strictParse(text).statement)?.app?.id : strictParse(strictParse(text).manifest).id;
+      if (pkgId !== appHome) throw new PwxError("loader", "that package is a different app");
       return launch(await install(text, src));
     }
     await showLibrary();
