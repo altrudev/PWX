@@ -1,6 +1,6 @@
 {
   "release": {
-    "version": "0.5.17",
+    "version": "0.5.18",
     "kernel": 1,
     "shell": {
       "/": "loader/index.html",
@@ -135,6 +135,6 @@
   "sig": {
     "alg": "ed25519",
     "key": "YuCRSgEJ89t+8Xn8AOqQcxz2zk+hNMpI1R61VA1OStY=",
-    "sig": "f0wt/uWpXpo3E3zPHgb1yn4RGVt4hgbbekDUMp2wATV1uvoXDzsIVzkMw8PDLGZ16M8a6Ql/yXo45CbG/0XSDQ=="
+    "sig": "C6L/yFtnkTiA3xdFO4gnoMEH9Ur/mLrUHfpzyZQTVpJQn8FE9/fi7Kre2Bkj9V8oQQldf1VBpK6Vn1+l/94kAA=="
   }
 }

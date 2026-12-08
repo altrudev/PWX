@@ -85,5 +85,13 @@ const v1 = {
   "hello-up": await packV1("hello", "hello-up", pqx.v0Author, pqx.upgrade.head, pqx.upgraded, null),
 };
 { const e = JSON.parse(v1["notes-pq"]); e.sigs = e.sigs.filter((g) => g.alg !== "ml-dsa-65"); v1["notes-pq-stripped"] = JSON.stringify(e); }
+// hello-pq-thief: Hello PQ 1.1.0 validly signed by a thief's own hybrid keys, naming the real publisher
+// and its genesis (the audit's attack: keys that aren't in the publisher's history must be refused).
+{
+  const { keyIdV1 } = await import("../lib/pqx/registry.mjs"), { publicKeyFromSeed } = await import("../lib/pqx/provider.mjs");
+  const ed = await crypto.subtle.generateKey({ name: "Ed25519" }, false, ["sign", "verify"]), seed = crypto.getRandomValues(new Uint8Array(32));
+  const set = { keys: { ed25519: ed, "ml-dsa-65": seed }, list: { ed25519: await keyIdV1("ed25519", new Uint8Array(await crypto.subtle.exportKey("raw", ed.publicKey))), "ml-dsa-65": await keyIdV1("ml-dsa-65", publicKeyFromSeed("ml-dsa-65", seed)) } };
+  v1["hello-pq-thief"] = await packV1("hello", "hello-pq-thief", pqx.genesis.name, pqx.genesis.head, set, genesisBundle);
+}
 for (const [name, text] of Object.entries(v1)) { writeFileSync(join(out, `${name}.pwx.json`), text); console.log("built", `packages/${name}.pwx.json (v1)`); }
 

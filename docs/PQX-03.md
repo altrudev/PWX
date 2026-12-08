@@ -2,7 +2,7 @@
 
 **Project owner:** Valentyn Rukhaylo  
 **Date:** 2026-12-07  
-**Status:** **approved 2026-12-07**: Q1 = B (three slices), Q2 = B (`pwx1:` history names). Slices 3a and 3b built (see [Progress](#progress)); 3c not started.  
+**Status:** **approved 2026-12-07**: Q1 = B (three slices), Q2 = B (`pwx1:` history names). All three slices built (see [Progress](#progress)); 3c in review.  
 **Scope (PQX-MIGRATION.md section 10):** a versioned hybrid package envelope, dual-signature
 verification over one canonical statement, the signed policy binding, and publisher key events
 (genesis, v0-to-hybrid upgrade, hybrid rotation, recovery), wired into the packer and the loader.
@@ -299,4 +299,42 @@ forked and stays so; nothing can cancel either upgrade. Publishers should start 
 **Carried to 3c:** a package's lineage bundle is chosen by its author and can leave out a later
 rotation or recovery, so the loader keeps the highest seq/head it has seen per publisher, never goes
 below it, and shows how fresh its view is (D9).
+
+### 3c Loader (2026-12-08)
+
+App origins and v1 packages: decision **D17** (owner, 2026-12-08), pin the key IDs.
+
+| Part | File |
+| --- | --- |
+| Loader rules (pure, tested in Node) | `spike/lib/pqx/load.mjs`: `checkV1`, `checkV0Policy`, `mergePin`, `packageFormat`, `manifestView` |
+| Loader | `spike/loader/loader.mjs`: one `verifyAny` for both formats, the per-publisher pin (`pwx-pqx-pins`), App facts and refusal wording, the status list keeps `pqxKeyEvents` |
+| App origins | `spike/app-origin/bootstrap.js` checks v1 itself with the keys the loader hands over and pins publisher + key IDs; `spike/lib/pwx-origin-lib.mjs` lists the code an origin serves at `/__pwx/lib/` (pinned in `app-origin/sw.js`; served by `serve.mjs`, `pwx-local`, `build-site`) |
+| Loader file list | `spike/loader/shell.json` lists the import closure of the loader's `/lib` imports (a test checks it) |
+| Test fixtures | `spike/tools/pqx-dev.mjs` (dev hybrid publisher, genesis and upgrade events, a package's key-event proof); packages `notes-pq`, `hello-pq`, `hello`, `hello-up`, `notes-pq-stripped`, `hello-pq-thief`; `make_status` steps `pqgenesis`, `upgrade` |
+| Tests | `spike/tests/pqx-load.test.mjs`, `spike/tests/origin-lib.test.mjs`, `spike/tests/pqx_loader_test.py` (`run_pqx_loader.sh`), two new audit attacks |
+
+Rules as built:
+
+- **Pin per publisher** `{ policy, seq, head }`, kept in the loader's storage and only ever raised: by
+  every v1 package this device verifies, and by a v0 package whose publisher's status-list history
+  has a hybrid genesis or upgrade in effect. A v0 package from a publisher pinned at `v1-hybrid` is
+  refused ("this publisher now signs with post-quantum keys…"), offline too.
+- **Key events** come from the status list and the package's own bundle together. A bundle that
+  stops before the pinned seq is refused until the device can check online; a pinned head the
+  history doesn't have is refused, unless a recovery replaced that (waiting) event.
+- **Release time**: a v1 release has no log receipt yet (D12), so it counts as signed when this
+  device first verified it (`verifiedAt`). An installed app keeps working after a rotation; one
+  installed after a recovery's `compromisedSince` stops.
+- **App facts**: "Signed with Ed25519 + ML-DSA-65 (post-quantum hybrid)." then either "Its
+  publisher's key history was checked against the public log." or D8's "First time on this device;
+  not checked against the public log."; a v0 app says "Classical signature (Ed25519)." and, during a
+  publisher's upgrade wait, when PWX will accept only their new-format packages. The library marks
+  post-quantum apps.
+- **App origins (D17)**: the origin verifies both signatures with the two public keys the loader
+  resolved (each must hash to the key ID the signed statement names) and pins publisher + key IDs.
+  Later packages need the same keys; a v0 pin moves to v1 only when the v1 Ed25519 key is the pinned
+  v0 key; once v1, an older-format package can't replace it. The loader checks the same rule before
+  changing its library, so a refused update leaves the installed version in place.
+- **Not in 3c**: v1 release receipts and their log entries (D12 keeps receipts soft); a key change
+  reaching a Standard origin (as for v0); `v1-pqc`.
 
