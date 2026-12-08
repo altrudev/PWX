@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, existsSyn
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loaderCsp as sealedLoaderCsp } from "../lib/pwx-sealed-csp.mjs";
+import { ORIGIN_LIB } from "../lib/pwx-origin-lib.mjs";
 
 const ROOT = join(fileURLToPath(import.meta.url), "../..");
 const [loaderUrl, out = join(ROOT, "dist/site")] = process.argv.slice(2);
@@ -93,6 +94,9 @@ RewriteRule (^|/)[^/]*key[^/]*\\.json$ - [F,L]
 // ---------- app hosts (one folder for app1..app4) ----------
 for (const f of ["bootstrap.html", "bootstrap.js", "guard.js", "renderer.js", "strict.html", "ui.css"]) cp(`app-origin/${f}`, join(A, "__pwx", f));
 cp("lib/pwx-verify.mjs", join(A, "__pwx", "verify.mjs"));
+// The library an origin needs to check packages itself (lib/pwx-origin-lib.mjs, D17).
+for (const p of ORIGIN_LIB) { mkdirSync(join(A, "__pwx", "lib", p, ".."), { recursive: true }); cp(`lib/${p}`, join(A, "__pwx", "lib", p)); }
+const LIB_RULE = ORIGIN_LIB.map((p) => p.replace(/\./g, "\\.")).join("|");
 const appSw = readFileSync(join(ROOT, "app-origin/sw.js"), "utf8");
 if (!appSw.includes("__PWX_LOADER_ORIGIN__") || !appSw.includes("__PWX_TEST__")) throw new Error("app-origin/sw.js placeholders missing");
 writeFileSync(join(A, "sw.js"), appSw.replace("__PWX_LOADER_ORIGIN__", loaderUrl).replace("__PWX_TEST__", "0"));
@@ -126,6 +130,7 @@ RewriteCond %{HTTP:Sec-Fetch-Dest}%{HTTP:Sec-Fetch-Site} !^emptysame-origin$
 RewriteRule ^__pwx/(bootstrap\\.html|strict) - [F,L]
 # Only the runtime, the service worker and the info page exist here.
 RewriteRule ^__pwx/(bootstrap\\.html|bootstrap\\.js|verify\\.mjs|guard\\.js|renderer\\.js|strict\\.html|ui\\.css)$ - [L]
+RewriteRule ^__pwx/lib/(${LIB_RULE})$ - [L]
 RewriteRule ^(sw\\.js|index\\.html)?$ - [L]
 RewriteRule ^ - [R=404,L]
 <FilesMatch "^bootstrap\\.html$">

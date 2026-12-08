@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
 import { canonicalize, sha256, b64 } from "../lib/pwx-verify.mjs";
 import { loaderCsp } from "../lib/pwx-sealed-csp.mjs";
+import { ORIGIN_LIB, ORIGIN_LIB_PREFIX } from "../lib/pwx-origin-lib.mjs";
 
 const ROOT = join(fileURLToPath(import.meta.url), "../..");
 const LOADER = "http://127.0.0.1:8100", APP = "http://127.0.0.1:8110";
@@ -147,6 +148,8 @@ const appHandler = (req, res) => {
   }
   if (u.pathname === "/__pwx/bootstrap.js") return serveFile(res, join(ROOT, "app-origin"), "bootstrap.js");
   if (u.pathname === "/__pwx/verify.mjs") return serveFile(res, join(ROOT, "lib"), "pwx-verify.mjs");
+  // The listed library files only (lib/pwx-origin-lib.mjs), never anything else under lib/.
+  if (u.pathname.startsWith(ORIGIN_LIB_PREFIX) && ORIGIN_LIB.includes(u.pathname.slice(ORIGIN_LIB_PREFIX.length))) return serveFile(res, join(ROOT, "lib"), u.pathname.slice(ORIGIN_LIB_PREFIX.length));
   if (u.pathname === "/__pwx/guard.js") return serveFile(res, join(ROOT, "app-origin"), "guard.js");
   if (u.pathname === "/__pwx/renderer.js") return serveFile(res, join(ROOT, "app-origin"), "renderer.js");
   if (u.pathname === "/__pwx/ui.css") return serveFile(res, join(ROOT, "app-origin"), "ui.css");

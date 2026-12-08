@@ -211,3 +211,19 @@ Vectors live in `spike/tests/vectors/pqx/` and are checked in all three engines 
 
 - PQX-03 ships as three slices, each reviewed and merged on its own: 3a package envelope, 3b lineage, 3c loader.
 - New hybrid publishers are named by their history: `pwx1:<base64url SHA-256 of the genesis event's canonical bytes>`. Existing v0 publishers keep their `ed25519:` name through the upgrade.
+
+## D17. App origins and v1 packages
+
+**Approved by Valentyn Rukhaylo, 2026-12-08** ([`PQX-03.md`](PQX-03.md), slice 3c).
+
+- A Standard app's own origin keeps checking every package itself. For a v1 package the loader
+  resolves the keys from the publisher's key history and hands them over; the origin checks both
+  signatures with them and, on first install, pins the publisher and the two key IDs. Later updates
+  must use the same keys (as for v0 today: a key change can't reach a Standard origin yet).
+- An origin pinned to a v0 key accepts a v1 package only if its Ed25519 key is that same key, so the
+  key the origin already trusts vouches for the switch.
+- The origin's runtime gains the PQX package code and the vendored noble files (about 340 KB), pinned
+  in its service worker like the rest of the runtime.
+- Alternatives not taken: v1 for Strict apps only (most apps are Standard); the full key history on
+  every origin (more code and network on every origin than PQX-03 planned).
+

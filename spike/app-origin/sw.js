@@ -11,7 +11,26 @@ const PINNED = {
   "/__pwx/strict.html": "sha256-uGg0JedU1IFHz3RYE0kPVzdLwjEZw5vw1MkDMV1UVYE=",
   "/__pwx/renderer.js": "sha256-0iISv0YjRJQbTOsckJNZP2VIK19Uc7L8PlevSLekkTQ=",
   "/__pwx/guard.js": "sha256-T5G742sbqECNwXC5VeaEMRdp6J5JL0nRwNQrr3474YI=",
-  "/__pwx/ui.css": "sha256-/9wxoh3Rbz/hn6vsIbMo2pNSo3ZiEoSsmJorsqxlWRw="
+  "/__pwx/ui.css": "sha256-/9wxoh3Rbz/hn6vsIbMo2pNSo3ZiEoSsmJorsqxlWRw=",
+  "/__pwx/lib/pwx-verify.mjs": "sha256-Nw10lyOdvpFQL9Qp+7f5RBPOabXC9f93fGgJ7HydxwE=",
+  "/__pwx/lib/pqx/package.mjs": "sha256-tSTV0ATF8b/DzXv3XlhLuhKbs+Ui2cpqELNA8alBL5U=",
+  "/__pwx/lib/pqx/canonical.mjs": "sha256-xHbQT4i2gndRkNM5n6W5fQyzV7WVZGNNgAg2m1D8hwo=",
+  "/__pwx/lib/pqx/errors.mjs": "sha256-k7Rj/iv7GwTsGMx5no8/KsnSQYBQC3BLiZWO4IqrcfA=",
+  "/__pwx/lib/pqx/provider.mjs": "sha256-TdFk5dQNXYxTavFSJCeFThYkIZbWNqqMAnS2YjGRXxY=",
+  "/__pwx/lib/pqx/registry.mjs": "sha256-NcrEgeiJCViThSMRpKI1ciRg5hyEtr5XAJxrGLdTSls=",
+  "/__pwx/lib/vendor/noble/curves/abstract/fft.js": "sha256-pLL/fKM/SsyF1h8Og+wzA8P2s47MGbIND2Ri2CDlGM8=",
+  "/__pwx/lib/vendor/noble/curves/abstract/modular.js": "sha256-nO06oQWYJ3pzXlT3th2I6SnVZdqIS6U4X5AG67O2qrI=",
+  "/__pwx/lib/vendor/noble/curves/utils.js": "sha256-chIWZoVG1IOFtbyi8osjWsIRhs8SCE9j5i6EEaoTq34=",
+  "/__pwx/lib/vendor/noble/hashes/_md.js": "sha256-YM8wEP2onj5NPw5/8c4knpxGfzS0/UG2/WEB2fab52M=",
+  "/__pwx/lib/vendor/noble/hashes/_u64.js": "sha256-sJ2owH/oGHwHZJSUzbfNC88T35C1BqlHPRnk1fjC4QI=",
+  "/__pwx/lib/vendor/noble/hashes/hmac.js": "sha256-/sn4867aeF6i3pHMTAWdVO+YGWJhwCbEP0g0EAeuUsk=",
+  "/__pwx/lib/vendor/noble/hashes/sha2.js": "sha256-RxdGu6bsTGI4ykE1jR07QLb/Mc8zY/C01VDGScGo6Ds=",
+  "/__pwx/lib/vendor/noble/hashes/sha3.js": "sha256-moHh7bJOriezNVMyIBZ2Cc+1gAjFaQ4UDOR4rNxmnzI=",
+  "/__pwx/lib/vendor/noble/hashes/utils.js": "sha256-A3rUmtt4FotraZWY/TP4X3h3RWsdKLTQMuKhoWgHlHw=",
+  "/__pwx/lib/vendor/noble/post-quantum/_crystals.js": "sha256-Dr2eaYJyrW/y8FR5Vw80QMNtluasYzwQdif6LuceyGo=",
+  "/__pwx/lib/vendor/noble/post-quantum/ml-dsa.js": "sha256-J2Xyw6KXOYg9zx8BDZXT2ljMXsq2WYZvf7ke5IRE/As=",
+  "/__pwx/lib/vendor/noble/post-quantum/slh-dsa.js": "sha256-gHysZRv9Qy+dO3y/Cu1FpAyCPtApWV8U6r2osNbAGmM=",
+  "/__pwx/lib/vendor/noble/post-quantum/utils.js": "sha256-CB0lmy+dd1N9CY4R0TzK0DVyPwEpZRsTDo7MMDGtnK8="
 };
 // END PINNED RUNTIME
 const LOADER_ORIGIN = "__PWX_LOADER_ORIGIN__"; // substituted by the server that serves this script
@@ -43,7 +62,7 @@ async function runtimeFile(path) {
     const buf = await res.arrayBuffer();
     if ((await hashOf(buf)) !== PINNED[path]) continue;
     if (source === "network") await cache.put(path, new Response(buf));
-    return new Response(buf, { headers: HEADERS[path] });
+    return new Response(buf, { headers: HEADERS[path] ?? (path.startsWith("/__pwx/lib/") ? { "Content-Type": "text/javascript" } : {}) });
   }
   return new Response("PWX runtime file failed its integrity check", { status: 503 });
 }

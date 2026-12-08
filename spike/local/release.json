@@ -1,6 +1,6 @@
 {
   "release": {
-    "version": "0.5.13",
+    "version": "0.5.14",
     "kernel": 1,
     "shell": {
       "/": "loader/index.html",
@@ -56,6 +56,7 @@
       "lib/pwx-keys.mjs": "sha256-VAQoyIst2lLb9EwUlRxp3MyMlJDwwlqUaB1T+iqTuaY=",
       "lib/pwx-merkle.mjs": "sha256-0ODQIB0X1N9PvzQSWPTpWwGLbHBOjmawidz0mYeSyjM=",
       "lib/pwx-note.mjs": "sha256-meh0TQzwK/vECBEXgIOLCUxmCQd4Dj+qYrapLUiMc3E=",
+      "lib/pwx-origin-lib.mjs": "sha256-SU5YL3Zl+7dJZAbdQAyhCtGRtNO1L4epXu7Rlnn81jA=",
       "lib/pwx-ots.mjs": "sha256-MpbZtqzXqRbmgbHbdLXAEh01WvMP/2q+ujZG8fzAkaw=",
       "lib/pwx-receipt.mjs": "sha256-7Ov93D23S27wiKDgQ063BuiQH56/J9GJ+y04669k9x0=",
       "lib/pwx-sealed-csp.mjs": "sha256-KWO6S0JZQtTTPRlRLqImWXqSABlzrZ201Bj4wb7YLds=",
@@ -106,13 +107,13 @@
       "app-origin/guard.js": "sha256-T5G742sbqECNwXC5VeaEMRdp6J5JL0nRwNQrr3474YI=",
       "app-origin/renderer.js": "sha256-0iISv0YjRJQbTOsckJNZP2VIK19Uc7L8PlevSLekkTQ=",
       "app-origin/strict.html": "sha256-uGg0JedU1IFHz3RYE0kPVzdLwjEZw5vw1MkDMV1UVYE=",
-      "app-origin/sw.js": "sha256-xGqIIgc2nkUXqXjfsX7PAViEEjGEnrtEgmFqRMV46M0=",
+      "app-origin/sw.js": "sha256-HCVWDsmppSSmu2CL5Bspr0BIDu8WUoZkS4nFT+SJUJ0=",
       "app-origin/ui.css": "sha256-/9wxoh3Rbz/hn6vsIbMo2pNSo3ZiEoSsmJorsqxlWRw="
     }
   },
   "sig": {
     "alg": "ed25519",
     "key": "YuCRSgEJ89t+8Xn8AOqQcxz2zk+hNMpI1R61VA1OStY=",
-    "sig": "F0MszCEqqEQKHW0z1w9o4K1BLdGCjPGk7joPC8TE/hDlXiXrxCDvFjQnvB34mKSko74RNbXXQGQicg24yi/GBA=="
+    "sig": "LCFOB9sPmvnI+zUzLxapGjK/PmA5AiE3kGlWiC55V2d5Jvs05elytPZ0dSi5WQ4zawWXWtP1QWtcLL2qGpO+Dg=="
   }
 }
