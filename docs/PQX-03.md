@@ -124,7 +124,7 @@ dispatches on the envelope: no `format` → v0 path unchanged; `"pwx/1"` → v1 
   - **3c Loader:** dispatch, the highest-policy pin, App facts and refusal wording, a hybrid
     Notes test package, all suites and the audit in three engines, release 0.6.0 signed. Deploy
     to the demo only on your go.
-  Each slice is small enough for an independent review, and 3a's vectors pin the format before
+  Each slice is small enough for a separate-session review, and 3a's vectors pin the format before
   the loader depends on it.
 - **C. Lineage first (3b, 3a, 3c).** Settles the trust model before the format. Same total work as
   B; nothing visible until the end.
@@ -161,7 +161,7 @@ Run from `spike/` on the VPS; each must pass in Node and in Chromium, Firefox an
 - [ ] `audit/run.sh`: exploited 0 in each engine, with new hosted attacks for downgrade and
       signature stripping.
 - [ ] `safeaudit.sh` on a clean export: HIGH=0.
-- [ ] Independent review of each slice's diff against this spec, findings fixed.
+- [ ] Separate-session review of each slice's diff against this spec, findings fixed.
 
 ## Out of scope
 
@@ -206,7 +206,7 @@ give or that doesn't match its ID (and a changed publisher) `PQX_ERR_REVOKED_OR_
 that doesn't match `PQX_ERR_HASH_MISMATCH`, a statement of another type `PQX_ERR_DOMAIN_MISMATCH`,
 `v1-pqc` `PQX_ERR_PQC_UNSUPPORTED`, everything else `PQX_ERR_MALFORMED_PAYLOAD`.
 
-Independent review (2026-12-07): a reviewer given only the spec, the decisions and the diff found no
+Separate-session review (2026-12-07): a reviewer given only the spec, the decisions and the diff found no
 way to get a false accept from the envelope alone, and ten issues around it, all fixed and re-checked
 by the same reviewer: keys resolved without the publisher (a key of publisher A could sign for B),
 a malformed installed version switching the rollback check off, `pack-v1` packing a key folder or
@@ -269,7 +269,7 @@ Rules as built (the design section above, made exact):
 - Release 0.5.12 (signed, not deployed) covers the `lib/` changes (0.5.10 for 3a, 0.5.11 for the
   first 3b commit).
 
-Independent review (2026-12-07): one false accept, fixed: someone holding an old v0 recovery key
+Separate-session review (2026-12-07): one false accept, fixed: someone holding an old v0 recovery key
 could, months after an upgrade took effect, "recover" the v0 history from before it, undo the upgrade
 and upgrade to their own keys. Also fixed: retired or cut-off keys (or the v0 author key after the
 upgrade) could mark a history forked for good; the owner's recovery against a thief's waiting

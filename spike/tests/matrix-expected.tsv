@@ -1,0 +1,16 @@
+# Expected leak-matrix result per engine and defense: the leaked vectors (sorted, comma-separated),
+# "none", or "skipped". It matches the table in docs/AUDIT.md. tests/check-matrix.mjs compares a
+# run_matrix log with this file: a new leak fails, and so does a leak that disappears (update this
+# file and AUDIT.md together when a browser closes one).
+chromium	baseline	webrtc-fresh-realm,webrtc-stun
+chromium	--guard	webrtc-fresh-realm
+chromium	--hardened	none
+chromium	--guard --hardened	none
+firefox	baseline	webrtc-fresh-realm,webrtc-stun
+firefox	--guard	webrtc-fresh-realm
+firefox	--hardened	none
+firefox	--guard --hardened	none
+webkit	baseline	link-preconnect,link-preconnect-dom,webrtc-fresh-realm,webrtc-stun
+webkit	--guard	link-preconnect,webrtc-fresh-realm
+webkit	--hardened	skipped
+webkit	--guard --hardened	skipped

@@ -1,7 +1,7 @@
 # Audit: @noble/post-quantum 0.7.1 for PWX
 
 **Project owner:** Valentyn Rukhaylo  
-**Date:** 2026-12-05 (revised the same day after an independent review)  
+**Date:** 2026-12-05 (revised the same day after a separate-session review)  
 **Scope:** ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) in `@noble/post-quantum` 0.7.1, plus the
 dependency files they load from `@noble/hashes` 2.4.0 and `@noble/curves` 2.4.0. ML-KEM, Falcon,
 the hybrids and the WebCrypto wrapper are **out of scope**: PWX doesn't need them (PQX-MIGRATION.md
@@ -271,7 +271,7 @@ browser pages served from 127.0.0.1. Node v24.22.2; Chromium 159.0.8154.6, Firef
 WebKit 27.2 (Playwright 1.65.2); OpenSSL 3.5.5. Harness code and raw output are in the evidence
 folder; the vectors come from NIST ACVP-Server and C2SP Wycheproof at the commits above.
 
-An independent reviewer, given only this report, the evidence and the source, checked the tables
+A separate-session reviewer, given only this report, the evidence and the source, checked the tables
 against the raw files, re-read both verify paths against the standards and probed the harness. It
 confirmed the ML-DSA conclusions and found no library bug. Its corrections are in this revision:
 the SLH-DSA signing evidence (then missing), `legacy.js` removed from the vendor list, pre-hash

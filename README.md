@@ -30,7 +30,7 @@ allowed to do. An early demo; please don't keep important data there.
 
 ## Status
 
-Early design, with a working, security-audited spike (spike release **0.5.7**). On this branch (`spike`):
+Early design, with a working spike, security-audited by its author (see [what the reviews are](docs/AUDIT.md#how-reviews-are-done)) (spike release **0.5.7**). On this branch (`spike`):
 
 - [`docs/SPEC.md`](docs/SPEC.md): **PWX Specification v0 (Draft)**, a historical v0 specification snapshot
 - [`docs/AUDIT.md`](docs/AUDIT.md): historical security audit and cross-browser results
