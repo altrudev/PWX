@@ -12,13 +12,15 @@ import { canonicalize, sha256, b64 } from "../lib/pwx-verify.mjs";
 const ROOT = join(fileURLToPath(import.meta.url), "../..");
 const [version = readFileSync(join(ROOT, "VERSION"), "utf8").trim(), keyPath = join(process.env.PWX_KEYS ?? join(homedir(), ".config/pwx-dev"), "release-key.json")] = process.argv.slice(2);
 if (!/^\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(version)) throw new Error(`version must be x.y.z, got ${version}`);
-if (!existsSync(keyPath)) {
-  const kp = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
-  writeFileSync(keyPath, JSON.stringify(await crypto.subtle.exportKey("jwk", kp.privateKey)), { mode: 0o600 });
-}
+// Never create a release key here: a new key is a new trust anchor for every installed loader.
+// Make one on purpose with tools/new-release-key.mjs and pin it with tools/pin-runtime.mjs.
+if (!existsSync(keyPath)) throw new Error(`no release key at ${keyPath}; make-release never creates one (see tools/new-release-key.mjs)`);
 const jwk = JSON.parse(readFileSync(keyPath, "utf8"));
 const priv = await crypto.subtle.importKey("jwk", jwk, { name: "Ed25519" }, false, ["sign"]);
 const pub = b64.enc(b64.dec(jwk.x.replace(/-/g, "+").replace(/_/g, "/") + "="));
+// Sign only with the key the hosted loader is pinned to, so a wrong PWX_KEYS can't slip in another key.
+const pinned = /const RELEASE_KEY = "([^"]+)";/.exec(readFileSync(join(ROOT, "loader/sw.js"), "utf8"))?.[1];
+if (pub !== pinned) throw new Error(`release key ${keyPath} is ${pub}, but loader/sw.js pins ${pinned ?? "no key"}; refusing to sign. To rotate on purpose, run PWX_ROTATE_RELEASE_KEY=1 node tools/pin-runtime.mjs first`);
 
 const walk = (d) => readdirSync(d).flatMap((n) => statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]);
 const files = {};

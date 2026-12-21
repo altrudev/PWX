@@ -1,6 +1,9 @@
 name: safeaudit
 # Runs on every push and PR, automatically — no human and no agent needed.
-# Fails the build (red check) when safeaudit reports any HIGH finding.
+# Fails the build (red check) when safeaudit reports any HIGH finding, when gitleaks finds a
+# secret anywhere in the history, or when a unit test fails.
+# Every action and image is pinned by commit SHA or digest (CHECKS.md C1): a moved tag can't
+# change what runs here. To update one, look up the new release's SHA and replace it.
 on:
   push:
   pull_request:
@@ -13,7 +16,9 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # full history, so gitleaks checks every commit
 
       # Vendored, self-contained — no external action to trust (supply-chain
       # lesson: don't add a dependency you can't audit).
@@ -22,17 +27,31 @@ jobs:
           chmod +x ./safeaudit.sh
           ./safeaudit.sh .
 
-      # Optional deeper coverage — mature scanners, non-blocking here so safeaudit
-      # stays the hard gate. Promote any of these to blocking when you're ready.
-      - name: gitleaks (secrets)
+      # Blocking. .gitleaks.toml explains the only allowlist: pinned public keys.
+      - name: gitleaks (secrets, full history)
         if: always()
-        run: docker run --rm -v "$PWD:/x" zricethezav/gitleaks:latest detect -s /x --no-banner || true
+        run: docker run --rm -v "$PWD:/x" ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f detect -s /x --no-banner -c /x/.gitleaks.toml # v8.30.1
 
+      # Optional deeper coverage, non-blocking for now. Set exit-code to '1' to make it blocking.
       - name: trivy (vulns, misconfig, secrets)
         if: always()
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
           scanners: vuln,secret,misconfig
           severity: HIGH,CRITICAL
-          exit-code: '0'   # set to '1' to make trivy blocking too
+          exit-code: '0'
+
+  unit-tests:
+    # The Node unit tests (spike/package.json "test"). They need no dependencies and no keys.
+    # The browser suites need Playwright and the release key, so they stay on the VPS
+    # (spike/tests/run_all.sh).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: npm test
+        working-directory: spike
+        run: npm test

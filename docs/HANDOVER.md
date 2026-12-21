@@ -9,7 +9,7 @@ them, and what's next.
 
 ## Where things stand
 
-- **Stage:** early design, with a working, security-audited spike. Not ready for production.
+- **Stage:** early design, with a working spike, security-audited by its author (see AUDIT.md, "How reviews are done"). Not ready for production.
 - **Security audit:** 0 of 10 exploits work in Chromium 159, Firefox 159 and WebKit 27.2.
 - **Tests:** all suites pass in all three engines (47 unit tests; app installs, the iPhone guide and the log and Signer spikes have their own suites); the PWX Guard extension spike passes in Chromium. The leak matrix is unchanged:
   without the extra protections, the Standard runtime leaks WebRTC in every engine, plus link
@@ -81,7 +81,7 @@ All commands run from `spike/` on the VPS.
 
 ```bash
 node --test tests/verify.test.mjs   # unit tests (any machine with Node)
-bash tests/run_all.sh                # every suite, all engines (~25 min; the matrix is slowest)
+bash tests/run_all.sh                # every suite, all engines (~25 min); exits 1 and lists every problem if anything fails
 bash audit/run.sh                    # security audit: every exploit must print "blocked"
 bash tests/run_signer.sh             # Signer spike: two-device approval + copied-profile probe
 bash tests/run_log.sh                # log: units, browsers, static log + Go interop (needs Go)
@@ -103,6 +103,20 @@ node tools/make-release.mjs          # signs local/release.json with the release
 
 Commit `VERSION`, `app-origin/sw.js`, `loader/sw.js`, `loader/log-trust.mjs` and `local/release.json` together with the change. Docs,
 tests and `package.json` aren't pinned, so they can change freely.
+
+`pin-runtime.mjs` and `make-release.mjs` refuse to run when the release key is missing or isn't the
+key pinned in `loader/sw.js`; neither creates a key. Rotating the release key is a separate,
+deliberate step, because every installed loader trusts the pinned key:
+
+```bash
+node tools/new-release-key.mjs                       # refuses to overwrite an existing key
+PWX_ROTATE_RELEASE_KEY=1 node tools/pin-runtime.mjs  # pins the new key
+node tools/make-release.mjs
+```
+
+The leak matrix fails on purpose where a browser can't stop a leak. `tests/matrix-expected.tsv`
+records the expected result of every row (it matches the table in AUDIT.md), and
+`tests/check-matrix.mjs` fails `run_all.sh` on any difference, including a leak that disappears.
 
 ### Updating the live demo
 

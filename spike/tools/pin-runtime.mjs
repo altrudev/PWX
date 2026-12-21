@@ -2,7 +2,7 @@
 // Pins the PWX runtime: writes the SHA-256 of every runtime file into app-origin/sw.js, so the
 // service worker can refuse any copy that doesn't match. Run after changing a runtime file
 // (and before tools/make-release.mjs, which hashes sw.js too).
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
@@ -10,6 +10,18 @@ import { sha256, b64 } from "../lib/pwx-verify.mjs";
 import { ORIGIN_LIB, ORIGIN_LIB_PREFIX } from "../lib/pwx-origin-lib.mjs";
 
 const ROOT = join(fileURLToPath(import.meta.url), "../..");
+
+// The hosted loader's service worker accepts loader releases signed with this key only.
+const keyPath = join(process.env.PWX_KEYS ?? join(homedir(), ".config/pwx-dev"), "release-key.json");
+if (!existsSync(keyPath)) throw new Error(`no release key at ${keyPath}; nothing pinned (see tools/new-release-key.mjs)`);
+const { x } = JSON.parse(readFileSync(keyPath, "utf8"));
+const releaseKey = b64.enc(b64.dec(x.replace(/-/g, "+").replace(/_/g, "/") + "="));
+const loaderSw = join(ROOT, "loader/sw.js");
+const lsw = readFileSync(loaderSw, "utf8");
+// Changing the pinned key changes what every installed loader trusts: only on purpose.
+const pinnedNow = /const RELEASE_KEY = "([^"]+)";/.exec(lsw)?.[1];
+if (pinnedNow && pinnedNow !== releaseKey && process.env.PWX_ROTATE_RELEASE_KEY !== "1")
+  throw new Error(`release key ${keyPath} is ${releaseKey}, but loader/sw.js pins ${pinnedNow}; refusing to re-pin. To rotate on purpose, set PWX_ROTATE_RELEASE_KEY=1`);
 const FILES = { "/__pwx/bootstrap.html": "bootstrap.html", "/__pwx/bootstrap.js": "bootstrap.js",
   "/__pwx/verify.mjs": "../lib/pwx-verify.mjs",
   "/__pwx/strict.html": "strict.html", "/__pwx/renderer.js": "renderer.js",
@@ -27,12 +39,6 @@ if (!block.test(sw)) throw new Error("pin markers not found in sw.js");
 writeFileSync(swPath, sw.replace(block, `$1const PINNED = ${JSON.stringify(pinned, null, 2)};\n$2`));
 console.log(`pinned ${Object.keys(pinned).length} runtime files in app-origin/sw.js`);
 
-// The hosted loader's service worker accepts loader releases signed with this key only.
-const keyPath = join(process.env.PWX_KEYS ?? join(homedir(), ".config/pwx-dev"), "release-key.json");
-const { x } = JSON.parse(readFileSync(keyPath, "utf8"));
-const releaseKey = b64.enc(b64.dec(x.replace(/-/g, "+").replace(/_/g, "/") + "="));
-const loaderSw = join(ROOT, "loader/sw.js");
-const lsw = readFileSync(loaderSw, "utf8");
 const lblock = /(\/\/ BEGIN PINNED LOADER[^\n]*\n)[\s\S]*?(\/\/ END PINNED LOADER)/;
 if (!lblock.test(lsw)) throw new Error("pin markers not found in loader/sw.js");
 writeFileSync(loaderSw, lsw.replace(lblock, `$1const RELEASE_KEY = ${JSON.stringify(releaseKey)};\n$2`));

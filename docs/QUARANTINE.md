@@ -257,7 +257,7 @@ never moved in also erases the old origin, after that origin's own confirmation.
 Tested in `legacy_move_test.py`, 10/10 in Chromium. It stands in for the day passing by clearing
 the HTTP cache. `tests/run_upgrades.sh` runs both upgrade tests from git worktrees.
 
-### Independent review (2026-11-30) and what changed
+### Separate-session review (2026-11-30) and what changed
 
 A separate review of the Part 2 and Part 3 code, given only this document and the diff, found no
 break in the cryptography. It did find these, all fixed before anything shipped:

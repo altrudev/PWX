@@ -16,6 +16,18 @@ This file is now the audit record in the repo. The first audit report was a shar
 IDs below are the ones recorded in the code and tests. Where the wording of an ID isn't in the
 repo, this report says so instead of guessing.
 
+## How reviews are done
+
+Every audit and review in this repository was arranged and run by the project's author. A
+**separate-session review** means a separate review session, often AI-assisted, given only the
+material it names (a spec, a diff, a report) and not the work that produced it. That keeps the
+review from grading its own work, but it is not independent in the stronger sense: no outside
+person or organization has audited PWX yet. A result counts as independently reproduced only when
+someone outside the project runs it, as defined in the NOSAI Federation's
+[SHARED-DECISIONS.md](https://github.com/NOSAI-Federation/agent-governance-vocabulary/blob/main/SHARED-DECISIONS.md#independently-reproduced).
+The exception is the cryptography: the [noble audit](audits/noble-post-quantum-0.7.1.md) checks the
+library against two independent implementations, Chromium's built-in ML-DSA and OpenSSL 3.5.
+
 ## Summary
 
 | Exploits that succeed | Baseline | After Stage 1 | After Stage 2 |

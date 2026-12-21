@@ -44,7 +44,7 @@ Repo `altrudev/Lullwire-Band`, main at `bc7166e` (2026-11-30). Go, standard libr
 | `internal/ots/testdata/` | The OpenTimestamps client's example proofs, including the 2025 US Commerce Department proof (block 912,095) and that block's real header. |
 | `internal/guard/timestamps.go`, `opentimestamps.go` | How Band uses both: a chained stamp file, OpenTimestamps submissions that cover the seal *and* the newest FreeTSA stamp (so Bitcoin also renews the FreeTSA tokens), upgrades, a header cache, and verification. |
 | `cmd/band/stamping.go` | A background stamper, so the user never waits on the network: one per data folder (file lock), at most hourly, notes instead of errors. |
-| `.altru/specs/5d-seals.md` (parts 3 and 4) | The design, three independent reviews and every fix. |
+| `.altru/specs/5d-seals.md` (parts 3 and 4) | The design, three separate-session reviews and every fix. |
 
 ### Evidence from that work
 
@@ -146,7 +146,7 @@ without breaking its signature (certificate order, ECDSA `s` or `n−s`, digest 
 or NULL), and such a copy mustn't break the chain. Requiring low-`s` isn't an option: FreeTSA
 (OpenSSL) doesn't normalise it.
 
-**Independent review (2026-11-30):** no way to forge a token. Fixed from its findings: the chain
+**Separate-session review (2026-11-30):** no way to forge a token. Fixed from its findings: the chain
 now links on TSTInfo (above); unsigned attributes, CRLs, duplicate certificates and the wrong
 signature-parameter form are refused; a chain with two trees of one size is refused as a fork;
 tokens are capped at 64 KB and integers at 1 KB, OIDs at 64 bytes (a 400 KB integer used to
@@ -188,7 +188,7 @@ from mempool.emzy.de, so requests name `pwx`. From the VPS, blockstream.info ans
 hourly cap per IP), so two of three today means mempool.space and mempool.emzy.de agreeing. A
 header needs two explorers giving the same bytes; one that disagrees can't block two that agree.
 
-**Independent review (2026-12-01):** no way for a calendar or explorer to get a fake anchor
+**Separate-session review (2026-12-01):** no way for a calendar or explorer to get a fake anchor
 counted. Fixed from its findings: a merged proof is written only if it still parses within the
 limits (two answers fine alone could together break every later run); `anchor` keeps asking
 each calendar until its own branch reaches Bitcoin, so one calendar's bogus Bitcoin attestation
