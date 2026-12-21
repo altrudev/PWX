@@ -1,0 +1,20 @@
+# gitleaks config for PWX (CI runs it as a blocking check).
+# The six files below pin or test PUBLIC keys: 44-character Ed25519 public keys and one ML-DSA-65
+# public key. gitleaks' generic-api-key rule reads them as secrets. Only that rule is silenced,
+# only in these files; every other rule, including private-key rules, still applies to them.
+# Checked 2026-12-21 against the full history (128 commits): all 29 findings were public keys.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Pinned public keys and public test vectors"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = [
+  '''(^|/)spike/tests/vectors/pqx/key-events\.json$''',
+  '''(^|/)spike/loader/log-trust\.mjs$''',
+  '''(^|/)spike/log/public-witnesses\.json$''',
+  '''(^|/)spike/extension/config\.json$''',
+  '''(^|/)spike/loader/sw\.js$''',
+  '''(^|/)spike/local/release\.json$''',
+]
