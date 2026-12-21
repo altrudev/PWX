@@ -1,0 +1,13 @@
+{
+  "pwx": "0",
+  "id": "org.example.hellopq",
+  "name": "Hello PQ",
+  "version": "1.0.0",
+  "entry": "app/index.html",
+  "capabilities": {
+    "network": {
+      "connect": [],
+      "webrtc": "none"
+    }
+  }
+}

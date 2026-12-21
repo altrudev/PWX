@@ -3,6 +3,10 @@
 // file itself, computes the CSP itself, and holds this origin's own pin (app id, publisher key,
 // version). So even a loader that has been replaced can only install a genuine package from the
 // same publisher, never an older one, and never another app's code next to this app's data.
+// v1 (post-quantum hybrid) packages (PQX-03, decision D17): the loader hands over the two public keys
+// it resolved from the publisher's key history; this page checks both signatures with them itself
+// and pins the publisher and the two key IDs. Later packages must use the same keys. A v0 pin moves
+// to v1 only if the v1 package's Ed25519 key is the v0 key pinned here; and once v1, never back.
 // It works only inside a frame. Its CSP frame-ancestors (sent by the server and re-applied by
 // the service worker) lets only the loader frame it. Instructions arrive only on a
 // MessageChannel port the parent hands over; nothing is read from the URL.
@@ -40,16 +44,45 @@
     } finally { db.close(); }
   }
 
-  async function installPackage({ text, dev, guard }, loaderOrigin) {
+  const b64dec = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function verifyEither(text, keys, allowLoopbackHttp) {
+    const { verifyPackage, strictParse } = await lib;
+    let isV1 = false;
+    try { const p = strictParse(text); isV1 = p !== null && typeof p === "object" && !Array.isArray(p) && Object.hasOwn(p, "format"); } catch { isV1 = false; }
+    if (!isV1) return { ...(await verifyPackage(text, { allowLoopbackHttp })), v1: null };
+    if (!Array.isArray(keys) || keys.length !== 2) throw new Error("a v1 package needs the publisher's two public keys");
+    const handed = new Map();
+    for (const k of keys) {
+      if (!k || typeof k.kid !== "string" || typeof k.alg !== "string" || typeof k.key !== "string" || handed.has(k.kid)) throw new Error("bad public keys");
+      handed.set(k.kid, { alg: k.alg, key: k.key });
+    }
+    const { verifyPackageV1 } = await import("/__pwx/lib/pqx/package.mjs");
+    // Each key must hash to the key ID the signed statement names (checked in verifyPackageV1).
+    const r = await verifyPackageV1(text, { allowLoopbackHttp, resolveKey: async ({ kid, alg }) => { const k = handed.get(kid); return k && k.alg === alg ? b64dec(k.key) : null; } });
+    const ed = r.statement.keys.find((k) => k.alg === "ed25519");
+    return { manifest: { pwx: "1", ...r.app, publisher: r.publisher, files: r.statement.files }, files: r.files,
+      v1: { kids: r.statement.keys.map((k) => k.kid), ed25519: handed.get(ed.kid).key } };
+  }
+
+  async function installPackage({ text, dev, guard, keys }, loaderOrigin) {
     if (typeof text !== "string") throw new Error("expected a signed package");
-    const { verifyPackage, buildHeaders, cmpVersion, canonicalize, sha256 } = await lib;
+    const { buildHeaders, cmpVersion, canonicalize, sha256 } = await lib;
     await ready;
-    const { manifest, files } = await verifyPackage(text, { allowLoopbackHttp: dev === true && (await isTest) });
+    // Errors keep their full message (v0 "files: hash mismatch …", v1 "PQX_ERR_…: …").
+    const { manifest, files, v1 } = await verifyEither(text, keys, dev === true && (await isTest));
     const manifestHash = await sha256(new TextEncoder().encode(canonicalize(manifest)));
     const pin = await pinStore("readonly", (s) => s.get("app"));
     if (pin) {
       if (pin.id !== manifest.id) throw new Error(`this origin belongs to ${pin.id}, not ${manifest.id}`);
-      if (pin.publisher !== manifest.publisher) throw new Error("publisher changed");
+      if (v1) {
+        const same = pin.kids
+          ? pin.publisher === manifest.publisher && pin.kids.join(" ") === v1.kids.join(" ")
+          : pin.publisher === `ed25519:${v1.ed25519}`;            // v0 -> v1: the pinned key vouches for the switch
+        if (!same) throw new Error("publisher changed");
+      } else {
+        if (pin.kids) throw new Error("this app moved to post-quantum signatures; an older-format package can't replace it");
+        if (pin.publisher !== manifest.publisher) throw new Error("publisher changed");
+      }
       const order = cmpVersion(manifest.version, pin.version);
       if (order < 0) throw new Error(`${manifest.version} is older than installed ${pin.version}`);
       if (order === 0 && pin.manifestHash !== manifestHash) throw new Error(`version ${manifest.version} was already installed with different content`);
@@ -74,7 +107,8 @@
     // grants: what the runtime may hand the app, read from the manifest verified just above.
     // The renderer reads them here, so neither the loader nor the app can widen them.
     const grants = { storage: manifest.capabilities?.storage?.local === true };
-    await pinStore("readwrite", (s) => s.put({ id: manifest.id, publisher: manifest.publisher, version: manifest.version, manifestHash, grants, name: String(manifest.name ?? manifest.id).slice(0, 80) }, "app"));
+    await pinStore("readwrite", (s) => s.put({ id: manifest.id, publisher: manifest.publisher, version: manifest.version, manifestHash, grants, name: String(manifest.name ?? manifest.id).slice(0, 80),
+      ...(v1 ? { kids: v1.kids } : {}) }, "app"));
   }
 
   // Remove: erase everything the app left on this origin, so the origin can be reused safely.

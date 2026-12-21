@@ -10,7 +10,7 @@ problems=()
 npm test --silent > /tmp/pwx-all-unit.log 2>&1 || problems+=("unit tests (exit $?)")
 grep -E "^ℹ (pass|fail)" /tmp/pwx-all-unit.log
 
-for suite in run_strict run_notes run_app_install run_offline run_local run_loader_update run_a2hs run_trust run_receipt run_release_status run_log; do
+for suite in run_strict run_notes run_app_install run_offline run_local run_loader_update run_a2hs run_trust run_receipt run_release_status run_pqx_loader run_log; do
   log="/tmp/pwx-all-$suite.log"
   bash "tests/$suite.sh" > "$log" 2>&1; rc=$?
   echo "== $suite"; grep -E "^#####|: PASS|vault device: |update consent: |key history: |mirror: |: FAIL|^FAIL|PASS: no|FAIL: |tampered|blocked [0-9]|^ℹ (pass|fail)|^OK   Go|static log:" "$log"

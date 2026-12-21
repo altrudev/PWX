@@ -1,0 +1,13 @@
+{
+  "pwx": "0",
+  "id": "org.example.hello",
+  "name": "Hello",
+  "version": "2.0.0",
+  "entry": "app/index.html",
+  "capabilities": {
+    "network": {
+      "connect": [],
+      "webrtc": "none"
+    }
+  }
+}

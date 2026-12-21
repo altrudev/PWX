@@ -13,7 +13,9 @@ if ss -ltn 2>/dev/null | grep -qE '127\.0\.0\.(1|2):(8100|8110|9443)\b'; then
   echo "AUDIT ERROR: a port the audit needs (8100, 8110 or 9443) is already in use; stop the old server first" >&2; exit 2
 fi
 (cd "$SPIKE" && node tools/build-packages.mjs >/dev/null) && node build.mjs
-(cd "$SPIKE" && exec node server/serve.mjs) > /tmp/pwx-audit-serve.log 2>&1 &
+# Production mode (no test switches); PWX_DEV_LOG=1 only adds the dev log to the trusted logs, so the
+# post-quantum test packages' key-event proofs can be checked.
+(cd "$SPIKE" && PWX_DEV_LOG=1 exec node server/serve.mjs) > /tmp/pwx-audit-serve.log 2>&1 &
 S1=$!
 node attacker/server.mjs > /tmp/pwx-audit-attacker.log 2>&1 &
 S2=$!
