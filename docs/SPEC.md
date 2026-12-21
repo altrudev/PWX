@@ -194,7 +194,7 @@ launch:
 - Signed by a key the recovery key cut off, and logged after the cut-off: **refused**, at
   install and at every launch. The app's data stays on the device.
 - Signed by a key retired by an ordinary rotation, logged after it retired: **refused** too, so a
-  retired key that's stolen later can't publish (independent review, 2026-12-02).
+  retired key that's stolen later can't publish (separate-session review, 2026-12-02).
 - The release's logged time counts only if its receipt comes from the same log as the key
   history, and the receipt's entry must name the manifest's author. Otherwise it's treated as
   unlogged.

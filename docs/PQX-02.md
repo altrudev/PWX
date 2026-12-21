@@ -2,7 +2,7 @@
 
 **Project owner:** Valentyn Rukhaylo  
 **Date:** 2026-12-05  
-**Status:** **done**, 2026-12-05, after an independent review (all findings fixed; see below). Release 0.5.9 is signed with the new files; it isn't deployed because the loader doesn't use the provider yet.  
+**Status:** **done**, 2026-12-05, after a separate-session review (all findings fixed; see below). Release 0.5.9 is signed with the new files; it isn't deployed because the loader doesn't use the provider yet.  
 **Scope (PQX-MIGRATION.md section 10):** provider facade and primitive modules, capability flags,
 deterministic key IDs, stable error codes, the selected ML-DSA-65 implementation, provenance and a
 reproducible vendoring process. Nothing here changes what the loader accepts: the provider is wired
@@ -84,7 +84,7 @@ taken and exits non-zero on any failure. Checked: a normal run exits 0 (0 of 10 
 occupied port stops it (exit 2); scenarios that can't reach their servers fail (exit 1). The masked log
 is kept as `audit-masked-by-orphan-server.log`.
 
-### Independent review
+### Separate-session review
 
 A separate reviewer, given only the requirements, the diff and read access, found no way to get a
 false "valid" for a fixed input, and listed issues that are all fixed here:
