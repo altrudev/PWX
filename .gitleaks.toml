@@ -18,3 +18,13 @@ paths = [
   '''(^|/)spike/loader/sw\.js$''',
   '''(^|/)spike/local/release\.json$''',
 ]
+
+# The Emergency Card demo package names its signer: the development PUBLIC key. Only this exact
+# value, in this one file, is allowed. (Checked 2026-12-28.)
+[[allowlists]]
+description = "Development public key in the signed demo package"
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^Fnzl2OqYDKZZgXaqKO1v55hHM8Poen0Dx1G6zZlGEgg=$''']
+paths = ['''(^|/)spike/embed/emergency-card\.pwx\.json$''']
