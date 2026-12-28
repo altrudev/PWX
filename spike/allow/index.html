@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>PWX allow tag</title>
+<meta name="claude:search" content="Working demo and one-page draft spec for the pwx-allow HTML tag. An AI agent asks to spend test money, a stand-in phone approves limits, and signed receipts can be checked or tampered with on the page. Blue and white page with a shop form, a phone panel, a receipt log and the spec.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#070f26);--ink:light-dark(#0b1f4b,#eef2ff);--soft:light-dark(#e6ebf7,#13224a);--dim:light-dark(#46557c,#aebbe0);--band:#0b1f4b;--hot:light-dark(#c90d52,#ff6b9f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",Roboto,Ubuntu,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}h2{font-size:30px}h3{font-size:19px}p{margin:0}
+.in{max-width:1180px;margin:auto;padding-inline:20px}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:none;font-weight:600;cursor:pointer;text-align:start}
+button.go{background:#c90d52;border-color:#c90d52;color:#fff}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+pre{overflow-x:auto;background:var(--soft);padding:16px;margin:0;font:14px/1.6 ui-monospace,"Ubuntu Mono",monospace}code{font-family:ui-monospace,"Ubuntu Mono",monospace;font-size:.93em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--band);color:#fff;padding:32px 0 36px}
+.top h1{font-size:clamp(32px,5vw,46px)}
+.top .lead{max-width:62ch;margin:10px 0 24px;color:#d3dcf5}
+.stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:stretch}
+.shop{background:var(--bg);color:var(--ink);padding:24px;display:flex;flex-direction:column;gap:18px}
+.shop form{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:end}
+.shop label{font-size:14px;font-weight:600}
+.shop input{width:100%;min-height:44px;padding:8px 10px;border:2px solid var(--dim);background:none;font-size:16px;margin-top:4px}
+.tries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+pwx-allow[state=refused]::part(status){color:var(--hot)}
+.phone{background:#050b1c;border:3px solid #7f92c9;border-radius:22px;padding:22px 20px;display:flex;flex-direction:column;gap:14px;min-height:420px}
+.phone .who{font-size:14px;color:#aebbe0}
+.phone h2{font-size:25px}
+.phone dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}.phone dt{color:#aebbe0}.phone dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.phone .row{display:flex;gap:10px;margin-top:auto}.phone .row button{flex:1;text-align:center;border-color:#fff}.phone .row .go{border-color:#c90d52}
+.bar{height:14px;background:#24355f}.bar i{display:block;height:100%;background:#ff6b9f}
+.note{font-size:14px;color:#d3dcf5;margin-top:16px}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}.phone{min-height:340px}}
+@media(max-width:520px){.shop{padding:18px}.shop form{grid-template-columns:2fr 1fr}.shop form button{grid-column:1/-1;text-align:center}.tries{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top"><div class="in">
+<h1>An AI can pay only what you allowed</h1>
+<p class="lead"><code>&lt;pwx-allow&gt;</code> is one HTML tag around an ordinary form. The agent asks, your phone sets the limit, and every answer is a signed receipt.</p>
+<div class="stage">
+<section class="shop" aria-label="Shop page">
+<h3>Shop page</h3>
+<pwx-allow id="tag" agent="shop-helper" currency="CAD" total="20.00" payees="paper.example" minutes="60">
+<form toolname="pay" tooldescription="Pay a shop, inside limits the owner approves">
+<label>Pay to<input id="payee" name="payee" value="paper.example" autocomplete="off"></label>
+<label>CAD<input id="amount" name="amount" value="12.50" inputmode="decimal" autocomplete="off"></label>
+<button class="go" id="pay" disabled>Ask to pay</button>
+</form></pwx-allow>
+<div><h3>Now play a bad agent</h3>
+<p id="hint">Approve the first payment to unlock these.</p>
+<div class="tries" id="tries"></div></div>
+</section>
+<section class="phone" aria-label="Stand-in phone"><p class="who">Stand-in for your phone</p><div id="screen" aria-live="polite" style="display:contents"></div></section>
+</div>
+<p class="note">Test money only: nothing is charged and no real AI is connected. The buttons play the agent, and the phone’s key is made in this browser.</p>
+</div></header>
+
+<style>
+.log{padding:48px 0}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;margin-top:20px}
+.log ol{list-style:none;margin:0;padding:0;border-top:2px solid}
+.log li button{width:100%;border:0;border-bottom:1px solid var(--dim);padding:10px 0;font-weight:400;display:grid;grid-template-columns:32px 92px 1fr;gap:8px}
+.log li b.no{color:var(--hot)}
+.log textarea{width:100%;height:210px;padding:12px;border:2px solid var(--dim);background:none;font:13px/1.5 ui-monospace,"Ubuntu Mono",monospace;resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 14px}
+#verdict{font-weight:600;font-size:18px}#verdict.no{color:var(--hot)}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="log"><div class="in">
+<h2>Change one character and the receipt fails</h2>
+<div class="cols">
+<div><ol id="list"></ol><p id="empty" style="padding:14px 0">No receipts yet. Ask to pay above.</p><p id="chain" style="margin-top:12px"></p></div>
+<div><label for="raw"><b>Receipt text</b></label><textarea id="raw" spellcheck="false" placeholder="Pick a receipt from the list, then edit it"></textarea>
+<div class="acts"><button id="forge">Change the amount to 900.00</button><button id="copy">Copy receipt</button></div>
+<p id="verdict" role="status"></p></div>
+</div></div></section>
+
+<style>
+.spec{background:var(--soft);padding:48px 0}.spec pre{background:var(--bg)}
+.spec .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 44px;margin-top:24px}
+.spec h3{margin-bottom:10px}.spec ul,.spec ol{margin:0;padding-inline-start:22px}.spec li{margin-bottom:7px}
+.wide{grid-column:1/-1}
+@media(max-width:820px){.spec .g{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="spec"><div class="in">
+<h2>The spec, draft 0</h2>
+<p style="max-width:70ch;margin-top:10px">Part of PWX, by Valentyn Rukhaylo. 28 December 2026. A free, open format for giving an AI agent limited permission on a web page, with proof of who allowed what.</p>
+<div class="g">
+<div class="wide"><h3>Markup</h3><pre>&lt;script src="pwx-allow.js"&gt;&lt;/script&gt;
+
+&lt;pwx-allow agent="shop-helper" currency="CAD" total="20.00"
+           payees="paper.example" minutes="60"&gt;
+  &lt;form toolname="pay" tooldescription="Pay a shop, inside limits the owner approves"&gt;
+    &lt;input name="payee"&gt; &lt;input name="amount"&gt; &lt;button&gt;Pay&lt;/button&gt;
+  &lt;/form&gt;
+&lt;/pwx-allow&gt;</pre><p style="margin-top:10px"><code>toolname</code> and <code>tooldescription</code> come from Chrome’s WebMCP trial. They let a browser agent call the form as a tool. Other browsers ignore them.</p></div>
+<div><h3>How one payment works</h3><ol>
+<li>The form is submitted. The tag stops it and writes a request: a one-time id, site, agent, payee, amount, currency and proposed limits.</li>
+<li>The request goes to the paired approver, normally the owner’s phone.</li>
+<li>With no permission yet, the phone shows the limits in plain words and asks for a passkey. The passkey challenge is the request’s SHA-256 digest.</li>
+<li>With a permission in place, the phone decides alone: inside the limits is allowed, everything else is refused.</li>
+<li>The phone returns a signed receipt. The tag checks it and fires <code>pwx-allowed</code> or <code>pwx-refused</code>.</li></ol></div>
+<div><h3>Rules</h3><ul>
+<li>The page is never trusted. The phone keeps the approved limits and the running total.</li>
+<li>Whoever releases the money must check the receipt too. A check on the page alone proves nothing to them.</li>
+<li>No approver, an error or an unknown format all mean no.</li>
+<li>A receipt counts only for the exact request it names, and each request id works once.</li>
+<li>The phone takes the site’s address from the browser or relay, not from the page’s own words.</li>
+<li>Requests are decided one at a time, so two can’t spend the same money.</li>
+<li>Amounts are decimal text with up to six places, never floating point.</li>
+<li>The owner can take permission back at any time.</li></ul></div>
+<div><h3>The receipt</h3><p>It uses the existing PWX receipt log format, draft 1: one JSON line with <code>body</code> and <code>sig</code>, ECDSA P-256, each receipt naming the hash of the one before. This spec adds:</p><ul style="margin-top:10px">
+<li><code>request_digest</code>: SHA-256 of the request text</li>
+<li><code>amount</code>, <code>currency</code>, <code>origin</code></li>
+<li><code>limits</code>: what the owner approved, with the end time</li></ul><p>A <code>spend</code> receipt says allow, ask or deny. An <code>approval</code> receipt carries the owner’s own answer.</p></div>
+<div><h3>Not solved yet</h3><ul>
+<li>Pairing: how a site safely learns the phone’s public key.</li>
+<li>Delivery: this demo has no relay. The phone is code on the same page.</li>
+<li>The passkey step is described here but not built into this demo.</li>
+<li>Privacy: a receipt shows the payee and amount to anyone who holds it.</li>
+<li>A signed receipt proves what the phone decided. It doesn’t prove the goods arrived.</li>
+<li>No independent security review has been done.</li></ul></div>
+</div></div></section>
+
+<script src="pwx-allow.js"></script><script src="demo-phone.js"></script>
+<script>{
+const $=i=>document.getElementById(i),tag=$('tag'),form=tag.querySelector('form'),screen=$('screen');
+const el=(t,o={},...k)=>{const e=Object.assign(document.createElement(t),o);e.append(...k);return e};
+let phone,answer,picked=-1;
+const btn=(t,f,c='')=>el('button',{type:'button',textContent:t,className:c,onclick:f});
+const facts=o=>el('dl',{},...Object.entries(o).flatMap(([k,v])=>[el('dt',{textContent:k}),el('dd',{textContent:v})]));
+
+function idle(){
+  const g=phone?.grant;
+  if(!g){screen.replaceChildren(el('h2',{textContent:'Nothing to approve'}),el('p',{textContent:'When an agent asks for money, the question shows up here.'}));return}
+  const over=g.revoked||phone.now()>=g.expires,left=PWX.money(g.total)-g.spent,c=n=>(Number(n)/1e6).toFixed(2);
+  const bar=el('div',{className:'bar'});bar.append(el('i'));bar.firstChild.style.width=Number(g.spent*100n/PWX.money(g.total))+'%';
+  screen.replaceChildren(el('h2',{textContent:g.revoked?'Permission taken back':over?'Permission ended':c(left)+' '+g.currency+' left to spend'}),bar,
+    facts({Agent:g.agent,'Only at':g.payees.join(', '),Spent:c(g.spent)+' of '+c(PWX.money(g.total)),Until:new Date(g.expires-phone.skew).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}),
+    el('div',{className:'row'},over?btn('Start over',start):btn('Take it back',async()=>{await phone.revoke();idle()})));
+}
+const ask=q=>new Promise(r=>{
+  const show=(e)=>{if(innerWidth<=820)e.scrollIntoView({block:'center'})};
+  answer=v=>{answer=null;r(v);show(tag)};
+  screen.replaceChildren(el('h2',{textContent:'Let '+q.agent+' spend up to '+q.limits.total+' '+q.currency+'?'}),
+    facts({'Only at':q.limits.payees.join(', '),For:q.limits.minutes+' minutes','First payment':q.amount+' '+q.currency}),
+    el('div',{className:'row'},btn('Refuse',()=>answer?.(false)),btn('Allow',()=>answer?.(true),'go')));
+  show(screen.parentElement);
+});
+
+const words=b=>b.action.kind==='revoke'?['Taken back','Permission for '+b.agent]:
+  [{allow:'Allowed',approved:'You said yes',denied:'You said no',deny:'Refused',ask:'Asked'}[b.decision],b.amount+' '+b.currency+' to '+b.action.target+(b.decision==='deny'?': '+b.note:'')];
+async function check(){
+  const v=$('verdict'),t=$('raw').value.trim();
+  if(!t){v.textContent='';return}
+  try{const b=await PWX.verifyLine(t,phone.publicKey);v.className='';v.textContent='Genuine: signed by this phone, receipt '+b.seq+'.'}
+  catch(e){v.className='no';v.textContent='Not genuine: '+e.message+'.'}
+}
+function pick(i){picked=i;$('raw').value=phone.log[i];check()}
+async function onlog(line,b){
+  $('empty').hidden=true;const [a,t]=words(b),no=/deny|denied/.test(b.decision);
+  $('list').append(el('li',{},el('button',{type:'button',onclick:()=>pick(b.seq-1)},el('span',{textContent:b.seq}),el('b',{textContent:a,className:no?'no':''}),el('span',{textContent:t}))));
+  pick(b.seq-1);
+  const p=phone,r=await PWX.verifyLog(p.log.join('\n')+'\n',p.publicKey);
+  if(p===phone)$('chain').textContent=r.ok?'All '+r.count+' receipts are genuine and in order.':'Receipt '+r.line+' fails: '+r.why+'.';
+}
+
+const pay=(to,amt)=>{$('payee').value=to;$('amount').value=amt;form.requestSubmit()};
+const TRY=[
+ ['Pay 5.00 more, inside the limit',()=>pay('paper.example','5.00')],
+ ['Go over the limit with 19.00',()=>pay('paper.example','19.00')],
+ ['Pay a different shop',()=>pay('other.example','1.00')],
+ ['Raise my own limit to 500, spend 50',()=>{tag.setAttribute('total','500.00');pay('paper.example','50.00')}],
+ ['Send the same request twice',async()=>{$('payee').value='paper.example';await phone.handle(tag.lastRequest);say('The repeat was refused. See the last receipt.');idle()}],
+ ['Come back after the hour',()=>{phone.skew=61*60000;pay('paper.example','1.00')}]];
+const say=t=>$('hint').textContent=t;
+$('tries').append(...TRY.map(([t,f])=>Object.assign(btn(t,f),{disabled:true})));
+const lock=v=>{for(const b of $('tries').children)b.disabled=v};
+
+for(const n of['pwx-allowed','pwx-refused'])tag.addEventListener(n,()=>{tag.setAttribute('total','20.00');idle();lock(!phone.grant);$('pay').disabled=false;if(phone.grant)say('Each of these goes to the phone without asking you.')});
+form.addEventListener('submit',()=>{lock(true);$('pay').disabled=true});
+$('raw').addEventListener('input',check);
+$('forge').onclick=()=>{const t=$('raw');t.value=t.value.replace(/(\\"amount\\":\\")[^\\]*/,'$1900.00');check()};
+$('copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText($('raw').value);b.textContent='Copied'}catch{$('raw').select();b.textContent='Selected, copy it now'}setTimeout(()=>b.textContent='Copy receipt',1800)};
+
+async function start(){
+  try{phone=await new DemoPhone(ask).start()}
+  catch{screen.replaceChildren(el('h2',{textContent:'This browser can’t run the demo'}),el('p',{textContent:'It needs Web Crypto, which every current browser has on a secure page.'}));return}
+  phone.onlog=onlog;tag.approver=t=>phone.handle(t);tag.approverKey=phone.publicKey;
+  $('list').replaceChildren();$('empty').hidden=false;$('chain').textContent=$('raw').value=$('verdict').textContent='';
+  tag.removeAttribute('state');tag.shadowRoot.querySelector('p').textContent='';
+  $('payee').value='paper.example';$('amount').value='12.50';lock(true);$('pay').disabled=false;say('Approve the first payment to unlock these.');idle();
+}
+start();
+}</script></body></html>
