@@ -222,6 +222,15 @@ The loader installs, keeps and launches apps.
 - **Install consent:** before every install or update, the loader shows the app's name, version,
   capabilities and a short **publisher fingerprint**. Nothing installs without a click.
 - **Sideloading:** a `.pwx` file from disk installs through the same verification and consent.
+- **App links ("Keep this app"):** `<loader>/#app=<package>` carries a whole signed package,
+  base64url, after the `#`, which browsers never send to a server (`lib/pwx-link.mjs`; up to
+  1,000,000 characters). The loader contacts nobody, and its CSP is unchanged. The package goes
+  through the same checks as any install. The consent screen says which website sent the user,
+  from the browser's referrer: a site can hide itself, but can't name another. The Install button
+  works only for a real click, after the page has been in view for a second. If that version is
+  already installed the link opens it and writes nothing. The link leaves the address once the
+  user decides. On iPhone, a home-screen copy of an app installed this way can't fetch it again by
+  itself, because each home-screen app has its own storage.
 - **Home screen (hosted tier):** each installed app has its own home address, `/app/<id>/`. The
   loader's service worker gives that page the app's own install manifest (`id`, `scope` and
   `start_url` under `/app/<id>/`), name and icons, made on the device from the library. Once an

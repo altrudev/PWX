@@ -7,6 +7,7 @@ import { launchSealed, eraseAppData } from "/sealed.mjs";
 import { keyVerdict } from "/lib/pwx-keys.mjs";
 import { diffAccess } from "/lib/pwx-capdiff.mjs";
 import { ensureUnlocked, lock as lockVault, isUnlocked as vaultUnlocked, storeOp } from "/vault.mjs";
+import { packageFromHash, senderFrom } from "/lib/pwx-link.mjs";
 import { checkStatus, statusFor, sameHistory } from "/lib/pwx-status.mjs";
 
 const LOADER = location.origin;
@@ -380,9 +381,9 @@ function showLines(lines) {
 // An update that asks for more than the installed version (docs/CAPABILITIES.md, phase 1): the
 // new access comes first, and needs its own yes, even in test builds. Saying no keeps the
 // installed version, which goes on working. Both manifests are verified ones.
-function confirmWiderUpdate(manifest, existing, diff) {
+function confirmWiderUpdate(manifest, existing, diff, link = null) {
   const name = manifest.name ?? manifest.id;
-  showLines([`${name} ${manifest.version} wants new access:`, ...diff.added.map((l) => `${l.text} (new)`),
+  showLines([`${name} ${manifest.version} wants new access:`, ...linkLines(link), ...diff.added.map((l) => `${l.text} (new)`),
     diff.kept.length ? `Everything else is the same as ${existing.version}.` : `${existing.version} had none of this.`,
     ...diff.removed.map((l) => `No longer: ${l.text.replace(/^Can /, "can ")}`)]);
   $("consent").classList.add("wider");
@@ -391,6 +392,7 @@ function confirmWiderUpdate(manifest, existing, diff) {
   return new Promise((resolve) => {
     const yes = Object.assign(document.createElement("button"), { id: "update-allow", className: "btn primary", type: "button", textContent: `Allow and update to ${manifest.version}` });
     const no = Object.assign(document.createElement("button"), { id: "update-keep", className: "btn", type: "button", textContent: `Keep ${existing.version}` });
+    if (link) guardLinkButton(yes);
     yes.addEventListener("click", (e) => { if (e.isTrusted) resolve(true); });
     no.addEventListener("click", () => resolve(false), { once: true });
     $("consent").append(yes, " ", no);
@@ -398,15 +400,29 @@ function confirmWiderUpdate(manifest, existing, diff) {
   }).finally(() => $("consent").classList.remove("wider"));
 }
 
-// Consent is a decision: nothing is installed until the user confirms (test builds auto-confirm).
-function confirmInstall(manifest, fp, existing, log) {
-  showLines([existing ? `Update from ${existing.version}` : "Install this app?", ...describe(manifest, fp, log)]);
+// An app that came in a link (main): any website could have sent the user here, so say who did.
+const linkLines = (link) => (link ? [link.from ? `The website ${link.from} sent you this app.` : "A link brought you this app. It didn't say which website it came from.",
+  "PWX hasn't reviewed it. Install it only if you trust who gave it to you."] : []);
+// ...and its button stays off until the page has been in view for a moment, so the second half of
+// a double-click on that website can't land on it. Only a real click counts.
+function guardLinkButton(btn) {
+  btn.disabled = true;
+  let t = null;
+  const wait = () => { clearTimeout(t); btn.disabled = true; if (document.visibilityState === "visible") t = setTimeout(() => { btn.disabled = state.locked === true; }, 1000); };
+  document.addEventListener("visibilitychange", wait); wait();
+}
+
+// Consent is a decision: nothing is installed until the user confirms (test builds auto-confirm,
+// except for links).
+function confirmInstall(manifest, fp, existing, log, link = null) {
+  showLines([existing ? `Update from ${existing.version}` : "Install this app?", ...linkLines(link), ...describe(manifest, fp, log)]);
   state.phase = "consent";
-  if (TEST) return Promise.resolve(true);
+  if (TEST && !link) return Promise.resolve(true);
   return new Promise((resolve) => {
     const yes = Object.assign(document.createElement("button"), { id: "install-confirm", className: "btn", type: "button", textContent: existing ? "Update" : "Install" });
     const no = Object.assign(document.createElement("button"), { id: "install-cancel", className: "btn", type: "button", textContent: "Cancel" });
-    yes.addEventListener("click", () => resolve(true), { once: true });
+    if (link) guardLinkButton(yes);
+    yes.addEventListener("click", (e) => { if (!link || e.isTrusted) resolve(true); });
     no.addEventListener("click", () => resolve(false), { once: true });
     $("consent").append(yes, " ", no);
     status("Review this app before installing it.");
@@ -426,7 +442,7 @@ function waitFor(type, from) {
 // Install: verify, ask, then keep the signed package locally. The first install pins the
 // publisher key; later versions must come from the same key, never go backwards, and a
 // version number can't be reused for different content.
-async function install(text, source = null) {
+async function install(text, source = null, link = null) {
   if (state.locked) throw new PwxError("loader", "this loader is locked");
   const { manifest } = await verifyPackage(text, { allowLoopbackHttp: dev });
   const hash = await manifestHash(manifest);
@@ -439,6 +455,9 @@ async function install(text, source = null) {
     if (order === 0 && prev !== hash) throw new PwxError("rollback", `version ${manifest.version} was already installed with different content`);
   }
   const unchanged = existing && existing.version === manifest.version;
+  // A link to an app that's already here just opens it. Nothing is written: otherwise any website
+  // could swap the stored copy for one without its public-log receipt, with no question asked.
+  if (unchanged && link) return existing.id;
   const log = (state.logStatus = await logStatus(text, manifest));
   // A package signed by any key but its author's own needs the author's key history: get the
   // newest list first if this device has none from today.
@@ -453,12 +472,12 @@ async function install(text, source = null) {
   if (!kv.ok) throw new PwxError("signature", `this package can't be trusted: ${kv.reason}`);
   const diff = existing && !unchanged ? diffAccess(strictParse(strictParse(existing.text).manifest), manifest) : null;
   if (diff?.added.length) {
-    if (!(await confirmWiderUpdate(manifest, existing, diff))) {
+    if (!(await confirmWiderUpdate(manifest, existing, diff, link))) {
       state.updateDeclined = manifest.version;
       status(`Kept ${existing.name} ${existing.version}. Version ${manifest.version} wasn't installed.`);
       return existing.id; // the installed version opens as before
     }
-  } else if (!unchanged && !(await confirmInstall(manifest, await fingerprint(manifest.publisher), existing, log))) {
+  } else if (!unchanged && !(await confirmInstall(manifest, await fingerprint(manifest.publisher), existing, log, link))) {
     throw new PwxError("loader", "install cancelled");
   }
   await library.put({ ...(existing ?? {}), id: manifest.id, name: manifest.name ?? manifest.id, version: manifest.version,
@@ -830,8 +849,32 @@ function showA2hsGuide() {
 }
 showA2hsGuide();
 
+// "Keep this app": <loader>/#app=<package> (lib/pwx-link.mjs). The link stays in the address until
+// the user decides, so a reload in between asks again; then it goes, so it can't ask twice.
+const isLink = () => location.pathname === "/" && !location.search && location.hash.startsWith("#app=");
+const dropLink = () => { if (location.hash.startsWith("#app=")) history.replaceState(history.state, "", location.pathname + location.search); };
+addEventListener("hashchange", () => { if (isLink()) location.reload(); });
+async function openLink() {
+  const link = { from: senderFrom(document.referrer, LOADER) };
+  state.link = link;
+  let id;
+  try {
+    status("Checking the app in this link…");
+    id = await install(packageFromHash(location.hash), null, link);
+  } catch (err) {
+    dropLink();
+    if (err.message !== "loader: install cancelled") throw err;
+    $("consent").hidden = true;
+    await showLibrary();
+    return status("Not installed. Nothing was kept.");
+  }
+  dropLink();
+  return launch(id);
+}
+
 async function main() {
   await loaderReady;
+  if (isLink()) return openLink();
   if (!params.get("pkg") && !params.get("open") && !appHome) refreshStatus({ force: test("check") === "now" }).then((s) => { state.statusCheckedAt = s?.checkedAt ?? null; });
   const name = params.get("pkg"), open = appHome ?? params.get("open");
   if (appHome && !(await library.get(appHome))) {

@@ -16,11 +16,14 @@ const start = 'new Worker(toDataUrl(prelude + "\\n;\\n" + d.code))';
 if (runtime.split(start).length !== 2) throw new Error("loader/sealed-runtime.js starts its worker differently now; update this build");
 const blobRuntime = runtime.replace(start, () => 'new Worker(URL.createObjectURL(new Blob([prelude + "\\n;\\n" + d.code], { type: "text/javascript" })))');
 const js = (s) => JSON.stringify(s).replace(/</g, "\\u003c");
+const link = read("../lib/pwx-link.mjs").replace(/^import .*$/m, "").replace(/^export (?=(async )?(function|class|const) ?)/gm, "");
+if (/^\s*(export|import)\b/m.test(link)) throw new Error("lib/pwx-link.mjs has an import or export this build doesn't handle");
 const text = (p) => js(read(p));
 const out = `/* <pwx-app>: runs signed PWX apps in a web page. Built by spike/embed/build.mjs; don't edit. Apache-2.0. */
 (() => {
 if (customElements.get("pwx-app")) return;
 ${verify}
+${link}
 const RUNTIME = ${js(runtime)};
 const RUNTIME_BLOB = ${js(blobRuntime)};
 const STYLE = ${text("../loader/sealed.css")};

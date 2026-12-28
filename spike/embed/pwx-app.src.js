@@ -1,4 +1,4 @@
-// <pwx-app src="card.pwx.json" publisher="ed25519:..."></pwx-app>
+// <pwx-app src="card.pwx.json" publisher="ed25519:..." keep="https://pwx.example"></pwx-app>
 // Checks a signed PWX package and runs it, sealed, inside any web page. build.mjs puts the PWX
 // verifier (lib/pwx-verify.mjs) and the loader's sealed runtime in front of this, unchanged:
 // verifyPackage, sha256, RUNTIME, RUNTIME_BLOB and STYLE come from there.
@@ -11,12 +11,12 @@ const SHELL = `<style>
 *{box-sizing:border-box}p,ul{margin:0}ul{padding:0;list-style:none}
 .head{padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
 .head div{min-width:0}b{font-size:1.1em}small{font-size:14px;overflow-wrap:anywhere}
-button{font:inherit;font-weight:600;color:inherit;min-height:44px;padding:8px 14px;border:2px solid;background:none;cursor:pointer}
-button:focus-visible{outline:3px solid;outline-offset:2px}
+button,a{font:inherit;font-weight:600;color:inherit;min-height:44px;padding:8px 14px;border:2px solid;background:none;cursor:pointer}
+a{display:inline-flex;align-items:center;text-decoration:none}button:focus-visible,a:focus-visible{outline:3px solid;outline-offset:2px}
 iframe{display:block;width:100%;border:0;border-block:2px solid}
-.can{padding:10px 14px;font-size:14px}.stop{padding:14px;font-weight:600}
+.can{padding:10px 14px;font-size:14px}.stop{padding:14px;font-weight:600}.go{display:flex;flex-wrap:wrap;gap:8px}
 [hidden]{display:none!important}</style>
-<div class="head"><div><b id="name">Checking the app</b><br><small id="who"></small></div><button id="run" type="button" hidden>Try it here</button></div>
+<div class="head"><div><b id="name">Checking the app</b><br><small id="who"></small></div><div class="go"><button id="run" type="button" hidden>Try it here</button><a id="keep" target="_blank" rel="noopener" referrerpolicy="origin" hidden>Keep this app</a></div></div>
 <div id="stage"></div><p class="stop" id="stop" role="alert" hidden></p><ul class="can" id="can"></ul>`;
 
 const frameCsp = async (runtime, scheme) => ["default-src 'none'", `script-src '${await sha256(utf8.encode(runtime))}'`, `style-src '${await sha256(utf8.encode(STYLE))}'`,
@@ -49,9 +49,18 @@ function memoryStore() {
   };
 }
 
+// A link that opens PWX with this exact package in it. The package is after the "#", which is
+// never sent to a server. PWX checks it again and asks before keeping it.
+function keepLink(loader, text) {
+  let u; try { u = new URL(loader); } catch { return null; }
+  if (u.protocol !== "https:" && u.hostname !== "127.0.0.1") return null;
+  const hash = hashForPackage(text);
+  return hash.length - 5 > LINK_MAX ? null : `${u.origin}/${hash}`;
+}
+
 customElements.define("pwx-app", class extends HTMLElement {
   #turn = 0; #app = null; #stopListening = null;
-  static observedAttributes = ["src", "publisher"];
+  static observedAttributes = ["src", "publisher", "keep"];
   connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: "open" }).innerHTML = SHELL; this.#$("run").onclick = () => this.run(); this.#fetch(); }
   disconnectedCallback() { this.#turn++; this.#close(); }
   attributeChangedCallback(_, a, b) { if (this.isConnected && this.shadowRoot && a !== b) this.#fetch(); }
@@ -72,7 +81,7 @@ customElements.define("pwx-app", class extends HTMLElement {
   // Checks a package given as text. Resolves to true when it's safe to offer.
   async load(text) {
     const turn = ++this.#turn;
-    this.#close(); this.#app = null; this.#$("run").hidden = true; this.#$("stop").hidden = true; this.#$("can").replaceChildren();
+    this.#close(); this.#app = null; this.#$("run").hidden = this.#$("keep").hidden = true; this.#$("keep").removeAttribute("href"); this.#$("stop").hidden = true; this.#$("can").replaceChildren();
     try {
       if (text.length > MAX) throw new Error("the app file is too big");
       const pin = this.getAttribute("publisher");
@@ -86,10 +95,12 @@ customElements.define("pwx-app", class extends HTMLElement {
       this.#$("who").textContent = `Signature checked. Signer ${print}${pin ? ", as this page expects" : ", not one this page named"}`;
       this.#$("can").replaceChildren(...[
         "It can't go online, use the camera or read this page.",
-        caps.storage?.local ? "Here, what you type is forgotten when you leave, and this page could read it. Open the app in PWX to use it for real." : "It keeps nothing.",
+        caps.storage?.local ? `Here, what you type is forgotten when you leave, and this page could read it. ${this.hasAttribute("keep") ? "Press Keep this app" : "Open the app in PWX"} to use it for real.` : "It keeps nothing.",
         (caps.network?.connect?.length || wants.length) ? `In PWX it also asks for: ${[...(caps.network?.connect ?? []), ...wants].join(", ")}.` : null,
       ].filter(Boolean).map((t) => Object.assign(document.createElement("li"), { textContent: t })));
       this.#$("run").hidden = false;
+      const href = this.hasAttribute("keep") ? keepLink(this.getAttribute("keep"), text) : null;
+      if (href) { this.#$("keep").href = href; this.#$("keep").hidden = false; }
       this.setAttribute("state", "checked");
       this.dispatchEvent(new CustomEvent("pwx-checked", { bubbles: true, detail: { manifest: m } }));
       if (this.hasAttribute("open")) await this.run();
@@ -98,7 +109,7 @@ customElements.define("pwx-app", class extends HTMLElement {
   }
 
   #refuse(e) {
-    this.#close(); this.#app = null; this.#$("run").hidden = true;
+    this.#close(); this.#app = null; this.#$("run").hidden = this.#$("keep").hidden = true; this.#$("keep").removeAttribute("href");
     const why = { signature: "the signature isn't right, or it's signed by someone else", files: "a file inside it was changed", manifest: "its description isn't valid", json: "the file is damaged", package: "it isn't a PWX app" }[e.code] ?? e.message;
     this.#$("name").textContent = "This app was stopped"; this.#$("who").textContent = ""; this.#$("can").replaceChildren();
     this.#$("stop").textContent = `It didn't run, because ${why}.`; this.#$("stop").hidden = false;

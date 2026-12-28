@@ -122,7 +122,7 @@ Chrome and Edge on desktop only (not Firefox, not Safari, not phones). So PWX us
 | --- | --- |
 | Installed PWX shell registers `.pwx` (File Handling API) | Chrome and Edge on desktop |
 | `pwx-local` or ALTRU OS registers `.pwx` with the operating system | Windows, macOS, Linux, Android |
-| Links such as `…/open#<package>` open in the shell | every browser, iPhone included |
+| Links such as `…/#app=<package>` open in the shell (built, SPEC.md section 5) | every browser, iPhone included |
 | **A self-opening .pwx** | every desktop browser |
 
 **Self-opening file:** a `.pwx` that is also a valid HTML page. It holds the signed package and a
