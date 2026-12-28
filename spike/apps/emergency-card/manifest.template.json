@@ -1,0 +1,12 @@
+{
+  "pwx": "0",
+  "id": "dev.altru.emergency-card",
+  "name": "Emergency Card",
+  "version": "0.1.0",
+  "runtime": "strict",
+  "entry": "app/main.js",
+  "capabilities": {
+    "network": { "connect": [], "webrtc": "none" },
+    "storage": { "local": true }
+  }
+}
