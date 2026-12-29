@@ -1,0 +1,25 @@
+{
+  "name": "pwx-mcp",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "PWX tools for AI assistants: write, check, try and prepare a sealed app. A person signs it.",
+  "bin": {
+    "pwx-mcp": "server.mjs",
+    "pwx-sign": "sign.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/mcp.test.mjs"
+  },
+  "author": "Valentyn Rukhaylo (Altru) <https://altru.dev>",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "playwright-core": "1.66.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/sdk": "1.32.3"
+  }
+}
