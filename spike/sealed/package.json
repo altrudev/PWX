@@ -1,0 +1,23 @@
+{
+  "name": "pwx-sealed-spike",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "PWX sealed works: escrow spike. Test money only.",
+  "scripts": {
+    "test": "node --test test/escrow.test.mjs"
+  },
+  "author": "Valentyn Rukhaylo (Altru) <https://altru.dev>",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@foundry-rs/anvil": "1.7.1",
+    "solc": "0.8.36",
+    "viem": "2.58.16"
+  },
+  "allowScripts": {
+    "@foundry-rs/anvil@1.7.1": true
+  },
+  "overrides": {
+    "tmp": "0.2.7"
+  }
+}
