@@ -1,0 +1,22 @@
+ℹ pass 136
+ℹ fail 0
+== trust
+chromium 159.0.8154.6: PASS (18/18)
+webkit 27.2: PASS (18/18)
+== pqx_loader
+chromium 159.0.8154.6: PASS (17/17)
+firefox 159.0: PASS (17/17)
+webkit 27.2: PASS (17/17)
+== local
+chromium 159.0.8154.6: PASS (6/6)
+firefox 159.0: PASS (6/6)
+webkit 27.2: PASS (6/6)
+== loader_update
+chromium 159.0.8154.6: PASS (19/19)
+firefox 159.0: PASS (19/19)
+webkit 27.2: PASS (19/19)
+== audit
+exploited 0 of 12
+exploited 0 of 12
+exploited 0 of 12
+EXIT=0

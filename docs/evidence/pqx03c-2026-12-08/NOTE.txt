@@ -1,0 +1,2 @@
+Firefox printed no result in the first combined run_trust on 0.5.21 (a hang ended by its timeout);
+two reruns passed 18/18 (this folder holds the second full run_trust).

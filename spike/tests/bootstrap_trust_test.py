@@ -69,6 +69,32 @@ def main():
 
             r = push({"type": "install", "text": pk["newer"]})
             check("accepted: newer genuine version from the same publisher", r.get("type") == "installed", str(r)[:90])
+
+            # Post-quantum (v1) packages, PQX-03c / D17: a hijacked loader hands over keys of its choosing.
+            q = pk["pq"]
+            def pq(name, origin2=None):
+                m = {"type": "install", "text": q[name]["text"]}
+                if "keys" in q[name]: m["keys"] = q[name]["keys"]
+                return page.evaluate(PUSH, [origin2 or origin, m])
+            o2, o3 = "http://127.0.0.1:8111", "http://127.0.0.1:8112"
+            r = pq("noKeys", o2)
+            check("v1 refused: no public keys handed over", r.get("type") == "install-failed" and "two public keys" in r.get("error", ""), str(r)[:120])
+            r = pq("wrongKeys", o2)
+            check("v1 refused: keys that don't hash to the signed key IDs", r.get("type") == "install-failed" and "PQX_ERR_REVOKED_OR_UNTRUSTED" in r.get("error", ""), str(r)[:120])
+            r = pq("genuine", o2)
+            check("v1 accepted on a fresh origin with the publisher's keys (pinned)", r.get("type") == "installed", str(r)[:120])
+            r = pq("thief", o2)
+            check("v1 refused: a newer version validly signed by other keys under the same publisher name", r.get("type") == "install-failed" and "publisher changed" in r.get("error", ""), str(r)[:120])
+            r = pq("v0Same", o2)
+            check("refused: an older-format (v0) package for an origin pinned to v1", r.get("type") == "install-failed" and "post-quantum" in r.get("error", ""), str(r)[:120])
+            r = pq("helloV0", o3)
+            check("v0 Hello installed on a third origin (pins the v0 key)", r.get("type") == "installed", str(r)[:120])
+            r = pq("upOther", o3)
+            check("v0 -> v1 refused when the v1 Ed25519 key isn't the pinned v0 key", r.get("type") == "install-failed" and "publisher changed" in r.get("error", ""), str(r)[:120])
+            r = pq("helloUp", o3)
+            check("v0 -> v1 accepted when the v1 Ed25519 key is the pinned v0 key", r.get("type") == "installed", str(r)[:120])
+            r = pq("helloV0", o3)
+            check("...and then the v0 package can't come back (refused as an older format, not just as older)", r.get("type") == "install-failed" and "post-quantum" in r.get("error", ""), str(r)[:120])
             b.close()
     finally:
         server.terminate()
