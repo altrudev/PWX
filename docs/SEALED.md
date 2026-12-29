@@ -1,7 +1,7 @@
 # `<pwx-sealed>`: sell a work, resell it, pay the artist each time
 
-**Status: proposal, draft 0, 2026-12-29. Nothing here is built or tested, and it has had no
-security or legal review.** Part of PWX, by Valentyn Rukhaylo. It builds on PAYMENTS.md
+**Status: proposal, draft 0, 2026-12-29. Only the escrow contract is built, as a spike tested on a
+private chain ([`spike/sealed`](../spike/sealed/README.md)). No security or legal review.** Part of PWX, by Valentyn Rukhaylo. It builds on PAYMENTS.md
 (licences, rails, quotes), VISION.md ("Ownership on the record"), SPEC.md (signatures, the public
 log) and PQX-DECISIONS.md (signature rules).
 
@@ -136,6 +136,11 @@ the secret's hash.
 
 - Publishing the secret is safe: the inner layer still opens only for the buyer.
 - Anyone may send the secret. The money can only go to the two fixed addresses.
+- If the coin refuses to pay one person, for example a blocked address, the release still completes
+  and the contract holds that share for that address alone. Undoing the release would be worse: the
+  secret would already be public, and the buyer could take a refund as well.
+- The contract pays what the deposit says. It can't check the royalty, so the seller's app and the
+  log must.
 - After the deadline the secret no longer works, and the buyer can take a full refund. The seller's
   app never sends the secret in the last hour, so a slow network can't expose it after
   the refund opens.
@@ -196,7 +201,8 @@ its backup.
 | Seller is paid but denies it | A: ruled out by design, since payment and release are one step. B and C: the buyer's payment record, and the copy stays locked | B and C: **no arbiter; the buyer may need their bank or a court** |
 | Seller locks in a wrong key | the buyer's app spots it; the signed offer proves it; the artist can send the right one | the buyer waits; **open if the artist is gone** |
 | A flaw in the escrow contract | small, fixed code; an independent audit before real money | **open: it can't be patched, only replaced for new sales** |
-| The coin's issuer freezes an address or the contract | none | **open** |
+| The coin's issuer freezes an address | the contract holds that share until it's unfrozen | delayed |
+| The coin's issuer freezes the contract | none | **open** |
 | Artist's confirmer disappears | the backup takes over | resales stop only if both are gone |
 | A card buyer reverses payment and stays offline | `instantMax`, the hold period, and the log returns the copy | the buyer can keep opening it until online |
 | Someone seals art they didn't make | signature and time stamp show who published it and when | authorship isn't proven |
